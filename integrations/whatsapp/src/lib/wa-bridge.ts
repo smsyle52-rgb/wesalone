@@ -44,7 +44,7 @@ const isBridgeable = (message: OutgoingMessage): boolean =>
 export const shouldUseWaBridge = (props: {
   contact: OutgoingContact
   message: OutgoingMessage
-  sendFrom?: "inbox"
+  sendFrom?: "inbox" | "api"
 }): boolean => {
   const { contact, message, sendFrom } = props
   if (!isWaBridgeWorkspace(message.workspaceId)) {

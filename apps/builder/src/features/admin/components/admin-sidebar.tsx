@@ -14,6 +14,7 @@ import {
   ListTodoIcon,
   RadioTowerIcon,
   ReceiptTextIcon,
+  StoreIcon,
 } from "lucide-react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
@@ -63,6 +64,11 @@ export function AdminSidebar({
       title: t("platformAiSettings.title"),
       url: "/admin/ai-settings",
       icon: BrainIcon,
+    },
+    {
+      title: t("templateStore.title"),
+      url: "/admin/template-store",
+      icon: StoreIcon,
     },
     // Both pages already notFound() on their own env flag; gating the link on
     // the same flag keeps the nav from advertising a 404. Before this, neither

@@ -41,6 +41,9 @@ const OWNER_NOTIFICATION_TYPES = {
   notifyAdmin: true,
   newMessageToHuman: true,
   newOrder: true,
+  postFailed: false,
+  postNeedsReview: false,
+  publishConnection: false,
 }
 const OWNER_NOTIFICATION_CHANNELS = {
   messenger: true,

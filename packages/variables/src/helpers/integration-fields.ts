@@ -6,7 +6,6 @@ import {
 } from "@chatbotx.io/business"
 import { normalizeStoredTimezone } from "@chatbotx.io/business/contact-locale"
 import { systemFieldService } from "@chatbotx.io/business/system-field"
-import { resolveIntegrationContextFromContactInbox } from "@chatbotx.io/channel-registry/registry"
 import type {
   ChannelType,
   SystemFieldType,
@@ -30,10 +29,12 @@ import {
   getUserInboxLink,
   type MessengerAuthValue,
 } from "@chatbotx.io/integration-messenger"
-import { toLogSafeError } from "@chatbotx.io/logger"
 import { withCache } from "@chatbotx.io/redis"
 import type { ContactProfileSnapshot } from "@chatbotx.io/sdk"
-import { logger } from "../logger"
+import {
+  getStoredProfileSnapshot,
+  resolveLiveProfileSnapshot,
+} from "../contact-profile-snapshot"
 
 type IntegrationFieldKey = Extract<
   SystemFieldType,
@@ -53,7 +54,6 @@ type IntegrationFieldKey = Extract<
   | "wa_user_name"
 >
 
-const PROFILE_SNAPSHOT_CACHE_TTL = 300
 const FB_CHAT_LINK_CACHE_TTL = 60 * 60
 // Short: page owners edit post captions in place, and a stale caption renders
 // straight into an outgoing message.
@@ -66,85 +66,6 @@ const toStringOrNull = (
     return null
   }
   return String(value)
-}
-
-const getStoredProfileSnapshot = (
-  contactInbox: ContactInboxModel,
-): ContactProfileSnapshot | null => {
-  const snapshot: ContactProfileSnapshot = {
-    followsBusiness: contactInbox.followsBusiness ?? null,
-    businessFollowsContact: contactInbox.businessFollowsContact ?? null,
-    accountVerified: contactInbox.accountVerified ?? null,
-    followerCount: contactInbox.followerCount ?? null,
-    username: contactInbox.sourceUsername ?? null,
-  }
-  return Object.values(snapshot).every((value) => value === null)
-    ? null
-    : snapshot
-}
-
-/**
- * Live profile snapshot through the channel's own `getProfileSnapshot` handler
- * (the registry picks the right integration, e.g. Instagram vs
- * Instagram-via-Facebook, so no host/type branching lives here). A successful
- * fetch is written through to the contact-inbox columns the contact filter
- * reads; a failed one is never persisted and `withCache` skips null, so the
- * next render retries instead of pinning an empty value.
- */
-const resolveLiveProfileSnapshot = (props: {
-  contactInbox: ContactInboxModel
-  integrationId: string | null
-  workspaceId: string
-}): Promise<ContactProfileSnapshot | null> => {
-  const { contactInbox, integrationId, workspaceId } = props
-  return withCache(
-    `profile-snapshot:${contactInbox.id}`,
-    async () => {
-      let snapshot: ContactProfileSnapshot
-      try {
-        const { integration, ctx } =
-          await resolveIntegrationContextFromContactInbox({
-            workspaceId,
-            contactInbox,
-          })
-        snapshot = await integration.runChannelHandler(
-          "contact",
-          "getProfileSnapshot",
-          { ctx, data: { sourceId: contactInbox.sourceId } },
-        )
-      } catch (err) {
-        logger.warn(
-          {
-            err: toLogSafeError(err),
-            contactInboxId: contactInbox.id,
-            sourceId: contactInbox.sourceId,
-          },
-          "Contact profile snapshot fetch failed",
-        )
-        return null
-      }
-
-      try {
-        await contactInboxService.refreshProfileSnapshot({
-          contactInboxId: contactInbox.id,
-          inboxId: contactInbox.inboxId,
-          snapshot,
-        })
-      } catch (err) {
-        logger.warn(
-          { err: toLogSafeError(err), contactInboxId: contactInbox.id },
-          "Contact profile snapshot persist failed",
-        )
-      }
-      return snapshot
-    },
-    {
-      ttl: PROFILE_SNAPSHOT_CACHE_TTL,
-      tags: integrationId
-        ? [`integration:${contactInbox.channel}:${integrationId}`]
-        : [],
-    },
-  )
 }
 
 type ProfileSnapshotFieldKey = Extract<
@@ -206,7 +127,6 @@ const resolveProfileSnapshotField = async (props: {
   // captured earlier, so the variable still renders.
   const live = await resolveLiveProfileSnapshot({
     contactInbox,
-    integrationId: getChannelIntegrationId(inbox, channel),
     workspaceId: inbox.workspaceId,
   })
   const snapshot = live ?? stored
@@ -263,6 +183,8 @@ const getChannelIntegrationId = (
       return inbox.integrationThreads?.id ?? null
     case channelTypes.enum.telegram:
       return inbox.integrationTelegram?.id ?? null
+    case channelTypes.enum.line:
+      return inbox.integrationLine?.id ?? null
     case channelTypes.enum.webchat:
       return inbox.integrationWebchat?.id ?? null
     case channelTypes.enum.smtp:
@@ -393,6 +315,8 @@ export const getIntegrationField = async (
           return inbox.integrationThreads?.name ?? null
         case channelTypes.enum.telegram:
           return inbox.integrationTelegram?.name ?? null
+        case channelTypes.enum.line:
+          return inbox.integrationLine?.name ?? null
         case channelTypes.enum.webchat:
           return inbox.integrationWebchat?.name ?? null
         case channelTypes.enum.smtp:

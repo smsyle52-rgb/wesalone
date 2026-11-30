@@ -196,6 +196,35 @@ describe("resolveLastMessagePreview", () => {
   })
 })
 
+describe("resolveLastMessagePreview — a deleted message", () => {
+  test("shows the deleted placeholder instead of the unsent text", () => {
+    const preview = resolveLastMessagePreview(
+      { text: "an unsent secret", deletedAt: new Date() } as never,
+      t,
+    )
+
+    expect(preview).toBe("The message has been deleted.")
+  })
+
+  test("hides the cart summary and the attachment count of a deleted message too", () => {
+    const preview = resolveLastMessagePreview(
+      { text: null, attachmentCount: 2, deletedAt: new Date() } as never,
+      t,
+    )
+
+    expect(preview).toBe("The message has been deleted.")
+  })
+
+  test("keeps showing a message that was not deleted", () => {
+    expect(
+      resolveLastMessagePreview(
+        { text: "still here", deletedAt: null } as never,
+        t,
+      ),
+    ).toBe("still here")
+  })
+})
+
 describe("resolveCallPreviewKind", () => {
   test("returns completedInbound for a completed userInitiated call", () => {
     expect(resolveCallPreviewKind(callMessage({ status: "completed" }))).toBe(
@@ -296,5 +325,39 @@ describe("resolveLastMessagePreview — conversation routing rows", () => {
       "AhaChat",
     )
     expect(result).toBe("Conversation context")
+  })
+})
+
+describe("resolveLastMessagePreview channel post share", () => {
+  const postMessage = (text: string | null, caption: string | null) =>
+    ({
+      text,
+      contentAttributes: {
+        type: "channel_post",
+        externalPostId: "p1",
+        shareMode: text === null ? "nativeMedia" : "textLink",
+        caption,
+      },
+    }) as never
+
+  test("keeps the sent text for a link share", () => {
+    expect(
+      resolveLastMessagePreview(postMessage("Look: https://x.y", "Cap"), t),
+    ).toBe("Look: https://x.y")
+  })
+
+  test("shows the first non-blank caption line for a native media share", () => {
+    expect(
+      resolveLastMessagePreview(postMessage(null, "\n  \nHello\nWorld"), t),
+    ).toBe("Hello")
+  })
+
+  test.each([
+    [null],
+    ["  \n "],
+  ])("falls back to a label when the caption is %j", (caption) => {
+    expect(resolveLastMessagePreview(postMessage(null, caption), t)).toBe(
+      "Sent a post",
+    )
   })
 })

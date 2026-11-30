@@ -1,28 +1,21 @@
+import {
+  fulfillmentStatuses,
+  paymentStatuses,
+} from "@chatbotx.io/database/partials"
 import { z } from "zod"
 
-export const createDraftOrderRequest = z.object({
-  contactId: z.string().optional(),
-  idempotencyKey: z.string().min(1).max(255).optional(),
+export const cancelOrderRequest = z.object({
+  message: z.string().trim().max(1000).nullish(),
 })
-export type CreateDraftOrderRequest = z.infer<typeof createDraftOrderRequest>
 
-export const addOrderItemRequest = z.object({
-  productId: z.string().min(1),
-  productVariantId: z.string().min(1).optional(),
-  quantity: z.coerce.number().int().min(1),
+export const transitionOrderRequest = cancelOrderRequest.extend({
+  to: z.enum(["accepted", "shipped", "concluded"]),
 })
-export type AddOrderItemRequest = z.infer<typeof addOrderItemRequest>
+export type TransitionOrderRequest = z.infer<typeof transitionOrderRequest>
 
-export const checkoutOrderRequest = z.object({
-  provider: z.string().min(1).default("mock"),
-  idempotencyKey: z.string().min(1).max(255),
+export const exportOrdersRequest = z.object({
+  keyword: z.string().trim().max(255).nullish(),
+  paymentStatus: z.array(paymentStatuses).optional(),
+  fulfillmentStatus: z.array(fulfillmentStatuses).optional(),
 })
-export type CheckoutOrderRequest = z.infer<typeof checkoutOrderRequest>
-
-export const checkoutOrderResponse = z.object({
-  orderId: z.string(),
-  status: z.string(),
-  checkoutReference: z.string(),
-  redirectUrl: z.string().optional(),
-})
-export type CheckoutOrderResponse = z.infer<typeof checkoutOrderResponse>
+export type ExportOrdersRequest = z.infer<typeof exportOrdersRequest>

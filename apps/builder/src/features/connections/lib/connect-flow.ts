@@ -55,7 +55,7 @@ type ConnectFlowActor =
  * query on top. A no-op for a non-channel provider or a workspace with no
  * tenant policy.
  */
-const assertChannelCreatable = async (
+export const assertChannelCreatable = async (
   workspaceId: string,
   provider: IntegrationType,
 ): Promise<void> => {
@@ -157,6 +157,11 @@ export const startReconnect = async (input: {
   ownerId: string
   actor: ConnectFlowActor
 }): Promise<{ session: ConnectSessionModel }> => {
+  // Same reason as `startConnect`: Facebook Ads only completes through the
+  // legacy Messenger callback, so a session minted here would never finish.
+  if (input.connection.provider === "facebookAds") {
+    throw connectionNotOAuthException(input.connection.provider)
+  }
   const resolved = await resolveOAuthCredential({
     provider: input.connection.provider,
     ownerId: input.ownerId,

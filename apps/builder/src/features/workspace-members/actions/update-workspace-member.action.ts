@@ -11,6 +11,13 @@ import { workspaceActionClient } from "@/lib/safe-action"
 import { normalizeContactsPermissions } from "../helpers"
 import { updateWorkspaceMemberRequest } from "../schema/mutation"
 
+const withoutUndefined = <T extends Record<string, unknown>>(
+  value: T,
+): Partial<T> =>
+  Object.fromEntries(
+    Object.entries(value).filter(([, entry]) => entry !== undefined),
+  ) as Partial<T>
+
 export const updateWorkspaceMemberAction = workspaceActionClient
   .inputSchema(updateWorkspaceMemberRequest)
   .bindArgsSchemas(workspaceIdAndIdRequestParams)
@@ -36,9 +43,15 @@ export const updateWorkspaceMemberAction = workspaceActionClient
       )
     }
 
+    // A type the request leaves out keeps its stored value.
+    const notificationTypes = {
+      ...workspaceMember.notificationTypes,
+      ...withoutUndefined(parsedInput.notificationTypes),
+    }
     // Wesal One: granular member permissions on every edition.
     const updateInput = {
       ...parsedInput,
+      notificationTypes,
       permissions: normalizeContactsPermissions(parsedInput.permissions),
     }
 

@@ -162,6 +162,28 @@ export function debugToken({
   })
 }
 
+/**
+ * The permissions a Facebook user token holds, as `GET /me/permissions`
+ * reports them: only entries whose status is `granted` (a declined or expired
+ * permission is not listed).
+ */
+export function getGrantedPermissions(
+  userAccessToken: string,
+  version: string = DEFAULT_API_VERSION,
+): Promise<string[]> {
+  const endpoint = `${version}/me/permissions`
+
+  return rescue(endpoint, async () => {
+    const res: { data?: { permission: string; status: string }[] } =
+      await instagramGraphClient.get(endpoint, {
+        headers: { Authorization: `Bearer ${userAccessToken}` },
+      })
+    return (res.data ?? [])
+      .filter((entry) => entry.status === "granted")
+      .map((entry) => entry.permission)
+  })
+}
+
 export function hasInstagramManageEventsScope(
   scopes: string[] | undefined,
 ): boolean {

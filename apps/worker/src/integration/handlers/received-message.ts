@@ -2,6 +2,7 @@ import { automatedResponseService } from "@chatbotx.io/automated-response"
 import {
   appointmentService,
   buildContext,
+  type ChannelPostCommentSettings,
   type ContactInboxTrackingData,
   type ContactInboxWithContact,
   channelPostService,
@@ -19,6 +20,7 @@ import {
   queueMessageCreatedEvent,
   queueWorkspaceRealtimeEvent,
   quotaEnforcementService,
+  type RecordedCommentOutcome,
   recordProfileRefreshFailure,
   resolveTenantSettings,
   syncExistingContactIdentity,
@@ -33,6 +35,8 @@ import {
   finalizeContactProfile,
   normalizeLanguage,
 } from "@chatbotx.io/business/contact-locale"
+import { isInboundConversationMessage } from "@chatbotx.io/business/contact-profile-rules"
+import { toContactInfoCaptureTypes } from "@chatbotx.io/business/detect-contact-info"
 import {
   type ChannelType,
   type CommentAutomationType,
@@ -69,8 +73,11 @@ import {
 } from "@chatbotx.io/events"
 import { uploader } from "@chatbotx.io/filesystem"
 import {
+  type ContactInfoCaptureInfoType,
   decodeContactHintQuickReplyPayload,
+  decodeStepInputSkipPostback,
   messageEventTypeSchema,
+  stepInputResolutionReasons,
 } from "@chatbotx.io/flow-config"
 import type { MessengerAuthValue } from "@chatbotx.io/integration-messenger"
 import type { ThreadsAuthValue } from "@chatbotx.io/integration-threads"
@@ -91,6 +98,7 @@ import {
   contentTypes,
   type EchoOrigin,
   echoOrigins,
+  getInboundOrder,
   getStoryReply,
   getWhatsappFlowResponse,
   type IncomingContact,
@@ -106,17 +114,18 @@ import {
   type SourceScopedIdentityMatchedBy,
   toKeepOriginal,
 } from "@chatbotx.io/sdk"
-import { createId } from "@chatbotx.io/utils"
+import { createId, isEmailThreadSourceId } from "@chatbotx.io/utils"
 import { hasGoogleClick } from "@chatbotx.io/utils/google-click"
 import { isLazyAvatarChannel } from "@chatbotx.io/utils/live-media"
 import { storeIncomingImage } from "@chatbotx.io/utils/store-incoming-image"
 import {
+  buildResolveStepInputJob,
   ChatJobAction,
   chatQueue,
   enqueueStoredImageOptimizations,
+  getInboundCartReplyJobId,
   IntegrationJobAction,
   type IntegrationJobDeleteIncomingComment,
-  type IntegrationJobDeleteIncomingMessage,
   type IntegrationJobMessageReaction,
   type IntegrationJobProcessCommentAutomation,
   type IntegrationJobReceiveComment,
@@ -128,6 +137,7 @@ import {
 } from "@chatbotx.io/worker-config"
 import { UnrecoverableError } from "bullmq"
 import { normalizeError } from "universal-error-normalizer"
+import { ingressConversationLockKey } from "../../lib/ingress-lock"
 import { LOCK_CONTENTION_POLICY } from "../../lib/lock-contention-deferral"
 import { logger } from "../../lib/logger"
 import {
@@ -137,6 +147,7 @@ import {
   resolveIntegrationContextFromContactInbox,
 } from "../../services/integrations"
 import { isCommentReply, processCommentAutomation } from "./comment-automation"
+import type { CommentAutomationChannelType } from "./comment-automation/channel-type"
 import { resolveLiveComment } from "./comment-automation/live-comment"
 import { runAsMissedCommentReplay } from "./comment-automation/replay-priority"
 import {
@@ -145,25 +156,54 @@ import {
 } from "./comment-media-attachment"
 import {
   getProfileRefreshSource,
-  isInboundConversationMessage,
   refreshExistingContactProfile,
 } from "./contact-profile-refresh"
-import { resolvePostbackButtonLabel, sanitizeFlowAction } from "./flow-action"
+import {
+  resolvePostbackButtonLabel,
+  resolveStepInputSkipLabel,
+  sanitizeFlowAction,
+} from "./flow-action"
+import { resolveMessageFlowFiles } from "./flow-response-files"
+import {
+  lookupAndPersistGoogleClick,
+  persistNewContactGoogleClick,
+} from "./google-click-lookup"
 import {
   emitStoredCommerceEvent,
   enrichInboundCommerce,
 } from "./inbound-commerce"
+import { applyIncomingTextUpdate } from "./incoming-message-change"
 import {
   awardCommentLeaderboard,
   awardInboundMessageLeaderboard,
   awardReactionLeaderboard,
 } from "./leaderboard-sources"
 import {
+  commentLiveState,
+  recordLiveCommentObservation,
+} from "./live-comment-observation"
+import {
+  applyPostCommentSettings,
+  countPhoneComment,
+  countWebhookComment,
+} from "./post-comment-settings"
+import {
+  claimFirstCommentWinnerBestEffort,
+  emitPostCommentTriggersBestEffort,
+} from "./post-comment-trigger"
+import {
   syncAdLabelsIfAdReferred,
   tagAdReferralOnlyContact,
 } from "./sync-ad-labels"
 import { recordInboundThreadControl } from "./thread-control-inbound"
-import { resolveTiktokCommenterIdentity } from "./tiktok-comment-identity"
+import { resolveTiktokAuthorship } from "./tiktok-comment-authorship"
+import {
+  findTiktokCommentToRecheck,
+  rememberTiktokOwnerIdentifier,
+  resolveTiktokCommenterIdentity,
+  settleTiktokRecheck,
+  withholdTiktokComment,
+} from "./tiktok-comment-identity"
 
 type ContactInboxTracking = ContactInboxTrackingData
 
@@ -282,8 +322,13 @@ const isThirdPartyEcho = (props: {
   props.message?.messageType === messageTypes.enum.outgoing &&
   !getStoryReply(props.message.contentAttributes)
 
+type ReceiveMessageProps = IntegrationJobReceiveMessage["data"] & {
+  parsedMessage?: ReceivedMessageResult
+  smtpRouteLocked?: boolean
+}
+
 export const receiveMessage = async (
-  props: IntegrationJobReceiveMessage["data"],
+  props: ReceiveMessageProps,
 ): Promise<{
   message: MessageWithAttachments | null
   conversation: ConversationModel
@@ -298,6 +343,12 @@ export const receiveMessage = async (
   inboxChannel: string
   /** True for a standby (listen-only) delivery: the caller must run no automation. */
   suppressAutomation: boolean
+  /**
+   * True when the message is a tap on a step's Skip button. It is resolved on
+   * its own (a `resolveStepInput` job), so the caller must not also route its
+   * text to the pending challenge as a typed reply.
+   */
+  stepInputSkipHandled: boolean
   /**
    * The stored copy of a standby delivery, also on a retry (the copy is no
    * longer new but still standby and unpromoted), so account-state work that
@@ -346,13 +397,39 @@ export const receiveMessage = async (
     integration: integrationRow,
   })
 
-  const parsedMessage = await integration.runChannelHandler(
-    "message",
-    "receiveMessage",
-    { ctx, data: props },
-  )
+  const parsedMessage =
+    props.parsedMessage ??
+    (await integration.runChannelHandler("message", "receiveMessage", {
+      ctx,
+      data: props,
+    }))
   if (!parsedMessage) {
-    throw new SdkException("Unable to parse received message")
+    // A channel parser returns null for a webhook event with nothing to store
+    // (e.g. a Zalo `oa_send_template` with no text or attachment). Retrying
+    // cannot change that, so drop it instead of failing the job.
+    logger.warn(
+      { integrationType, inboxId: inbox.id, workspaceId: inbox.workspaceId },
+      "Received message has no storable content, skipping",
+    )
+    return null
+  }
+
+  if (inbox.channel === "smtp" && !props.smtpRouteLocked) {
+    const routeLockKey = await smtpRouteLockKey(
+      inbox.id,
+      parsedMessage.contact.sourceId,
+    )
+    return await distributedLock.runExclusive({
+      key: routeLockKey,
+      timeoutInSeconds: 300,
+      retryTimeoutInSeconds: LOCK_CONTENTION_POLICY.lockWaitSeconds,
+      fn: async () =>
+        await receiveMessage({
+          ...props,
+          parsedMessage,
+          smtpRouteLocked: true,
+        }),
+    })
   }
 
   const {
@@ -374,11 +451,20 @@ export const receiveMessage = async (
   const appointmentCancelToken = suppressAutomation
     ? null
     : parseAppointmentCancelPostback(rawPostbackAction)
-  let postbackAction = sanitizeFlowAction(rawPostbackAction, {
-    kind: "postback",
-    integrationType,
-    integrationIdentifier,
-  })
+  // A Skip tap is resolved by its own job, not as a flow action. Read before
+  // `sanitizeFlowAction`, which would drop (and warn about) the payload.
+  const stepInputSkipChallengeId =
+    decodeStepInputSkipPostback(rawPostbackAction) ??
+    decodeStepInputSkipPostback(rawQuickReplyAction)
+  const isStepInputSkipTap = stepInputSkipChallengeId !== null
+  let postbackAction = sanitizeFlowAction(
+    isStepInputSkipTap ? null : rawPostbackAction,
+    {
+      kind: "postback",
+      integrationType,
+      integrationIdentifier,
+    },
+  )
   // A getUserData "Show Hint" tap: the title may be shortened to Meta's
   // 20-character limit, so the full phone/email from the payload becomes the
   // reply text the pending challenge validates and stores.
@@ -397,7 +483,7 @@ export const receiveMessage = async (
     (rawQuickReplyAction !== null &&
       rawQuickReplyAction === parsedIncomingMessage?.text)
   const quickReplyAction = sanitizeFlowAction(
-    isValueQuickReply ? null : rawQuickReplyAction,
+    isValueQuickReply || isStepInputSkipTap ? null : rawQuickReplyAction,
     {
       kind: "quickReply",
       integrationType,
@@ -438,6 +524,7 @@ export const receiveMessage = async (
   const [detected, postbackButtonLabel] = await Promise.all([
     detectContactAndConversation({
       incomingContact,
+      incomingMessage: rawIncomingMessage ?? undefined,
       inbox,
       integrationRow,
       source: resolveContactSource(parsedMessage.referral, referralSource),
@@ -453,7 +540,38 @@ export const receiveMessage = async (
   if (!detected) {
     throw new SdkException("Unable to resolve contact and conversation")
   }
-  const { contactInbox, conversation, contact, isNewContact } = detected
+  const {
+    contactInbox,
+    conversation: detectedConversation,
+    contact,
+    isNewContact,
+  } = detected
+  // A reply to an archived email thread reopens it, but only once the message
+  // is known to be new (see below): a redelivery of an already stored mail
+  // must not reopen a thread someone archived since. Scoped to SMTP.
+  const shouldUnarchive =
+    inbox.channel === "smtp" && !!detectedConversation.archivedAt
+  const conversation: ConversationModel = detectedConversation
+  // Zalo and Telegram echo the raw Skip payload as the message text; show the
+  // label the contact pressed instead. A no-op for every other tap.
+  const stepInputSkipLabel = stepInputSkipChallengeId
+    ? await resolveStepInputSkipLabel({
+        challengeId: stepInputSkipChallengeId,
+        conversation,
+        message: rawIncomingMessage,
+        buttonTitle: parsedMessage.buttonTitle,
+      })
+    : null
+  const tapButtonLabel = postbackButtonLabel ?? stepInputSkipLabel
+  // A new contact's click was already read and saved while creating it; an
+  // existing contact's is looked up here (gated, best effort, saved by itself).
+  if (!isNewContact && rawIncomingMessage) {
+    await lookupAndPersistGoogleClick({
+      inbox,
+      contactInbox,
+      incomingMessage: rawIncomingMessage,
+    })
+  }
   const directedIncomingMessage = correctStoryReplyDirectionForNewContact(
     rawIncomingMessage,
     isNewContact,
@@ -464,8 +582,8 @@ export const receiveMessage = async (
   const incomingMessage = await enrichInboundCommerce({
     commerce: parsedMessage.commerce,
     message: markStandbyDelivery(
-      postbackButtonLabel && directedIncomingMessage
-        ? { ...directedIncomingMessage, text: postbackButtonLabel }
+      tapButtonLabel && directedIncomingMessage
+        ? { ...directedIncomingMessage, text: tapButtonLabel }
         : directedIncomingMessage,
       suppressAutomation,
     ),
@@ -473,7 +591,7 @@ export const receiveMessage = async (
     channel: inbox.channel,
   })
   const systemFieldUpdates = getReceivedMessageSystemFieldUpdates({
-    buttonTitle: parsedMessage.buttonTitle || postbackButtonLabel,
+    buttonTitle: parsedMessage.buttonTitle || tapButtonLabel,
     message: incomingMessage,
     referral: parsedMessage.referral,
   })
@@ -485,13 +603,15 @@ export const receiveMessage = async (
   // Guarded on messageType !== 'outgoing' so bot/agent-authored text never
   // feeds the libphonenumber extractor (would otherwise false-positive on
   // long order/ticket IDs in templated outbound messages).
+  let contactInfoCaptureTypes: ContactInfoCaptureInfoType[] = []
   if (incomingMessage?.text && incomingMessage.messageType !== "outgoing") {
     try {
-      await updateContactFromMessage({
+      const extracted = await updateContactFromMessage({
         contactId: contactInbox.contactId,
         workspaceId: inbox.workspaceId,
         text: incomingMessage.text,
       })
+      contactInfoCaptureTypes = toContactInfoCaptureTypes(extracted)
     } catch (error) {
       logger.warn(
         { error, contactId: contactInbox.contactId, channel: inbox.channel },
@@ -557,8 +677,37 @@ export const receiveMessage = async (
         // unread so a human agent monitors the AI (Integration Guide §5.3).
         keepUnread: threadControl?.ownerRole === "ai_agent",
         echoOrigin: parsedMessage.echoOrigin,
+        contactInfoCaptureTypes,
         ...systemFieldUpdates,
       })
+
+    if (shouldUnarchive && isNewMessage) {
+      await conversationService.unarchiveByIds({
+        workspaceId: inbox.workspaceId,
+        ids: [conversation.id],
+        triggerContext: {
+          triggerSource: "worker",
+          triggerHandler: "received-message",
+          triggerType: "message_received",
+        },
+      })
+    }
+
+    // Unlike the flow actions below, this also runs on a redelivery: resolving
+    // is idempotent (deduplicated while a job is active, and the challenge
+    // claim settles it once), and a Redis failure here fails the job, so the
+    // retry sees the stored message and MUST still be able to enqueue it.
+    if (stepInputSkipChallengeId && canAutomate) {
+      const job = buildResolveStepInputJob({
+        conversationId: conversation.id,
+        contactInboxId: contactInbox.id,
+        challengeId: stepInputSkipChallengeId,
+        reason: stepInputResolutionReasons.enum.user_skipped,
+        messageId: newMessage.id,
+        messageCreatedAt: newMessage.createdAt,
+      })
+      await integrationQueue.add(job.name, job.data, job.opts)
+    }
 
     if (isNewMessage) {
       await awardInboundMessageLeaderboard({
@@ -621,8 +770,11 @@ export const receiveMessage = async (
     // A standby duplicate of a message we hold as owner (the owner copy came
     // first, or it was promoted) must not flip the thread back to standby.
     // Standby never runs automation either way.
+    // A delivery that says nothing about ownership (a partner's template echo)
+    // is stored only.
     if (
       threadControl?.delivery === "standby" &&
+      threadControl.signalsOwnership !== false &&
       (isNewMessage || isUnpromotedStandbyCopy(newMessage))
     ) {
       standbyCopy = newMessage
@@ -691,6 +843,21 @@ export const receiveMessage = async (
         }
       }
 
+      // Resolved once for both flow-response paths below.
+      const flowFiles = await resolveMessageFlowFiles({
+        message: newMessage,
+        storageUrl,
+        loadAttachments: async () =>
+          (
+            await messageService.findWithAttachments({
+              id: newMessage.id,
+              createdAt: newMessage.createdAt,
+              conversationId: conversation.id,
+              workspaceId: inbox.workspaceId,
+            })
+          )?.attachments ?? [],
+      })
+
       if (postbackAction && canAutomate) {
         await automatedResponseService.enqueueFlowAction({
           kind: "postback",
@@ -705,6 +872,7 @@ export const receiveMessage = async (
                 (
                   incomingMessage.contentAttributes as MessageWhatsappFlowResponseEntity
                 )?.flowResponse || "",
+              ...(flowFiles ? { flowFiles } : {}),
             },
           },
         })
@@ -737,6 +905,7 @@ export const receiveMessage = async (
                 messageId: createdMessage.id,
                 templateFlowToken,
                 flowResponse,
+                ...(flowFiles ? { flowFiles } : {}),
               },
             },
             { jobId: `template-flow-response-${createdMessage.id}` },
@@ -762,6 +931,29 @@ export const receiveMessage = async (
             messageId: createdMessage.id,
           },
         )
+      }
+
+      // The same stored cart is the contact's shop cart: the bot answers it
+      // with a summary and a CHECK OUT button, once per message.
+      if (canAutomate && parsedMessage.commerce?.kind === "cartSent") {
+        const cart = getInboundOrder(createdMessage.contentAttributes)
+        if (cart) {
+          await integrationQueue.add(
+            IntegrationJobAction.replyToInboundCart,
+            {
+              type: IntegrationJobAction.replyToInboundCart,
+              data: {
+                workspaceId: inbox.workspaceId,
+                conversationId: conversation.id,
+                contactId: contactInbox.contactId,
+                contactInboxId: contactInbox.id,
+                messageId: createdMessage.id,
+                cart,
+              },
+            },
+            { jobId: getInboundCartReplyJobId(createdMessage.id) },
+          )
+        }
       }
 
       // Message echoes (agent replying from the channel's own native UI,
@@ -823,6 +1015,13 @@ export const receiveMessage = async (
       contactId: contactInbox.contactId,
       workspaceId: inbox.workspaceId,
       data: { referral: parsedMessage.referral },
+      // Without the provider's time the touch cannot be keyed idempotently.
+      referralOccurrence: parsedMessage.occurredAt
+        ? {
+            occurredAt: parsedMessage.occurredAt,
+            eventKey: String(parsedMessage.occurredAt.getTime()),
+          }
+        : undefined,
     })
   }
 
@@ -878,6 +1077,7 @@ export const receiveMessage = async (
     inboxId: inbox.id,
     inboxChannel: inbox.channel,
     suppressAutomation,
+    stepInputSkipHandled: isStepInputSkipTap,
     standbyCopy,
   }
 }
@@ -1097,7 +1297,7 @@ type SaveMessageResult = {
   isNew: boolean
 }
 
-type SaveAndBroadcastMessageProps = {
+export type SaveAndBroadcastMessageProps = {
   inbox: InboxModel
   contactInbox: ContactInboxModel
   conversation: ConversationModel
@@ -1115,6 +1315,8 @@ type SaveAndBroadcastMessageProps = {
   keepUnread?: boolean
   /** Channel-parser classification of an outgoing echo (who sent it). */
   echoOrigin?: EchoOrigin | null
+  /** Phone/email kinds extracted from this inbound message; empty or unset when none. */
+  contactInfoCaptureTypes?: ContactInfoCaptureInfoType[]
 }
 
 type MessageInput = CreateMessageInput & {
@@ -1264,20 +1466,27 @@ const enqueueIncomingNotification = async ({
 const emitMessageReceived = ({
   inbox,
   contactInbox,
+  conversationId,
   message,
   inbound,
   isFirstIncomingMessage,
+  contactInfoCaptureTypes,
+  conversationCreatedAt,
 }: {
   inbox: InboxModel
   contactInbox: ContactInboxModel
+  conversationId: string
   message: SavedMessage
   inbound: boolean
   isFirstIncomingMessage: boolean
+  contactInfoCaptureTypes?: ContactInfoCaptureInfoType[]
+  conversationCreatedAt: Date
 }): void => {
   emit(messageEventTypeSchema.enum["message:received"], {
     workspaceId: inbox.workspaceId,
     contactId: contactInbox.contactId,
     contactInboxId: contactInbox.id,
+    conversationId,
     channel: inbox.channel,
     inboxId: inbox.id,
     occurredAt: message.createdAt,
@@ -1285,6 +1494,14 @@ const emitMessageReceived = ({
     origin: inbound ? "inbound" : undefined,
     messageId: message.id,
     isFirstIncomingMessage,
+    contactInfoCapture:
+      inbound && contactInfoCaptureTypes?.length
+        ? {
+            infoTypes: contactInfoCaptureTypes,
+            conversationId: message.conversationId,
+            conversationCreatedAt: conversationCreatedAt.toISOString(),
+          }
+        : undefined,
   })
 }
 
@@ -1369,7 +1586,7 @@ const persistMessage = async (
     // The client renders `attachment.url` as-is, so resolve it here: a
     // lazily-ingested attachment is a provider URL that must go through the
     // media proxy (which also stores it), never be hotlinked from `originPath`.
-    queueMessageCreatedEvent(
+    await queueMessageCreatedEvent(
       inbox.workspaceId,
       await messageService.withResolvedAttachmentUrls(message, {
         channel: contactInbox.channel,
@@ -1391,23 +1608,37 @@ const persistMessage = async (
     emitMessageReceived({
       inbox,
       contactInbox,
+      conversationId: conversation.id,
       message,
       inbound,
       isFirstIncomingMessage,
+      contactInfoCaptureTypes: props.contactInfoCaptureTypes,
+      conversationCreatedAt: conversation.createdAt,
     })
   }
 
   return { message, isNew }
 }
 
+const smtpRouteLockKey = async (inboxId: string, sourceAddress: string) => {
+  const digest = await globalThis.crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(sourceAddress.trim().toLowerCase()),
+  )
+  const addressHash = Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("")
+  return `smtp-route:${inboxId}:${addressHash}`
+}
+
 // Creates or updates the message row (deduplicates webhook retries via sourceId),
 // updates contactInbox/conversation activity timestamps for new rows,
 // broadcasts the realtime event to the UI, and emits `message:received` to trigger flows.
 // Shared by `receiveMessage` and `receiveComment`.
-const saveAndBroadcastMessage = async (
+export const saveAndBroadcastMessage = async (
   props: SaveAndBroadcastMessageProps,
 ): Promise<SaveMessageResult> => {
-  const lockKey = `ingress:conv:${props.conversation.id}`
+  const lockKey = ingressConversationLockKey(props.conversation.id)
 
   // Serializes the insert → tracking → realtime → notification → event-bus
   // critical section. The repository's msg:upsert dedup lock is taken inside
@@ -1485,6 +1716,7 @@ const persistNewMessageSideEffects = async (props: {
       ...contactInboxTracking,
     },
     contactLocation,
+    referralEventKey: message.sourceId ?? message.id,
     at: message.createdAt,
     // Contact-authored (DM or comment) — drives the inbox unread rule.
     // Outgoing echoes (agent replies from the native app) must not count.
@@ -1520,6 +1752,11 @@ const getMessageActivityTracking = (props: {
 
   if (isInboundConversationMessage(incomingMessage)) {
     tracking.lastIncomingMessageAt = message.createdAt
+    // A blank id carries no story: it must not erase the one already stored.
+    const storyReply = getStoryReply(incomingMessage.contentAttributes)
+    if (storyReply?.id) {
+      tracking.lastStoryId = storyReply.id
+    }
     Object.assign(
       tracking,
       resolveLastUserInputTracking({
@@ -1639,12 +1876,63 @@ async function reserveLiveCommentDelay(props: {
   }
 }
 
+/**
+ * Facebook's comment lookup: re-hosts a photo/GIF attachment and reports
+ * whether the comment was made on a live broadcast. Undefined when the Graph
+ * call fails — the comment is still ingested without them.
+ */
+const lookupMessengerCommentAttachment = async (params: {
+  inbox: { workspaceId: string }
+  integrationRow: Parameters<typeof buildContext>[0]["integration"]
+  commentId: string
+}) => {
+  const ctx = await buildContext({
+    workspaceId: params.inbox.workspaceId,
+    integrationType: "messenger",
+    integration: {
+      ...params.integrationRow,
+      auth: params.integrationRow.auth as MessengerAuthValue,
+    },
+  })
+  return await allIntegrations.messenger
+    ?.runAction("getCommentAttachment", {
+      ctx,
+      input: { commentId: params.commentId },
+    })
+    .catch(() => undefined)
+}
+
 export const receiveComment = async (
   props: IntegrationJobReceiveComment["data"],
 ): Promise<void> => {
   setWebhookExecutionContext({ source: "webhook" })
 
-  const { integrationType, integrationIdentifier, commentData, replay } = props
+  const {
+    integrationType,
+    integrationIdentifier,
+    replay,
+    tiktokIdentityRecheck,
+  } = props
+
+  // A re-check exists only for a comment whose automation was withheld, and
+  // runs on the comment as first delivered. Once another run has settled it
+  // (or it was never withheld, as with an old comment the shop un-hides),
+  // there is nothing left to do.
+  let commentData = props.commentData
+  if (tiktokIdentityRecheck) {
+    const withheldComment = await findTiktokCommentToRecheck({
+      integrationIdentifier,
+      commentId: commentData.commentId,
+    })
+    if (!withheldComment) {
+      logger.info(
+        { commentId: commentData.commentId, recheck: tiktokIdentityRecheck },
+        "receiveComment: TikTok re-check no longer needed",
+      )
+      return
+    }
+    commentData = withheldComment
+  }
 
   if (commentData.fromId === integrationIdentifier) {
     logger.info(
@@ -1668,13 +1956,59 @@ export const receiveComment = async (
   const tiktokIdentity =
     integrationType === "tiktok"
       ? await resolveTiktokCommenterIdentity({
-          auth: integrationRow.auth as TiktokAuthValue,
+          workspaceId: inbox.workspaceId,
+          integrationRow: {
+            id: integrationRow.id,
+            inboxId: integrationRow.inboxId,
+            auth: integrationRow.auth as TiktokAuthValue,
+          },
           commentId: commentData.commentId,
           videoId: commentData.postId,
         })
       : undefined
 
+  // The `fromId === integrationIdentifier` guard above can never fire on
+  // TikTok, because the webhook reports a `unique_identifier` while the
+  // integration is keyed by `open_id`. Authorship comes from the lookup's
+  // `owner` flag, or — when the lookup returns nothing — from the account's
+  // own `unique_identifier`, learned the first time `owner` said so.
+  const tiktokAuthorship =
+    integrationType === "tiktok"
+      ? resolveTiktokAuthorship({
+          identity: tiktokIdentity,
+          fromId: commentData.fromId,
+          ownerUniqueIdentifier: (integrationRow.auth as TiktokAuthValue)
+            .metadata?.ownerUniqueIdentifier,
+        })
+      : undefined
+
   if (tiktokIdentity?.isOwner) {
+    await rememberTiktokOwnerIdentifier({
+      integrationRow: {
+        id: integrationRow.id,
+        auth: integrationRow.auth as TiktokAuthValue,
+      },
+      workspaceId: inbox.workspaceId,
+      uniqueIdentifier: commentData.fromId,
+    })
+  }
+
+  // An owner comment has nothing left to do, so its mark ends here. For any
+  // other known author the mark is cleared only after tracking and the
+  // automation enqueue (`settleTiktokRecheckOnce`): a transient failure in
+  // between retries with the mark still set, instead of losing the comment's
+  // post row, triggers and automation for good.
+  const settleTiktokRecheckOnce = async (): Promise<void> => {
+    if (tiktokIdentityRecheck && tiktokAuthorship !== "unknown") {
+      await settleTiktokRecheck({
+        integrationIdentifier,
+        commentId: commentData.commentId,
+      })
+    }
+  }
+
+  if (tiktokAuthorship === "owner") {
+    await settleTiktokRecheckOnce()
     logger.info(
       { commentId: commentData.commentId, integrationIdentifier },
       "receiveComment: skipping self-authored comment",
@@ -1682,18 +2016,13 @@ export const receiveComment = async (
     return
   }
 
-  // `owner` is the ONLY self-authorship signal TikTok has — the
-  // `fromId === integrationIdentifier` guard above can never fire on this
-  // channel, because the webhook reports a `unique_identifier` while the
-  // integration is keyed by `open_id`. So an unresolved identity means "might
-  // be our own comment", not "an ordinary commenter whose name we missed".
-  //
-  // The comment is still ingested (a missing display name beats a missing
-  // comment), but the automation is withheld further down. Failing open here
-  // would let the account reply to itself — and on TikTok that reply is not
-  // idempotent, so the loop it opens cannot be undone by a retry policy.
-  const tiktokAuthorshipUnknown =
-    integrationType === "tiktok" && !tiktokIdentity
+  // An unresolved author means "might be our own comment", not "an ordinary
+  // commenter whose name we missed". The comment is still ingested (a missing
+  // display name beats a missing comment), but the automation is withheld
+  // further down and re-checked later. Failing open here would let the
+  // account reply to itself — and on TikTok that reply is not idempotent, so
+  // the loop it opens cannot be undone by a retry policy.
+  const tiktokAuthorshipUnknown = tiktokAuthorship === "unknown"
 
   // `from.id` is the commenter's ID (PSID for Messenger, Instagram User ID for Instagram);
   // `fromName` is the fallback firstName.
@@ -1713,11 +2042,34 @@ export const receiveComment = async (
   const commenterAvatarUrl =
     tiktokIdentity?.avatarUrl ?? commentData.fromAvatarUrl
 
+  // Resolved before the contact so a first-time commenter on a live is
+  // recorded with the `liveComments` source. Instagram flags a live comment on
+  // the webhook itself (`live_comments`); Facebook's is resolved from the
+  // attachment lookup. TikTok and Threads have no live comments.
+  const messengerCommentLookup =
+    integrationType === "messenger"
+      ? await lookupMessengerCommentAttachment({
+          inbox,
+          integrationRow,
+          commentId: commentData.commentId,
+        })
+      : undefined
+  const isLiveComment =
+    integrationType === "messenger"
+      ? await resolveLiveComment({
+          integrationId: integrationRow.id,
+          postId: commentData.postId,
+          lookupIsLive: messengerCommentLookup?.isLive,
+        })
+      : commentData.isLive === true
+
   const detected = await detectContactAndConversation({
     incomingContact,
     inbox,
     integrationRow,
-    source: contactSources.enum.comments,
+    source: isLiveComment
+      ? contactSources.enum.liveComments
+      : contactSources.enum.comments,
   })
   if (!detected) {
     throw new SdkException("Unable to resolve contact and conversation")
@@ -1725,6 +2077,8 @@ export const receiveComment = async (
   const { contactInbox, contact, conversation } = detected
 
   let channelPostId: string | null = null
+  let postCommentSettings: ChannelPostCommentSettings | null = null
+  let recordedComment: RecordedCommentOutcome | null = null
   if (supportsPostTracking(inbox.channel)) {
     // Post metadata fetch is best-effort (handled in channelPostService) and a
     // workspace deleted mid-flight is a no-op (resolveForComment returns null).
@@ -1733,37 +2087,72 @@ export const receiveComment = async (
     // automation, so a retry records the relationship exactly once and never
     // double-sends. Matches plan §5 ("errors propagate; retry is idempotent").
     const channel = inbox.channel
-    const postId = await channelPostService.resolveForComment({
-      channel,
-      workspaceId: inbox.workspaceId,
-      inboxId: inbox.id,
-      integrationId: integrationRow.id,
-      sourceAccountId: integrationIdentifier,
-      externalPostId: commentData.postId,
-      fetchDetails: async (): Promise<ChannelPostDetails> => {
-        // The registry picks the channel's own integration (e.g. Instagram vs
-        // Instagram-via-Facebook); the handler returns the neutral shape.
-        const { integration, ctx } =
-          await resolveIntegrationContextFromContactInbox({
-            workspaceId: inbox.workspaceId,
-            contactInbox: { channel, inboxId: inbox.id },
-          })
-        return await integration.runChannelHandler(
-          "contact",
-          "getPostDetails",
-          { ctx, data: { postId: commentData.postId } },
-        )
-      },
-    })
-    channelPostId = postId
-    if (postId) {
-      await contactInboxPostService.recordComment({
+    const resolvedPost = await channelPostService.resolveForCommentWithSettings(
+      {
+        channel,
         workspaceId: inbox.workspaceId,
         inboxId: inbox.id,
-        contactInboxId: contactInbox.id,
-        postId,
-        commentedAt: new Date(commentData.createdTime * 1000),
+        integrationId: integrationRow.id,
+        sourceAccountId: integrationIdentifier,
+        externalPostId: commentData.postId,
+        fetchDetails: async (): Promise<ChannelPostDetails> => {
+          // The registry picks the channel's own integration (e.g. Instagram vs
+          // Instagram-via-Facebook); the handler returns the neutral shape.
+          const { integration, ctx } =
+            await resolveIntegrationContextFromContactInbox({
+              workspaceId: inbox.workspaceId,
+              contactInbox: { channel, inboxId: inbox.id },
+            })
+          return await integration.runChannelHandler(
+            "contact",
+            "getPostDetails",
+            { ctx, data: { postId: commentData.postId } },
+          )
+        },
+      },
+    )
+    const postId = resolvedPost?.id ?? null
+    channelPostId = postId
+    postCommentSettings = resolvedPost?.settings ?? null
+    if (postId) {
+      await recordLiveCommentObservation({
+        channel,
+        currentLiveStatus: resolvedPost?.liveStatus,
+        externalPostId: commentData.postId,
+        inboxId: inbox.id,
+        integrationId: integrationRow.id,
+        liveState: commentLiveState({
+          integrationType,
+          isInstagramViaFacebook:
+            integrationType === "instagram" &&
+            isInstagramViaFacebook(integrationRow),
+          isLiveComment,
+          lookupLiveState: messengerCommentLookup?.liveState,
+        }),
+        sourceAccountId: integrationIdentifier,
+        workspaceId: inbox.workspaceId,
       })
+      // An unresolved author might be the account itself. The post is still
+      // resolved above, but tying the commenter to it (the `commentedOnPost`
+      // filter, touchpoints, first-comment winner) waits for the re-check run,
+      // which goes through this same path once the author is known.
+      if (!tiktokAuthorshipUnknown) {
+        recordedComment = await contactInboxPostService.recordCommentOutcome({
+          workspaceId: inbox.workspaceId,
+          inboxId: inbox.id,
+          contactInboxId: contactInbox.id,
+          postId,
+          commentedAt: new Date(commentData.createdTime * 1000),
+        })
+        // Right away, before the slow steps below: names this comment the winner.
+        await claimFirstCommentWinnerBestEffort({
+          channelPostId: postId,
+          commentId: commentData.commentId,
+          contactInboxId: contactInbox.id,
+          outcome: recordedComment,
+          workspaceId: inbox.workspaceId,
+        })
+      }
     }
   }
 
@@ -1813,31 +2202,9 @@ export const receiveComment = async (
   }
 
   let attachments: IncomingAttachment[] = []
-  // Instagram flags a live comment on the webhook itself (`live_comments`);
-  // Facebook's is resolved from the attachment lookup just below.
-  let isLiveComment = commentData.isLive === true
   if (integrationType === "messenger") {
-    const ctx = await buildContext({
-      workspaceId: inbox.workspaceId,
-      integrationType,
-      integration: {
-        ...integrationRow,
-        auth: integrationRow.auth as MessengerAuthValue,
-      },
-    })
-    const result = await allIntegrations.messenger
-      ?.runAction("getCommentAttachment", {
-        ctx,
-        input: { commentId: commentData.commentId },
-      })
-      .catch(() => undefined)
-    isLiveComment = await resolveLiveComment({
-      integrationId: integrationRow.id,
-      postId: commentData.postId,
-      lookupIsLive: result?.isLive,
-    })
-    if (result?.attachment) {
-      attachments = [result.attachment]
+    if (messengerCommentLookup?.attachment) {
+      attachments = [messengerCommentLookup.attachment]
     } else if (commentData.videoUrl) {
       // The Graph attachment lookup re-hosts photos and GIFs only; a video
       // comment's file arrives solely as the webhook's `video` URL.
@@ -1907,6 +2274,32 @@ export const receiveComment = async (
       storageUrl,
     })
 
+  // Before every early return below, and for a redelivered comment too: the
+  // count is guarded by a mark on the stored comment, so it moves once per
+  // comment however many times this runs.
+  if (channelPostId) {
+    await countPhoneComment({
+      channelPostId,
+      savedComment,
+      text: commentData.message,
+      workspaceId: inbox.workspaceId,
+    })
+  }
+
+  // A channel whose platform reports no comment count is counted here, once
+  // per stored comment (a mark on the comment). It does not need the post to be
+  // tracked per contact: the post is resolved by its root id.
+  await countWebhookComment({
+    channel: inbox.channel,
+    channelPostId,
+    externalPostId: commentData.postId,
+    inboxId: inbox.id,
+    integrationId: integrationRow.id,
+    savedComment,
+    sourceAccountId: integrationIdentifier,
+    workspaceId: inbox.workspaceId,
+  })
+
   // Leaderboard comments/live comments, only for a newly stored comment.
   // `isCommentReply` holds on every listed channel: TikTok normalizes its
   // "no parent" sentinel at the webhook, and a top-level Threads reply's
@@ -1948,13 +2341,58 @@ export const receiveComment = async (
       { commentId: commentData.commentId, integrationIdentifier },
       "receiveComment: TikTok commenter identity unresolved, withholding automation",
     )
+    // A missed-comment replay is a one-off run of one automation; it is not
+    // re-checked on its own.
+    if (!replay) {
+      await withholdTiktokComment({ ...props, commentData })
+    }
     return
   }
 
   const workspace = await workspaceService.findById({ id: inbox.workspaceId })
   if (!workspaceService.isActiveNow(workspace)) {
+    await settleTiktokRecheckOnce()
     return
   }
+
+  // After the workspace gate and for a live comment only (a replay re-runs one
+  // automation over an old comment and must not fire the triggers again).
+  if (channelPostId && recordedComment && !replay) {
+    await emitPostCommentTriggersBestEffort({
+      channelPostId,
+      commentId: commentData.commentId,
+      commentText: commentData.message ?? null,
+      contactId: contactInbox.contactId,
+      contactInboxId: contactInbox.id,
+      conversationId: conversation.id,
+      externalPostId: commentData.postId,
+      inbox,
+      outcome: recordedComment,
+      savedComment,
+    })
+  }
+
+  const channelType = integrationType as CommentAutomationChannelType
+  const postOutcome =
+    channelPostId && postCommentSettings
+      ? await applyPostCommentSettings({
+          channelPostId,
+          channelType,
+          commentId: commentData.commentId,
+          contactInbox,
+          conversation,
+          isReply: isCommentReply(
+            commentData.parentId,
+            commentData.postId,
+            commentData.commentId,
+          ),
+          isLive: isLiveComment,
+          savedComment,
+          settings: postCommentSettings,
+          text: commentData.message,
+          workspaceId: inbox.workspaceId,
+        })
+      : null
 
   const automationData: IntegrationJobProcessCommentAutomation["data"] = {
     integrationType,
@@ -1970,6 +2408,7 @@ export const receiveComment = async (
     tags: commentData.tags,
     createdTime: commentData.createdTime,
     isLive: isLiveComment || undefined,
+    postHidesComment: postOutcome?.postHidesComment || undefined,
   }
 
   // A missed-comment replay already runs on the `low` queue, one comment per
@@ -2021,55 +2460,26 @@ export const receiveComment = async (
       ? { ...jobOptions, attempts: 1 }
       : jobOptions,
   )
+  await settleTiktokRecheckOnce()
 }
 
 // When a commenter edits their comment, sync the new text to the DB
 // and broadcast the change to the inbox in real-time.
 export const updateIncomingComment = async (
   props: IntegrationJobUpdateIncomingComment["data"],
-): Promise<void> => {
-  const { integrationType, integrationIdentifier, commentId, newText } = props
-
-  const { inbox } =
-    await integrationService.identifyInboxAndIntegrationAuthFromIdentifier(
-      integrationType as IntegrationType,
-      integrationIdentifier,
-    )
-
-  const repository = await createMessageRepository()
-  const updated = await repository.updateTextBySourceId(
-    commentId,
-    inbox.workspaceId,
-    newText,
-  )
-
-  if (!updated) {
-    logger.warn({ commentId }, "updateIncomingComment: comment not found")
-    return
-  }
-
-  const conversation = await conversationService.findBy({
-    where: { id: updated.conversationId, workspaceId: inbox.workspaceId },
+): Promise<void> =>
+  await applyIncomingTextUpdate({
+    integrationType: props.integrationType,
+    integrationIdentifier: props.integrationIdentifier,
+    sourceId: props.commentId,
+    newText: props.newText,
+    action: "updateIncomingComment",
+    onMissing: () =>
+      logger.warn(
+        { commentId: props.commentId },
+        "updateIncomingComment: comment not found",
+      ),
   })
-  if (!conversation) {
-    logger.warn(
-      {
-        conversationId: updated.conversationId,
-        workspaceId: inbox.workspaceId,
-      },
-      "updateIncomingComment: conversation not found for realtime route",
-    )
-  }
-  queueWorkspaceRealtimeEvent(inbox.workspaceId, {
-    eventType: RealtimeEventType.messageUpdated,
-    data: {
-      messageId: updated.id,
-      newText,
-      removedAttachment: false,
-    },
-    route: routeForConversation(conversation),
-  })
-}
 
 // When a commenter deletes their comment, soft-delete it (and any
 // child comments) in the DB and broadcast the deletion to the inbox.
@@ -2107,53 +2517,6 @@ export const deleteIncomingComment = async (
         workspaceId: inbox.workspaceId,
       },
       "deleteIncomingComment: conversation not found for realtime route",
-    )
-  }
-  queueWorkspaceRealtimeEvent(inbox.workspaceId, {
-    eventType: RealtimeEventType.messageDeleted,
-    data: { messageIds },
-    route: routeForConversation(conversation),
-  })
-}
-
-// When a contact unsends a previously-sent DM, soft-delete it in the DB and
-// broadcast the deletion to the inbox — mirrors deleteIncomingComment, keyed
-// on the message's `mid` (already stored as Message.sourceId, see
-// saveAndBroadcastMessage above).
-export const deleteIncomingMessage = async (
-  props: IntegrationJobDeleteIncomingMessage["data"],
-): Promise<void> => {
-  const { integrationType, integrationIdentifier, messageId } = props
-
-  const { inbox } =
-    await integrationService.identifyInboxAndIntegrationAuthFromIdentifier(
-      integrationType as IntegrationType,
-      integrationIdentifier,
-    )
-
-  const repository = await createMessageRepository()
-  const deleted = await repository.deleteBySourceId(
-    messageId,
-    inbox.workspaceId,
-    new Date(),
-  )
-
-  if (deleted.length === 0) {
-    logger.warn({ messageId }, "deleteIncomingMessage: message not found")
-    return
-  }
-
-  const messageIds = deleted.map((row) => row.id)
-  const conversation = await conversationService.findBy({
-    where: { id: deleted[0].conversationId, workspaceId: inbox.workspaceId },
-  })
-  if (!conversation) {
-    logger.warn(
-      {
-        conversationId: deleted[0].conversationId,
-        workspaceId: inbox.workspaceId,
-      },
-      "deleteIncomingMessage: conversation not found for realtime route",
     )
   }
   queueWorkspaceRealtimeEvent(inbox.workspaceId, {
@@ -2283,9 +2646,54 @@ export const processMessageReaction = async (
 // Shared by the direct-hit path and the unique-violation race recovery below
 // (D8): syncs newly-learned identity fields onto the matched row, then
 // resolves/opens the conversation.
+const resolveIncomingConversation = async (props: {
+  contactId: string
+  contactInboxId: string
+  conversationSourceId: string | null
+  channelConversationId?: string | null
+  incomingMessage?: IncomingMessage
+  inbox: InboxModel
+  tx?: Parameters<
+    typeof conversationService.resolveEmailThreadConversation
+  >[0]["tx"]
+}): Promise<ConversationModel> => {
+  const {
+    contactId,
+    contactInboxId,
+    conversationSourceId,
+    channelConversationId,
+    incomingMessage,
+    inbox,
+    tx,
+  } = props
+  if (
+    conversationSourceId &&
+    isEmailThreadSourceId(conversationSourceId) &&
+    incomingMessage
+  ) {
+    return await conversationService.resolveEmailThreadConversation({
+      workspaceId: inbox.workspaceId,
+      contactId,
+      contactInboxId,
+      messageSourceId: incomingMessage.sourceId,
+      threadSourceIds: incomingMessage.threadSourceIds ?? [],
+      threadKey: conversationSourceId.slice("email:".length),
+      tx,
+    })
+  }
+  return await conversationService.findOrCreate({
+    workspaceId: inbox.workspaceId,
+    contactId,
+    sourceId: conversationSourceId,
+    channelConversationId,
+    tx,
+  })
+}
+
 const buildExistingContactMatch = async (props: {
   inbox: InboxModel
   incomingContact: IncomingContact
+  incomingMessage?: IncomingMessage
   conversationSourceId: string | null
   existing: ContactInboxWithContact
   matchedBy: SourceScopedIdentityMatchedBy
@@ -2295,8 +2703,14 @@ const buildExistingContactMatch = async (props: {
   conversation: ConversationModel
   isNewContact: false
 }> => {
-  const { inbox, incomingContact, conversationSourceId, existing, matchedBy } =
-    props
+  const {
+    inbox,
+    incomingContact,
+    incomingMessage,
+    conversationSourceId,
+    existing,
+    matchedBy,
+  } = props
   const { contact, ...contactInbox } = existing
 
   const identitySync = await syncExistingContactIdentity({
@@ -2331,11 +2745,13 @@ const buildExistingContactMatch = async (props: {
     }
   }
 
-  const conversation = await conversationService.findOrCreate({
-    workspaceId: inbox.workspaceId,
+  const conversation = await resolveIncomingConversation({
+    inbox,
     contactId: syncedContactInbox.contactId,
-    sourceId: conversationSourceId,
+    contactInboxId: syncedContactInbox.id,
+    conversationSourceId,
     channelConversationId: incomingContact.channelConversationId,
+    incomingMessage,
   })
 
   return {
@@ -2349,6 +2765,7 @@ const buildExistingContactMatch = async (props: {
 export const detectContactAndConversation = async (props: {
   inbox: InboxModel
   incomingContact: IncomingContact
+  incomingMessage?: IncomingMessage
   integrationRow: {
     id: string
     auth: AuthValue
@@ -2364,7 +2781,8 @@ export const detectContactAndConversation = async (props: {
   conversation: ConversationModel
   isNewContact: boolean
 }> => {
-  const { incomingContact, inbox, integrationRow, source } = props
+  const { incomingContact, incomingMessage, inbox, integrationRow, source } =
+    props
 
   const existingContactMatch =
     props.existingContactMatch ??
@@ -2382,6 +2800,7 @@ export const detectContactAndConversation = async (props: {
     return await buildExistingContactMatch({
       inbox,
       incomingContact,
+      incomingMessage,
       conversationSourceId,
       existing: existingContactMatch.row,
       matchedBy: existingContactMatch.matchedBy,
@@ -2398,6 +2817,7 @@ export const detectContactAndConversation = async (props: {
       inbox,
       integrationRow,
       incomingContact,
+      incomingMessage,
       source,
       conversationSourceId,
       isBsuidKeyedIncomingContact,
@@ -2426,6 +2846,7 @@ export const detectContactAndConversation = async (props: {
     return await buildExistingContactMatch({
       inbox,
       incomingContact,
+      incomingMessage,
       conversationSourceId,
       existing: winner.row,
       matchedBy: winner.matchedBy,
@@ -2442,6 +2863,7 @@ const createNewContactAndContactInbox = async (props: {
     [x: string]: unknown
   }
   incomingContact: IncomingContact
+  incomingMessage?: IncomingMessage
   source: ContactSource
   conversationSourceId: string | null
   isBsuidKeyedIncomingContact: boolean
@@ -2455,19 +2877,27 @@ const createNewContactAndContactInbox = async (props: {
     inbox,
     integrationRow,
     incomingContact,
+    incomingMessage,
     source,
     conversationSourceId,
     isBsuidKeyedIncomingContact,
   } = props
 
+  // `referral` belongs on the ContactInbox, never on the Contact row.
+  const { referral: _incomingReferral, ...incomingContactFields } =
+    incomingContact
   let contactData: typeof contactModel.$inferInsert = {
-    ...incomingContact,
+    ...incomingContactFields,
     workspaceId: inbox.workspaceId,
   }
   let profileSnapshot: IncomingContact["profileSnapshot"]
   // The handle only arrives via the on-demand profile lookup (the DM webhook
   // carries none); it belongs on ContactInbox, not on the Contact row.
   let profileSourceUsername: string | undefined
+  // Attribution the channel can only read through this profile call (Zalo
+  // `dynamic_param`): stored on the ContactInbox, never on the Contact.
+  let lookupReferral: MessageReferral | null = null
+  let isProfileLookedUp = false
   if (hasOnDemandProfileApi(inbox.channel as ChannelType)) {
     const integrationType =
       inbox.channel === "instagram" && isInstagramViaFacebook(integrationRow)
@@ -2495,9 +2925,14 @@ const createNewContactAndContactInbox = async (props: {
             },
           },
         )
-        const { profileSnapshot: resolvedProfileSnapshot, ...profile } =
-          userProfile
+        const {
+          profileSnapshot: resolvedProfileSnapshot,
+          referral: resolvedReferral,
+          ...profile
+        } = userProfile
         profileSnapshot = resolvedProfileSnapshot
+        lookupReferral = resolvedReferral ?? null
+        isProfileLookedUp = true
         // The independent profile lookup can fail while the snapshot (which also
         // carries the handle) succeeds, so fall back to it.
         profileSourceUsername =
@@ -2597,7 +3032,11 @@ const createNewContactAndContactInbox = async (props: {
           inboxId: inbox.id,
           contactId: newContact.id,
           originalContactId: newContact.id,
-          source,
+          // A click read by the profile lookup makes this an ad contact, like
+          // the payload channels (`resolveContactSource` runs before the lookup).
+          source: hasGoogleClick(lookupReferral)
+            ? contactSources.enum.ads
+            : source,
           sourceId: incomingContact.sourceId,
           sourceUserId: incomingContact.sourceUserId ?? null,
           sourceParentUserId: incomingContact.sourceParentUserId ?? null,
@@ -2625,11 +3064,13 @@ const createNewContactAndContactInbox = async (props: {
         tx,
       })
 
-      const conversation = await conversationService.findOrCreate({
-        workspaceId: inbox.workspaceId,
+      const conversation = await resolveIncomingConversation({
+        inbox,
         contactId: newContact.id,
-        sourceId: conversationSourceId,
+        contactInboxId: contactInbox.id,
+        conversationSourceId,
         channelConversationId: incomingContact.channelConversationId,
+        incomingMessage,
         tx,
       })
 
@@ -2664,6 +3105,16 @@ const createNewContactAndContactInbox = async (props: {
   }
 
   const { newContact, contactInbox, conversation } = result.value
+
+  // The click was read by the profile call above (a failed call leaves the
+  // session open for the existing-contact lookup).
+  if (isProfileLookedUp) {
+    await persistNewContactGoogleClick({
+      inbox,
+      contactInbox,
+      referral: lookupReferral,
+    })
+  }
 
   if (newContact.avatar) {
     // Inserted directly above (not via contactService), so schedule the

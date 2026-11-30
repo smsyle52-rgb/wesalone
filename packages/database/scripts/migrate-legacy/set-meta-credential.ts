@@ -17,9 +17,6 @@ const required = (name: string): string => {
 const main = async () => {
   await platformCredentialService.upsertPlatform({
     type: "whatsapp",
-    // Runtime credential lookups use the service default (livemode=false).
-    // Keep this aligned so webhook and embedded-signup flows can resolve it.
-    livemode: false,
     config: {
       clientId: "1437258534807702",
       version: "v22.0",

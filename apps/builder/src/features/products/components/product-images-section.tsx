@@ -107,6 +107,13 @@ export function ProductImagesSection({ workspaceId }: Props) {
                 }
                 append({ url, mode: "file" })
               }}
+              onSuccessMany={(urls) => {
+                const valid = urls.filter(isProductImageUrl)
+                if (valid.length < urls.length) {
+                  toast.error(t("products.images.invalidUrl"))
+                }
+                append(valid.map((url) => ({ url, mode: "file" as const })))
+              }}
               parentName="image"
               uploadPath={`public/space/${workspaceId}/products/images`}
               useMediaLibrary

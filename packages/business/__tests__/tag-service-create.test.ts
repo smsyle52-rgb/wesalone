@@ -16,6 +16,35 @@ const insertBuilder = {
   },
 }
 
+// The template lock guard has its own suite; these tests cover the service.
+vi.mock("../src/template/installed-resource.service", async () => ({
+  ...(await import("./helpers/template-guard-mocks")).templateGuardMocks({
+    assertDeletable: vi.fn(),
+    assertResourceEditable: vi.fn(),
+  }),
+  // The real diff is covered by the guard suite: a key is changed when its value differs.
+  changedKeysOf: (
+    stored: Record<string, unknown>,
+    patch: Record<string, unknown>,
+  ) => Object.keys(patch).filter((key) => stored[key] !== patch[key]),
+}))
+
+const lockOptions = vi.hoisted(() => vi.fn())
+
+// Run the locked transaction against the same mocked client the test asserts on.
+vi.mock("../src/template/template-resource-locks", async () => {
+  const { db } = await import("@chatbotx.io/database/client")
+  return {
+    withTemplateLockedTransaction: (
+      run: (tx: unknown) => unknown,
+      options?: unknown,
+    ) => {
+      lockOptions(options)
+      return run(db)
+    },
+  }
+})
+
 vi.mock("@chatbotx.io/database/client", () => ({
   db: {
     query: {
@@ -83,6 +112,11 @@ vi.mock("@chatbotx.io/utils", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@chatbotx.io/utils")>()
   return { ...actual, createId: () => "generated-id" }
 })
+
+// The realtime publisher is Redis-backed and irrelevant here (see tag-service-contact-tags-changed.test.ts).
+vi.mock("../src/tag/realtime", () => ({
+  publishContactTagsChanged: vi.fn(async () => undefined),
+}))
 
 const { tagService } = await import("../src/tag/service")
 
@@ -207,6 +241,89 @@ describe("tagService root folder handling", () => {
   })
 })
 
+describe("tagService color", () => {
+  test("create persists the color and invalidates the tag cache", async () => {
+    await tagService.create({
+      workspaceId: WS,
+      data: { name: "VIP", color: "#1A2B3C" },
+    })
+
+    expect(insertValues).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "VIP", color: "#1A2B3C" }),
+    )
+    expect(invalidateCacheByTags).toHaveBeenCalled()
+  })
+
+  test("update with a color writes it and invalidates the tag cache", async () => {
+    await tagService.update(
+      { workspaceId: WS, id: "tag-1" },
+      { name: "A", color: "#00ff00" },
+    )
+
+    expect(updateSet).toHaveBeenCalledWith({ name: "A", color: "#00ff00" })
+    expect(invalidateCacheByTags).toHaveBeenCalled()
+  })
+
+  test("update with null clears the color; omitted leaves it out of the write", async () => {
+    await tagService.update(
+      { workspaceId: WS, id: "tag-1" },
+      { name: "A", color: null },
+    )
+    await tagService.update({ workspaceId: WS, id: "tag-1" }, { name: "A" })
+
+    expect(updateSet).toHaveBeenNthCalledWith(1, { name: "A", color: null })
+    expect(updateSet).toHaveBeenNthCalledWith(2, { name: "A" })
+  })
+
+  test("update without a name skips the duplicate-name check and leaves the name out of the write and the guard", async () => {
+    const { assertResourceEditable } = await import(
+      "../src/template/installed-resource.service"
+    )
+    vi.mocked(assertResourceEditable).mockClear()
+    findFirst.mockClear()
+    findOrFail.mockResolvedValue({ id: "tag-1", name: "Same" })
+
+    await tagService.update(
+      { workspaceId: WS, id: "tag-1" },
+      { color: "#112233" },
+    )
+
+    expect(findFirst).not.toHaveBeenCalled()
+    expect(updateSet).toHaveBeenLastCalledWith({ color: "#112233" })
+    expect(assertResourceEditable).toHaveBeenCalledWith(
+      expect.objectContaining({ changedKeys: [] }),
+    )
+  })
+
+  test("update with nothing to write returns the tag unchanged without an empty set", async () => {
+    const stored = { id: "tag-1", name: "Same" }
+    findOrFail.mockResolvedValue(stored)
+    updateSet.mockClear()
+
+    const result = await tagService.update({ workspaceId: WS, id: "tag-1" }, {})
+
+    expect(result).toBe(stored)
+    expect(updateSet).not.toHaveBeenCalled()
+  })
+
+  test("a color-only change is not a locked content key (lock policy stays name)", async () => {
+    const { assertResourceEditable } = await import(
+      "../src/template/installed-resource.service"
+    )
+    vi.mocked(assertResourceEditable).mockClear()
+    findOrFail.mockResolvedValue({ id: "tag-1", name: "Same" })
+
+    await tagService.update(
+      { workspaceId: WS, id: "tag-1" },
+      { name: "Same", color: "#112233" },
+    )
+
+    expect(assertResourceEditable).toHaveBeenCalledWith(
+      expect.objectContaining({ changedKeys: [] }),
+    )
+  })
+})
+
 describe("tagService.update", () => {
   test("keeps the folder when folderId is omitted", async () => {
     await tagService.update({ workspaceId: WS, id: "tag-1" }, { name: "A" })
@@ -242,5 +359,81 @@ describe("tagService.update", () => {
     expect(ensureExists).not.toHaveBeenCalled()
     expect(updateSet).toHaveBeenNthCalledWith(1, { name: "A", folderId: null })
     expect(updateSet).toHaveBeenNthCalledWith(2, { name: "A", folderId: null })
+  })
+
+  test("guards a rename inside the locked transaction, before the write", async () => {
+    const { assertResourceEditable } = await import(
+      "../src/template/installed-resource.service"
+    )
+    const { db } = await import("@chatbotx.io/database/client")
+    vi.mocked(assertResourceEditable).mockClear()
+    updateSet.mockClear()
+    findOrFail.mockResolvedValue({ id: "tag-1", name: "Old" })
+
+    await tagService.update({ workspaceId: WS, id: "tag-1" }, { name: "New" })
+
+    expect(assertResourceEditable).toHaveBeenCalledWith(
+      expect.objectContaining({
+        resourceKind: "tag",
+        resourceIds: ["tag-1"],
+        changedKeys: ["name"],
+        tx: db,
+      }),
+    )
+    expect(
+      vi.mocked(assertResourceEditable).mock.invocationCallOrder[0],
+    ).toBeLessThan(updateSet.mock.invocationCallOrder[0] as number)
+  })
+
+  test("locks the tag before its stored row is read on the locked client", async () => {
+    findOrFail.mockClear()
+    lockOptions.mockClear()
+    findOrFail.mockResolvedValue({ id: "tag-1", name: "Old" })
+
+    await tagService.update({ workspaceId: WS, id: "tag-1" }, { name: "New" })
+
+    expect(lockOptions).toHaveBeenCalledWith({
+      workspaceId: WS,
+      initialKeys: [{ kind: "tag", resourceId: "tag-1" }],
+    })
+    expect(lockOptions.mock.invocationCallOrder[0]).toBeLessThan(
+      findOrFail.mock.invocationCallOrder[0] as number,
+    )
+    expect(findOrFail).toHaveBeenCalledWith(
+      expect.objectContaining({ client: expect.anything() }),
+    )
+  })
+
+  test("a folder-only move still runs the guard, with no changed content key, so a tombstoned copy rejects it", async () => {
+    const { assertResourceEditable } = await import(
+      "../src/template/installed-resource.service"
+    )
+    vi.mocked(assertResourceEditable).mockClear()
+    findOrFail.mockResolvedValue({ id: "tag-1", name: "A" })
+
+    await tagService.update(
+      { workspaceId: WS, id: "tag-1" },
+      { name: "A", folderId: "0" },
+    )
+
+    expect(assertResourceEditable).toHaveBeenCalledTimes(1)
+    expect(assertResourceEditable).toHaveBeenCalledWith(
+      expect.objectContaining({ resourceKind: "tag", changedKeys: [] }),
+    )
+  })
+
+  test("a blocked rename never reaches the write", async () => {
+    const { assertResourceEditable } = await import(
+      "../src/template/installed-resource.service"
+    )
+    updateSet.mockClear()
+    findOrFail.mockResolvedValue({ id: "tag-1", name: "Old" })
+    vi.mocked(assertResourceEditable).mockRejectedValueOnce(new Error("locked"))
+
+    await expect(
+      tagService.update({ workspaceId: WS, id: "tag-1" }, { name: "New" }),
+    ).rejects.toThrow("locked")
+    expect(updateSet).not.toHaveBeenCalled()
+    expect(invalidateCacheByTags).not.toHaveBeenCalled()
   })
 })

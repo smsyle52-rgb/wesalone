@@ -13,6 +13,7 @@ import {
 import {
   type AdsEligibleChannel,
   adsConversionService,
+  contactActivityService,
   contactInboxService,
   workspaceUsageService,
 } from "@chatbotx.io/business"
@@ -24,6 +25,7 @@ import {
 import type { AdsConversionChannel } from "@chatbotx.io/database/schema"
 import type {
   EventBusMessageMetadata,
+  MessageDeliveredPayload,
   MessageEvenTypeMap,
   MessageFailedPayload,
   MessagePayload,
@@ -31,6 +33,11 @@ import type {
 } from "@chatbotx.io/event-bus"
 import { EVENT_BUS_MESSAGE_ID } from "@chatbotx.io/event-bus"
 import { messageEventTypeSchema } from "@chatbotx.io/flow-config"
+import { withTimeout } from "@chatbotx.io/utils"
+import {
+  buildContactInfoCaptureJob,
+  contactInfoCaptureQueue,
+} from "@chatbotx.io/worker-config"
 import { logger } from "../../lib/logger"
 import { recordProviderErrorLog } from "./handlers/record-provider-error-log"
 
@@ -221,6 +228,75 @@ async function enqueueContactRepliedEvaluations(
   }
 }
 
+/**
+ * Upper bound on the capture enqueue: the event batch is acked only after every
+ * listener returns, so a slow Redis here must not hold the whole batch. The
+ * statistic may be late or miss a message, the batch must not.
+ */
+const CONTACT_INFO_CAPTURE_ENQUEUE_TIMEOUT_MS = 2000
+
+/**
+ * "Left a phone / email" attribution. Hands the inbound messages in which a
+ * phone/email was extracted to the dedicated `contactInfoCapture` queue; the
+ * attribution itself (a history read) runs there, off this batch. Batches
+ * without such a message cost one in-memory filter. Never throws: a lost or
+ * late job only undercounts the statistic, and the job id makes a redelivered
+ * event a no-op.
+ */
+async function enqueueContactInfoCaptures(
+  payloads: MessageReceivedPayload[],
+): Promise<void> {
+  const jobs = payloads.flatMap((payload) => {
+    const { contactInfoCapture, messageId } = payload
+    const messageCreatedAt = new Date(payload.occurredAt)
+    if (
+      payload.origin !== "inbound" ||
+      !contactInfoCapture ||
+      !messageId ||
+      Number.isNaN(messageCreatedAt.getTime())
+    ) {
+      return []
+    }
+    return [
+      buildContactInfoCaptureJob(
+        {
+          contactId: payload.contactId,
+          contactInboxId: payload.contactInboxId,
+          conversationCreatedAt: contactInfoCapture.conversationCreatedAt,
+          conversationId: contactInfoCapture.conversationId,
+          inboxId: payload.inboxId,
+          infoTypes: contactInfoCapture.infoTypes,
+          messageCreatedAt: messageCreatedAt.toISOString(),
+          messageId,
+          workspaceId: payload.workspaceId,
+        },
+        "s0",
+      ),
+    ]
+  })
+  if (jobs.length === 0) {
+    return
+  }
+
+  // The failure is logged here, so a rejection that arrives after the timeout
+  // abandoned the wait is still visible, and the wait itself never rejects.
+  const enqueued: Promise<unknown> = contactInfoCaptureQueue.addBulk(jobs)
+  const work = enqueued.catch((err: unknown) => {
+    logger.warn(
+      { err, count: jobs.length },
+      "contact-info-capture: enqueue failed",
+    )
+  })
+  try {
+    await withTimeout(work, CONTACT_INFO_CAPTURE_ENQUEUE_TIMEOUT_MS)
+  } catch (err) {
+    logger.warn(
+      { err, count: jobs.length },
+      "contact-info-capture: enqueue did not finish in time; the batch is not held",
+    )
+  }
+}
+
 type FailedPayloadWithMetadata = MessageFailedPayload & EventBusMessageMetadata
 
 async function recordContactInboxSendFailure(payloads: MessagePayload[]) {
@@ -250,6 +326,57 @@ async function recordContactInboxSendFailure(payloads: MessagePayload[]) {
 
   if (failedMessageIds.length > 0) {
     return { failedMessageIds }
+  }
+}
+
+type DeliveredPayloadWithMetadata = MessageDeliveredPayload &
+  EventBusMessageMetadata
+
+/**
+ * A receipt can carry the provider's delivery time; fall back to when it was
+ * processed. Payloads cross the Redis stream as JSON, so the dates arrive as
+ * strings. A provider clock ahead of ours is clamped, because `lastDeliveredAt`
+ * only moves forward and a future value would pin it there.
+ */
+const deliveredAt = (payload: DeliveredPayloadWithMetadata): Date => {
+  const raw = new Date(payload.providerOccurredAt ?? payload.occurredAt)
+  const now = new Date()
+  return Number.isNaN(raw.getTime()) || raw > now ? now : raw
+}
+
+/**
+ * "Last Delivered" contact state. One fenced transaction per workspace group,
+ * with each contact collapsed to its latest delivery by the service.
+ *
+ * Best-effort: `messageEventBus` runs without `enableSelectiveRetry`, so the
+ * whole batch is acked whatever this returns or throws and a failed group is
+ * never redelivered. It is logged at error level instead; the value is
+ * monotonic, so the contact's next delivery corrects it.
+ */
+async function recordLastDelivered(payloads: MessagePayload[]): Promise<void> {
+  const recordsByWorkspace = new Map<
+    string,
+    { contactId: string; deliveredAt: Date }[]
+  >()
+
+  for (const payload of payloads as DeliveredPayloadWithMetadata[]) {
+    const records = recordsByWorkspace.get(payload.context.workspaceId) ?? []
+    records.push({
+      contactId: payload.context.contactId,
+      deliveredAt: deliveredAt(payload),
+    })
+    recordsByWorkspace.set(payload.context.workspaceId, records)
+  }
+
+  for (const [workspaceId, records] of recordsByWorkspace) {
+    try {
+      await contactActivityService.recordDelivered({ records, workspaceId })
+    } catch (err) {
+      logger.error(
+        { err, workspaceId, count: records.length },
+        "last-delivered: failed to record a delivery receipt batch",
+      )
+    }
   }
 }
 
@@ -329,6 +456,10 @@ export const messageListeners: Partial<MessageEvenTypeMap> = {
       handler:
         flowAnalyticsService.onMessageDelivered.bind(flowAnalyticsService),
     },
+    {
+      name: "last-delivered",
+      handler: recordLastDelivered,
+    },
   ],
   [messageEventTypeSchema.enum["message:seen"]]: [
     {
@@ -360,6 +491,10 @@ export const messageListeners: Partial<MessageEvenTypeMap> = {
     {
       name: "ads-conversion-contact-replied",
       handler: enqueueContactRepliedEvaluations,
+    },
+    {
+      name: "contact-info-capture",
+      handler: enqueueContactInfoCaptures,
     },
   ],
 }

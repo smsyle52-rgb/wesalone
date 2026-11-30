@@ -117,7 +117,7 @@ type ProductRow = {
   shortDescription: string | null
   category: string | null
   subcategory: string | null
-  isActive: boolean
+  status: string
   isSearchable: boolean
   inventoryPolicy: string
   inventoryQuantity: number
@@ -145,7 +145,7 @@ async function visibleProducts(
   })
 
   return (data as unknown as ProductRow[]).filter(
-    (product) => product.isActive && product.isSearchable,
+    (product) => product.status === "active" && product.isSearchable,
   )
 }
 
@@ -370,38 +370,28 @@ const buildCreateOrder: Builder = (options) =>
       }
 
       try {
-        // Keyed on the conversation so a retried tool call re-uses the same
-        // draft instead of leaving the merchant two orders for one request.
-        const order = await orderService.createDraft({
+        // Upstream ChatbotX's store: the order lands as "pending" for the
+        // merchant to accept, priced, numbered and stock-checked in one
+        // transaction. Tied to this conversation so it shows in the inbox.
+        const order = await orderService.place({
           workspaceId: context.workspaceId,
-          contactId: context.contactId,
-          idempotencyKey: `agent:${context.conversationId}`,
-        })
-
-        for (const line of lines) {
-          await orderService.addItem({
-            workspaceId: context.workspaceId,
-            orderId: order.id,
+          source: "api",
+          actor: { type: "system" },
+          contact: {
+            contactId: context.contactId,
+            conversationId: context.conversationId,
+          },
+          items: lines.map((line) => ({
             productId: line.product.id,
             quantity: line.quantity,
-          })
-        }
-
-        const detail = await orderService.getById({
-          workspaceId: context.workspaceId,
-          orderId: order.id,
+          })),
         })
-
         const summary = lines
           .map((line) => `${line.quantity} × ${line.product.name}`)
           .join(", ")
-        // Say the short number, never the snowflake id: it is the only one
-        // the merchant's own order list shows, so it is the only one a
-        // customer can quote back and have found. `orderNumber` is nullable
-        // for rows drafted before the column existed; a fresh draft always
-        // has one, and the id is the last resort rather than a crash.
-        const reference = order.orderNumber ?? order.id
-        return `Draft order #${reference} recorded for this customer: ${summary}. Total ${detail.total} ${lines[0]?.product.currency ?? ""}. Tell the customer this order number. The merchant confirms it before anything ships.`
+        // Say the short number: it is the one the merchant's order list shows,
+        // so it is the only one a customer can quote back and have found.
+        return `Order #${order.number} recorded for this customer: ${summary}. Total ${order.total} ${order.currency}. Tell the customer this order number and that the store will confirm it.`
       } catch (error) {
         logger.error(
           { error, workspaceId: context.workspaceId },
@@ -423,21 +413,27 @@ const buildGetOrderStatus: Builder = (options) =>
         return "Orders cannot be looked up right now."
       }
       try {
-        // Customers quote the short number they were given; older ones may
-        // still quote a raw id.
-        const order = await orderService.getByNumberOrId({
+        // Scoped to the person asking: a number alone must not read someone
+        // else's order.
+        const { data } = await orderService.list({
           workspaceId: context.workspaceId,
-          reference: args.orderId,
+          contactId: context.contactId,
+          keyword: args.orderId.trim(),
+          page: 1,
+          perPage: 1,
         })
-        // An order id alone is enough to read someone else's order if the
-        // lookup is not tied to the person asking, so it is.
-        if (order.contactId && order.contactId !== context.contactId) {
-          return `Order ${args.orderId} does not belong to this customer.`
+        const found = data[0]
+        if (!found) {
+          return `No order numbered ${args.orderId} for this customer.`
         }
+        const order = await orderService.getDetail({
+          workspaceId: context.workspaceId,
+          orderId: found.id,
+        })
         const items = order.items
-          .map((item) => `${item.quantity} × ${item.product?.name ?? "item"}`)
+          .map((item) => `${item.quantity} × ${item.name}`)
           .join(", ")
-        return `Order #${order.orderNumber ?? order.id}: ${order.status}. ${items}. Total ${order.total}.`
+        return `Order #${order.number}: ${order.status}. ${items}. Total ${order.total} ${order.currency}.`
       } catch {
         return `No order numbered ${args.orderId} for this customer.`
       }

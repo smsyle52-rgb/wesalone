@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { act } from "react"
+import { act, useEffect } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 import { ContactInboxPanel } from "@/features/contacts/contact-inbox-panel"
@@ -17,23 +17,37 @@ const notesMock = vi.fn().mockResolvedValue({ data: [] })
 const couponsMock = vi.fn().mockResolvedValue([])
 const appointmentsMock = vi.fn().mockResolvedValue([])
 const sequencesMock = vi.fn().mockResolvedValue({ data: [] })
+const contactTagsMock = vi.fn().mockResolvedValue({ data: [] })
 vi.mock("@/lib/orpc/query", () => ({
   orpc: {
     contactsAPIs: {
+      listContactTagsAuthenticatedAPI: {
+        queryOptions: ({
+          input,
+        }: {
+          input: { workspaceId: string; contactId: string }
+        }) => ({
+          queryKey: ["contact-tags", input.workspaceId, input.contactId],
+          queryFn: () => contactTagsMock(input),
+        }),
+      },
       getContactAuthenticatedAPI: {
         queryOptions: ({
           input,
           enabled,
           initialData,
+          initialDataUpdatedAt,
         }: {
           input: { workspaceId: string; contactId: string }
           enabled: boolean
           initialData: unknown
+          initialDataUpdatedAt?: number
         }) => ({
           queryKey: ["get-contact", input.workspaceId, input.contactId],
           queryFn: () => getContactMock(input),
           enabled,
           initialData,
+          initialDataUpdatedAt,
         }),
       },
     },
@@ -129,12 +143,60 @@ vi.mock("@/features/contact-notes/contact-notes-manage", () => ({
   ContactNotesManage: () => null,
 }))
 
+vi.mock(
+  "@/features/pipelines/components/inbox/contact-pipelines-section",
+  () => ({ ContactPipelinesSection: () => null }),
+)
+
 vi.mock("@/features/contacts/components/contact-appointments-list", () => ({
   ContactAppointmentsList: () => null,
 }))
 
+const createAppointmentDialogProps = vi.hoisted(() => ({
+  current: null as null | Record<string, unknown>,
+}))
+vi.mock(
+  "@/features/appointment-management/components/inbox/create-contact-appointment-dialog",
+  () => ({
+    CreateContactAppointmentDialog: (props: Record<string, unknown>) => {
+      createAppointmentDialogProps.current = props
+      return props.open ? <div data-testid="create-appointment-dialog" /> : null
+    },
+  }),
+)
+
+const touchpointsListProps = vi.hoisted(() => ({
+  current: null as null | Record<string, unknown>,
+}))
+vi.mock("@/features/contacts/components/contact-touchpoints-list", () => ({
+  ContactTouchpointsList: (props: Record<string, unknown>) => {
+    touchpointsListProps.current = props
+    return <div data-testid="touchpoints-section" />
+  },
+}))
+
+const tagFieldProps = vi.hoisted(() => ({
+  current: null as null | { tags: { id: string }[] },
+  mounts: 0,
+}))
 vi.mock("@/features/contacts/components/update-contact-tag-field", () => ({
-  default: () => null,
+  default: (props: { tags: { id: string }[] }) => {
+    tagFieldProps.current = props
+    useEffect(() => {
+      tagFieldProps.mounts += 1
+    }, [])
+    return <div data-testid="tag-field" />
+  },
+}))
+
+const broadcastsListProps = vi.hoisted(() => ({
+  current: null as null | Record<string, unknown>,
+}))
+vi.mock("@/features/contacts/components/contact-broadcasts-list", () => ({
+  ContactBroadcastsList: (props: Record<string, unknown>) => {
+    broadcastsListProps.current = props
+    return <div data-testid="broadcasts-section" />
+  },
 }))
 
 vi.mock("@/features/contact-sequences/update-contact-sequence-field", () => ({
@@ -184,6 +246,7 @@ const makeThreadControlView = (
   state: ThreadControlView["state"],
 ): ThreadControlView => ({
   contactInboxId: "ci-1",
+  inboxId: "inbox-1",
   channel: "whatsapp",
   state,
   ownerRole: null,
@@ -244,7 +307,11 @@ describe("ContactInboxPanel", () => {
     couponsMock.mockClear()
     appointmentsMock.mockClear()
     sequencesMock.mockClear()
+    contactTagsMock.mockClear()
+    tagFieldProps.current = null
+    tagFieldProps.mounts = 0
     latestAccordionOnValueChange = undefined
+    broadcastsListProps.current = null
     threadControlView.current = null
     seededContact = undefined
     latestConversations = [firstConversation, secondConversation]
@@ -259,12 +326,16 @@ describe("ContactInboxPanel", () => {
     queryClient.clear()
   })
 
-  const render = (activeConversationId = "conv-1") => {
+  const render = (
+    activeConversationId = "conv-1",
+    canOpenBroadcasts?: boolean,
+  ) => {
     act(() => {
       root.render(
         <QueryClientProvider client={queryClient}>
           <ContactInboxPanel
             activeConversationId={activeConversationId}
+            canOpenBroadcasts={canOpenBroadcasts}
             workspaceId="ws-1"
           />
         </QueryClientProvider>,
@@ -272,15 +343,27 @@ describe("ContactInboxPanel", () => {
     })
   }
 
-  test("uses the matching seeded contact without calling getContact", () => {
+  test("renders the matching seeded contact at once, then replaces it with the one getContact returns", async () => {
     seededContact = makeContact("contact-1", "Seeded Jane")
+    getContactMock.mockResolvedValue(makeContact("contact-1", "Live Jane"))
 
     render()
 
-    expect(getContactMock).not.toHaveBeenCalled()
+    // The seed shows before the live read answers.
     expect(
       container.querySelector('[data-testid="contact-detail"]')?.textContent,
     ).toBe("Seeded Jane")
+
+    await vi.waitFor(() => {
+      expect(
+        container.querySelector('[data-testid="contact-detail"]')?.textContent,
+      ).toBe("Live Jane")
+    })
+    expect(getContactMock).toHaveBeenCalledTimes(1)
+    expect(getContactMock).toHaveBeenCalledWith({
+      workspaceId: "ws-1",
+      contactId: "contact-1",
+    })
   })
 
   test("fetches exactly once when the seeded contact is for another contact", async () => {
@@ -376,6 +459,238 @@ describe("ContactInboxPanel", () => {
     expect(
       container.querySelector('[data-testid="contact-detail"]')?.textContent,
     ).toBe("Patched Jane")
+  })
+
+  test("lists the sections with Opted In through first, ads history and appointments next, and Broadcasts right before Sequences", () => {
+    seededContact = makeContact("contact-1", "Jane")
+
+    render()
+
+    // The accordion mock renders every trigger; the titles echo their keys.
+    const order = [
+      "contactTouchpoints.title",
+      "contactAdReferrals.title",
+      "appointments.title",
+      "coupons.title",
+      "fields.tags.label",
+      "fields.pipelines.label",
+      "broadcasts.title",
+      "sequences.title",
+    ]
+    const text = container.textContent ?? ""
+    const positions = order.map((title) => text.indexOf(title))
+
+    expect(positions.every((position) => position >= 0)).toBe(true)
+    expect(positions).toEqual([...positions].sort((a, b) => a - b))
+  })
+
+  test("mounts the touchpoints section for the contact only once its accordion item opens", () => {
+    seededContact = makeContact("contact-1", "Jane")
+    touchpointsListProps.current = null
+
+    render()
+    expect(touchpointsListProps.current).toBeNull()
+
+    act(() => {
+      latestAccordionOnValueChange?.(["contactTouchpoints.title"])
+    })
+
+    expect(
+      container.querySelector('[data-testid="touchpoints-section"]'),
+    ).not.toBeNull()
+    expect(touchpointsListProps.current).toEqual({
+      contactId: "contact-1",
+      workspaceId: "ws-1",
+    })
+  })
+
+  test("reads the Tags editor's tags from their own query, only once the section opens", async () => {
+    seededContact = {
+      ...makeContact("contact-1", "Jane"),
+      tags: [{ id: "old" }],
+    }
+    contactTagsMock.mockResolvedValue({ data: [{ id: "fresh" }] })
+
+    render()
+    expect(contactTagsMock).not.toHaveBeenCalled()
+
+    act(() => {
+      latestAccordionOnValueChange?.(["fields.tags.label"])
+    })
+
+    await vi.waitFor(() => {
+      expect(tagFieldProps.current?.tags).toEqual([{ id: "fresh" }])
+    })
+    expect(contactTagsMock).toHaveBeenCalledTimes(1)
+  })
+
+  test("the Tags editor stays mounted and enabled while a refetch is in flight", async () => {
+    seededContact = makeContact("contact-1", "Jane")
+    contactTagsMock.mockResolvedValue({ data: [{ id: "a" }] })
+    render()
+    act(() => {
+      latestAccordionOnValueChange?.(["fields.tags.label"])
+    })
+    await vi.waitFor(() => {
+      expect(tagFieldProps.current?.tags).toEqual([{ id: "a" }])
+    })
+
+    let resolveRefetch: (value: { data: { id: string }[] }) => void = () =>
+      undefined
+    contactTagsMock.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveRefetch = resolve
+        }),
+    )
+    act(() => {
+      queryClient.invalidateQueries({
+        queryKey: ["contact-tags", "ws-1", "contact-1"],
+      })
+    })
+    expect(tagFieldProps.current?.tags).toEqual([{ id: "a" }])
+
+    act(() => {
+      resolveRefetch({ data: [{ id: "a" }, { id: "b" }] })
+    })
+    await vi.waitFor(() => {
+      expect(tagFieldProps.current?.tags).toEqual([{ id: "a" }, { id: "b" }])
+    })
+  })
+
+  test("a failed background refetch keeps the Tags editor on the cached tags", async () => {
+    seededContact = makeContact("contact-1", "Jane")
+    contactTagsMock.mockResolvedValue({ data: [{ id: "a" }] })
+    render()
+    act(() => {
+      latestAccordionOnValueChange?.(["fields.tags.label"])
+    })
+    await vi.waitFor(() => {
+      expect(tagFieldProps.current?.tags).toEqual([{ id: "a" }])
+    })
+
+    contactTagsMock.mockRejectedValueOnce(new Error("boom"))
+    await act(async () => {
+      await queryClient.invalidateQueries({
+        queryKey: ["contact-tags", "ws-1", "contact-1"],
+      })
+    })
+
+    expect(tagFieldProps.current?.tags).toEqual([{ id: "a" }])
+  })
+
+  test("invalidating the contact's tags refetches them while the section is open, never while closed", async () => {
+    seededContact = makeContact("contact-1", "Jane")
+    contactTagsMock.mockResolvedValue({ data: [{ id: "a" }] })
+    render()
+    await act(async () => {
+      await queryClient.invalidateQueries({
+        queryKey: ["contact-tags", "ws-1", "contact-1"],
+      })
+    })
+    expect(contactTagsMock).not.toHaveBeenCalled()
+
+    act(() => {
+      latestAccordionOnValueChange?.(["fields.tags.label"])
+    })
+    await vi.waitFor(() => {
+      expect(tagFieldProps.current?.tags).toEqual([{ id: "a" }])
+    })
+    contactTagsMock.mockResolvedValue({ data: [{ id: "a" }, { id: "b" }] })
+    await act(async () => {
+      await queryClient.invalidateQueries({
+        queryKey: ["contact-tags", "ws-1", "contact-1"],
+      })
+    })
+
+    await vi.waitFor(() => {
+      expect(tagFieldProps.current?.tags).toEqual([{ id: "a" }, { id: "b" }])
+    })
+  })
+
+  test("another contact gets a fresh Tags editor, never the previous contact's pending state", () => {
+    seededContact = makeContact("contact-1", "Jane")
+    queryClient.setQueryData(["contact-tags", "ws-1", "contact-1"], {
+      data: [{ id: "a" }],
+    })
+    queryClient.setQueryData(["contact-tags", "ws-1", "contact-2"], {
+      data: [{ id: "b" }],
+    })
+    render("conv-1")
+    act(() => {
+      latestAccordionOnValueChange?.(["fields.tags.label"])
+    })
+    expect(tagFieldProps.current?.tags).toEqual([{ id: "a" }])
+    expect(tagFieldProps.mounts).toBe(1)
+
+    seededContact = makeContact("contact-2", "John")
+    render("conv-2")
+
+    expect(tagFieldProps.current?.tags).toEqual([{ id: "b" }])
+    expect(tagFieldProps.mounts).toBe(2)
+  })
+
+  test("does not mount the broadcasts section before its accordion item opens", () => {
+    seededContact = makeContact("contact-1", "Jane")
+
+    render()
+
+    expect(broadcastsListProps.current).toBeNull()
+  })
+
+  test("mounts the broadcasts section for the contact once opened, linking only for a member who may open Broadcasts", () => {
+    seededContact = makeContact("contact-1", "Jane")
+
+    render("conv-1", true)
+    act(() => {
+      latestAccordionOnValueChange?.(["broadcasts.title"])
+    })
+
+    expect(
+      container.querySelector('[data-testid="broadcasts-section"]'),
+    ).not.toBeNull()
+    expect(broadcastsListProps.current).toEqual({
+      canOpenBroadcast: true,
+      contactId: "contact-1",
+      workspaceId: "ws-1",
+    })
+  })
+
+  test("another contact's broadcasts replace the previous contact's: the section closes and reopens for the new one", () => {
+    seededContact = makeContact("contact-1", "Jane")
+    render("conv-1", true)
+    act(() => {
+      latestAccordionOnValueChange?.(["broadcasts.title"])
+    })
+    expect(broadcastsListProps.current).toMatchObject({
+      contactId: "contact-1",
+    })
+
+    seededContact = makeContact("contact-2", "John")
+    render("conv-2", true)
+
+    expect(
+      container.querySelector('[data-testid="broadcasts-section"]'),
+    ).toBeNull()
+    act(() => {
+      latestAccordionOnValueChange?.(["broadcasts.title"])
+    })
+    expect(broadcastsListProps.current).toMatchObject({
+      contactId: "contact-2",
+    })
+  })
+
+  test("does not link broadcasts unless the member may open the Broadcasts section", () => {
+    seededContact = makeContact("contact-1", "Jane")
+
+    render()
+    act(() => {
+      latestAccordionOnValueChange?.(["broadcasts.title"])
+    })
+
+    expect(broadcastsListProps.current).toMatchObject({
+      canOpenBroadcast: false,
+    })
   })
 
   test("does not mount or query the coupons/appointments/sequences sections before any accordion item opens", () => {
@@ -525,6 +840,38 @@ describe("ContactInboxPanel", () => {
         contactId: "contact-1",
       })
     })
+  })
+
+  test("opens the create-appointment dialog for the open conversation", async () => {
+    seededContact = makeContact("contact-1", "Jane")
+    latestConversations = [firstConversation, secondConversation]
+
+    render()
+    act(() => {
+      latestAccordionOnValueChange?.(["appointments.title"])
+    })
+
+    const createButton = await vi.waitFor(() => {
+      const button = Array.from(container.querySelectorAll("button")).find(
+        (b) => b.textContent?.includes("appointments.actions.create"),
+      )
+      expect(button).toBeDefined()
+      return button
+    })
+    expect(createAppointmentDialogProps.current).toMatchObject({
+      workspaceId: "ws-1",
+      contactId: "contact-1",
+      conversationId: "conv-1",
+      open: false,
+    })
+
+    act(() => {
+      createButton?.click()
+    })
+
+    expect(
+      container.querySelector('[data-testid="create-appointment-dialog"]'),
+    ).not.toBeNull()
   })
 
   test("mounts and queries the sequences section once its accordion item opens", async () => {

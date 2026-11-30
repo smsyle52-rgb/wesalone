@@ -139,6 +139,22 @@ describe("getInboxInitialState", () => {
     })
   })
 
+  test("seeds the messages with the member's conversation scope, so translations outside it are hidden", async () => {
+    mockDeepLinkSeedRequests()
+    const canSeeConversation = vi.fn(async () => false)
+
+    await getInitialState({
+      workspaceId: "workspace-1",
+      conversationId: DEEP_LINK_ID,
+      canSeeConversation,
+    })
+
+    expect(mockListMessages).toHaveBeenCalledWith(
+      expect.objectContaining({ conversationId: DEEP_LINK_ID }),
+      { includeTranslation: true, canSeeConversation },
+    )
+  })
+
   test("moves a found URL conversation to the top", async () => {
     const target = makeConversation("2")
     mockListConversations.mockResolvedValue({
@@ -251,6 +267,8 @@ describe("getInboxInitialState", () => {
     expect(mockGetContact).toHaveBeenCalledWith(
       { contactId: `contact-${DEEP_LINK_ID}`, workspaceId: "workspace-1" },
       contactPermissionScope,
+      // First paint reads the stored profile facts; it never waits on the channel.
+      { liveProfiles: false },
     )
   })
 
@@ -270,6 +288,7 @@ describe("getInboxInitialState", () => {
     expect(mockGetContact).toHaveBeenCalledWith(
       { contactId: `contact-${DEEP_LINK_ID}`, workspaceId: "workspace-1" },
       restrictedScope,
+      { liveProfiles: false },
     )
   })
 

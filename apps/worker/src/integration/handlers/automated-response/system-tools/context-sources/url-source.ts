@@ -116,7 +116,7 @@ async function resolveUrlSource(
           .catch((error: unknown) => {
             logger.warn(
               {
-                error: normalizeError(error),
+                err: normalizeError(error),
                 workspaceId: input.workspaceId,
                 conversationId: input.conversationId,
               },
@@ -168,7 +168,7 @@ async function resolveUrlSource(
       const normalizedError = normalizeError(error)
       logger.error(
         {
-          error: normalizedError,
+          err: normalizedError,
           sourceId: latestSource.id,
           workspaceId: input.workspaceId,
           conversationId: input.conversationId,
@@ -199,6 +199,7 @@ async function retrieveUrlChunks(
   if (!input.query.trim()) {
     const rows = await embeddingRepo.findManyBySource({
       sourceId: resolvedSource.source.id,
+      workspaceId: resolvedSource.source.workspaceId,
       limit: topK,
     })
 
@@ -238,8 +239,8 @@ async function retrieveUrlChunks(
     await usageMeteringService.settleUnits(
       reservation,
       "embedding_query",
-      result.usage.tokens,
-      { tokens: result.usage.tokens },
+      result.usage?.tokens ?? 0,
+      { tokens: result.usage?.tokens ?? 0 },
     )
   } catch (error) {
     await usageMeteringService.release(reservation, error)
@@ -250,6 +251,7 @@ async function retrieveUrlChunks(
 
   const rows = await embeddingRepo.vectorSearch({
     sourceId: resolvedSource.source.id,
+    workspaceId: resolvedSource.source.workspaceId,
     queryVector: queryEmbeddingVector,
     topK,
   })

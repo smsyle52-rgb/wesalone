@@ -1,9 +1,11 @@
 import {
+  BOUNDED_COUNT_CAP,
   broadcastAudienceRangeSchema,
   broadcastSubactions,
   channelTypes,
+  countModes,
 } from "@chatbotx.io/database/partials"
-import { zodBigintAsString } from "@chatbotx.io/utils"
+import { zodBigintAsString, zodBigintIdAsString } from "@chatbotx.io/utils"
 import z from "zod"
 import { contactFilterCriteriaSchema } from "@/features/contact-filter/schema"
 import { contactInboxResource } from "@/features/contact-inboxes/schema/resource"
@@ -90,6 +92,38 @@ export const listContactsRequest = basePaginationRequest.extend({
 })
 export type ListContactsRequest = z.infer<typeof listContactsRequest>
 
+/** Opt-in capped counting, shared by every count endpoint. */
+export const countModeRequestShape = {
+  countMode: countModes
+    .optional()
+    .describe(
+      `\`exact\` (default) counts every match and answers 503 \`countTimeout\` if that takes too long. \`bounded\` stops at ${BOUNDED_COUNT_CAP} and sets \`totalCountCapped\`, so \`total\` is then a lower bound.`,
+    ),
+}
+
+export const countContactsRequest = listContactsRequest.extend(
+  countModeRequestShape,
+)
+export type CountContactsRequest = z.infer<typeof countContactsRequest>
+
+export const countResultShape = {
+  totalCountCapped: z
+    .boolean()
+    .optional()
+    .describe(
+      "True when `countMode` was `bounded` and the count stopped at `countCap`; `total` is then a lower bound.",
+    ),
+  countCap: z
+    .number()
+    .optional()
+    .describe("The cap a bounded count stops at. Absent for exact counts."),
+}
+
+export const countContactsResponse = z.object({
+  total: z.number(),
+  ...countResultShape,
+})
+
 export const listContactInboxesAudiencePreviewRequest =
   listContactsRequest.extend({
     perPage: z.coerce.number().int().min(1).max(50).nullish(),
@@ -159,6 +193,8 @@ export const contactTableRowResource = contactResource
   .pick({
     id: true,
     fullName: true,
+    email: true,
+    phoneNumber: true,
     avatar: true,
     createdAt: true,
   })
@@ -215,16 +251,24 @@ export const findContactRequest = contactResource
   .partial()
 export type FindContactRequest = z.infer<typeof findContactRequest>
 
+// Bounded ids: a longer number would overflow the bigint column and fail in SQL as a 500.
 export const getContactRequest = z.object({
-  workspaceId: zodBigintAsString(),
-  contactId: zodBigintAsString(),
+  workspaceId: zodBigintIdAsString(),
+  contactId: zodBigintIdAsString(),
 })
 export type GetContactRequest = z.infer<typeof getContactRequest>
+
+/** A contact inbox's channel profile facts, read live like the profile system fields. */
+export const contactInboxProfileResource = contactInboxResource
+  .pick({ followsBusiness: true, followerCount: true })
+  .extend({ contactInboxId: zodBigintIdAsString() })
+export type ContactInboxProfile = z.infer<typeof contactInboxProfileResource>
 
 export const getContactResponse = contactResource.and(
   z.object({
     tags: z.array(tagResource),
     customFields: z.array(publicContactCustomFieldResource),
+    contactInboxProfiles: z.array(contactInboxProfileResource),
   }),
 )
 export type GetContactResponse = z.infer<typeof getContactResponse>

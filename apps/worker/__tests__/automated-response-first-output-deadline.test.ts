@@ -72,6 +72,8 @@ vi.mock("@chatbotx.io/ai", () => ({
   appendKnowledgeBaseGuard: (p: string) => p,
   appendToolOutputGuard: (p: string) => p,
   appendUnavailableWebSearchPolicy: (p: string) => p,
+  toStepSeparatedTextStream: vi.fn((stream: unknown) => stream),
+  toFinalStepTextStream: vi.fn((stream: unknown) => stream),
 }))
 
 vi.mock("@chatbotx.io/ai/server", () => ({
@@ -113,11 +115,12 @@ vi.mock("@chatbotx.io/ai/server", () => ({
   McpClient: vi.fn(),
   normalizeAuthorizedWebSearchDomains: vi.fn(() => []),
   normalizeMcpContent: vi.fn((c: unknown) => c),
+  appendCustomerInputGuard: (p: string) => p,
 }))
 
 vi.mock("ai", () => ({
   streamText: vi.fn(),
-  stepCountIs: vi.fn(() => () => false),
+  isStepCount: vi.fn(() => () => false),
 }))
 
 vi.mock("../src/integration/utils/message", () => ({
@@ -145,6 +148,10 @@ vi.mock("@chatbotx.io/business", () => ({
     reserve: usageMeteringReserveMock,
     settleLanguage: usageMeteringSettleLanguageMock,
     release: usageMeteringReleaseMock,
+  },
+  InsufficientPointsError: class InsufficientPointsError extends Error {},
+  contactReferralEventService: {
+    findLatestMetaAdTouch: vi.fn(async () => null),
   },
 }))
 
@@ -181,7 +188,7 @@ type StreamTextArgs = {
 /** A model that stays silent until its request is aborted, like Vertex under load. */
 function silentUntilAborted(args: StreamTextArgs) {
   return {
-    textStream: (async function* () {
+    stream: (async function* () {
       if (!args.abortSignal.aborted) {
         await new Promise((resolve) =>
           args.abortSignal.addEventListener("abort", resolve, { once: true }),
@@ -197,7 +204,7 @@ function silentUntilAborted(args: StreamTextArgs) {
 /** A model that starts answering after `delayMs`. */
 function answersAfter(args: StreamTextArgs, text: string, delayMs = 0) {
   return {
-    textStream: (async function* () {
+    stream: (async function* () {
       await new Promise((resolve) => setTimeout(resolve, delayMs))
       args.onChunk?.({ chunk: { type: "text-delta" } })
       yield text
@@ -302,7 +309,7 @@ describe("replyByAI — first-output deadline", () => {
 
   test("a model that starts answering before the deadline keeps the reply even if it finishes after it", async () => {
     vi.mocked(streamText).mockImplementation(((args: StreamTextArgs) => ({
-      textStream: (async function* () {
+      stream: (async function* () {
         args.onChunk?.({ chunk: { type: "text-delta" } })
         await new Promise((resolve) => setTimeout(resolve, 100))
         yield "رد كامل"
@@ -326,7 +333,7 @@ describe("replyByAI — first-output deadline", () => {
       args.model.modelId === "slow-model"
         ? {
             // Ends at once with no text and no tool call.
-            textStream: (async function* () {
+            stream: (async function* () {
               yield* []
             })(),
             totalUsage: Promise.resolve({

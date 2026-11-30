@@ -9,7 +9,7 @@ import type {
   ConversationModel,
   UserDeviceTokenModel,
 } from "@chatbotx.io/database/types"
-import type { NotificationJobData } from "@chatbotx.io/worker-config"
+import type { NotificationJobConversation } from "@chatbotx.io/worker-config"
 import { Expo, type ExpoPushMessage, type ExpoPushToken } from "expo-server-sdk"
 import { logger } from "../../lib/logger"
 import { buildNotificationContent } from "../lib/build-notification-content"
@@ -27,7 +27,7 @@ import { selectWebPushRecipients } from "../lib/web-push-recipients"
  * presence-aware suppression is a post-MVP concern).
  */
 const resolveRecipientUserIds = async (
-  job: NotificationJobData,
+  job: NotificationJobConversation,
   conversation: ConversationModel,
 ): Promise<string[]> => {
   if (job.type === "notifyConversationAssigned") {
@@ -47,7 +47,7 @@ const resolveRecipientUserIds = async (
 }
 
 const resolveNotificationContent = async (
-  job: NotificationJobData,
+  job: NotificationJobConversation,
   conversation: ConversationModel,
 ): Promise<{ title: string; body: string }> => {
   const { workspaceId } = job.data
@@ -74,7 +74,7 @@ const isWebToken = (deviceToken: UserDeviceTokenModel): boolean =>
   deviceToken.platform === "web"
 
 export const sendPushForNotificationJob = async (
-  job: NotificationJobData,
+  job: NotificationJobConversation,
 ): Promise<void> => {
   const expo = getExpoClient()
   const webPushReady = isWebPushConfigured()
@@ -131,7 +131,7 @@ export const sendPushForNotificationJob = async (
 }
 
 const sendBrowserPush = async (props: {
-  job: NotificationJobData
+  job: NotificationJobConversation
   conversation: ConversationModel
   recipientUserIds: string[]
   webTokens: UserDeviceTokenModel[]
@@ -185,7 +185,7 @@ const sendBrowserPush = async (props: {
 
 const sendExpoPush = async (props: {
   expo: NonNullable<ReturnType<typeof getExpoClient>>
-  job: NotificationJobData
+  job: NotificationJobConversation
   mobileTokens: UserDeviceTokenModel[]
   getContent: () => Promise<NotificationContent>
 }): Promise<void> => {

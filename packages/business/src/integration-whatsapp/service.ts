@@ -4,9 +4,13 @@ import {
   eq,
   inArray,
 } from "@chatbotx.io/database/client"
-import type {
-  WhatsappCallHoursSnapshot,
-  WhatsappRegistrationStatus,
+import {
+  type ProviderAccountRouteScope,
+  type ProviderAccountTarget,
+  type RoutingRolesSnapshot,
+  routingRolesSnapshotSchema,
+  type WhatsappCallHoursSnapshot,
+  type WhatsappRegistrationStatus,
 } from "@chatbotx.io/database/partials"
 import {
   integrationWhatsappRepository,
@@ -29,9 +33,13 @@ import type { AuthValue, ChannelError } from "@chatbotx.io/sdk"
 import { z } from "zod"
 import { BaseService } from "../base.service"
 import { recordRefreshedAuth } from "../connection/record-refreshed-auth"
-import { connectionStateService } from "../connection/state-service"
+import {
+  connectionStateService,
+  type DisconnectTransactionScope,
+} from "../connection/state-service"
 import { notFoundException } from "../errors"
 import { flowService } from "../flow/service"
+import { resolveCredentialOwnerIdForWorkspace } from "../google-ads/owner"
 import { logger } from "../logger"
 import { createDatasetWithFallback } from "../meta-conversions/dataset-fallback"
 import {
@@ -39,6 +47,8 @@ import {
   resolveCapiScopeStateForChannel,
 } from "../meta-conversions/service"
 import { platformCredentialService } from "../platform-credential/service"
+import { assertReferencable } from "../template/installed-resource.service"
+import { withTemplateLockedTransaction } from "../template/template-resource-locks"
 import { whatsappBusinessAccountService } from "../whatsapp-business-account/service"
 import { workspaceService } from "../workspace/service"
 import type { WhatsappAuthValue } from "./auth-schema"
@@ -104,6 +114,16 @@ type FindWorkspaceIntegrationInput = {
   id: string
   workspaceId: string
 }
+
+/** What the channel reports about this app's routing roles, before it is stamped. */
+export type RoutingRolesProviderAnswer = Omit<RoutingRolesSnapshot, "checkedAt">
+
+/** Primitives-only provider call — business does not depend on `@chatbotx.io/integration-whatsapp`. */
+export type FetchRoutingRoles = (input: {
+  accessToken: string
+  version?: string
+  phoneNumberId: string
+}) => Promise<RoutingRolesProviderAnswer>
 
 type RefreshCapiScopeCacheInput = FindWorkspaceIntegrationInput & {
   now?: Date
@@ -410,15 +430,21 @@ class IntegrationWhatsappService extends BaseService {
    * workspace so a forged integration id can never touch another tenant's row.
    */
   async updateAuth(
-    input: FindWorkspaceIntegrationInput & { auth: Record<string, unknown> },
-  ): Promise<void> {
+    input: FindWorkspaceIntegrationInput & {
+      auth: Record<string, unknown>
+      /** Compare-and-set for the refresh cron; `false` when a reconnect won. */
+      expectedAccessToken?: string
+    },
+  ): Promise<boolean> {
     const row = await integrationWhatsappRepository.updateAuth(input)
     if (!row) {
-      logger.warn(
-        { integrationId: input.id, workspaceId: input.workspaceId },
-        "Unable to update WhatsApp auth: integration not found",
-      )
-      return
+      if (!input.expectedAccessToken) {
+        logger.warn(
+          { integrationId: input.id, workspaceId: input.workspaceId },
+          "Unable to update WhatsApp auth: integration not found",
+        )
+      }
+      return false
     }
     await recordRefreshedAuth({
       workspaceId: input.workspaceId,
@@ -426,6 +452,7 @@ class IntegrationWhatsappService extends BaseService {
       sourceId: row.phoneNumberId,
       auth: input.auth as AuthValue,
     })
+    return true
   }
 
   async markTokenRefreshError(props: {
@@ -453,6 +480,7 @@ class IntegrationWhatsappService extends BaseService {
         provider: "whatsapp",
         identifier: row.phoneNumberId,
         workspaceId: props.workspaceId,
+        inboxId: row.inboxId,
         reason: "token_revoked",
       })
       return
@@ -634,7 +662,10 @@ class IntegrationWhatsappService extends BaseService {
     })
     const systemUserToken =
       await platformCredentialService.resolveWhatsappSystemUserToken({
-        ownerId: workspace.ownerId,
+        ownerId: await resolveCredentialOwnerIdForWorkspace(
+          input.workspaceId,
+          workspace,
+        ),
         tx: input.tx,
       })
     if (!systemUserToken) {
@@ -749,63 +780,72 @@ class IntegrationWhatsappService extends BaseService {
     integrationWhatsapp: IntegrationWhatsappModel
     ownerId: string
     workspaceId: string
-    tx: DatabaseClient
+    /** Joins the caller's transaction; omitted, one is opened and owned here. */
+    tx?: DatabaseClient
+    /** With `tx`: receives the quota release; the caller runs it after its commit. */
+    pendingRelease?: DisconnectTransactionScope["pendingRelease"]
   }): Promise<void> {
-    const { integrationWhatsapp, ownerId, workspaceId, tx } = props
+    const { integrationWhatsapp, ownerId, workspaceId } = props
 
-    await tx
-      .update(coexistSyncRunModel)
-      .set({
-        status: "failed",
-        finishedAt: new Date(),
-        currentError: "Integration disconnected",
-      })
-      .where(
-        and(
-          eq(coexistSyncRunModel.integrationId, integrationWhatsapp.id),
-          inArray(coexistSyncRunModel.status, LIVE_RUN_STATUSES),
-        ),
-      )
+    await connectionStateService.runDisconnectInTransaction(
+      props,
+      async (tx, pendingRelease) => {
+        await tx
+          .update(coexistSyncRunModel)
+          .set({
+            status: "failed",
+            finishedAt: new Date(),
+            currentError: "Integration disconnected",
+          })
+          .where(
+            and(
+              eq(coexistSyncRunModel.integrationId, integrationWhatsapp.id),
+              inArray(coexistSyncRunModel.status, LIVE_RUN_STATUSES),
+            ),
+          )
 
-    await tx
-      .delete(whatsappCoexistStagingModel)
-      .where(
-        eq(
-          whatsappCoexistStagingModel.phoneNumberId,
-          integrationWhatsapp.phoneNumberId,
-        ),
-      )
+        await tx
+          .delete(whatsappCoexistStagingModel)
+          .where(
+            eq(
+              whatsappCoexistStagingModel.phoneNumberId,
+              integrationWhatsapp.phoneNumberId,
+            ),
+          )
 
-    // Polymorphic FK cleanup — no DB-level cascade for
-    // MetaCapiEvent.integrationId; stale rows would keep occupying the
-    // (workspaceId, channel, sourceKey) dedup slot after a reconnect.
-    await metaCapiEventRepository.deleteByIntegration(
-      {
-        workspaceId,
-        channel: "whatsapp",
-        integrationId: integrationWhatsapp.id,
+        // Polymorphic FK cleanup — no DB-level cascade for
+        // MetaCapiEvent.integrationId; stale rows would keep occupying the
+        // (workspaceId, channel, sourceKey) dedup slot after a reconnect.
+        await metaCapiEventRepository.deleteByIntegration(
+          {
+            workspaceId,
+            channel: "whatsapp",
+            integrationId: integrationWhatsapp.id,
+          },
+          tx,
+        )
+
+        await tx
+          .delete(integrationWhatsappModel)
+          .where(eq(integrationWhatsappModel.id, integrationWhatsapp.id))
+
+        // The business-account credential outlives a single number, so it is only
+        // dropped once this workspace has no other number on that account.
+        await whatsappBusinessAccountService.deleteIfOrphaned({
+          workspaceId,
+          wabaId: integrationWhatsapp.wabaId,
+          tx,
+        })
+
+        await connectionStateService.disconnectInbox({
+          inboxId: integrationWhatsapp.inboxId,
+          workspaceId,
+          ownerId,
+          tx,
+          pendingRelease,
+        })
       },
-      tx,
     )
-
-    await tx
-      .delete(integrationWhatsappModel)
-      .where(eq(integrationWhatsappModel.id, integrationWhatsapp.id))
-
-    // The business-account credential outlives a single number, so it is only
-    // dropped once this workspace has no other number on that account.
-    await whatsappBusinessAccountService.deleteIfOrphaned({
-      workspaceId,
-      wabaId: integrationWhatsapp.wabaId,
-      tx,
-    })
-
-    await connectionStateService.disconnectInbox({
-      inboxId: integrationWhatsapp.inboxId,
-      workspaceId,
-      ownerId,
-      tx,
-    })
   }
 
   /**
@@ -841,6 +881,24 @@ class IntegrationWhatsappService extends BaseService {
   }
 
   /**
+   * Turns Pix with redirect on or off for a number. Only a local send policy
+   * (Meta has to onboard the business first), so nothing is called at Meta and
+   * there is no cache to invalidate: the worker reads the integration row
+   * uncached.
+   */
+  async updatePixRedirectEnabled(input: {
+    id: string
+    workspaceId: string
+    enabled: boolean
+  }): Promise<void> {
+    const row =
+      await integrationWhatsappRepository.updatePixRedirectEnabled(input)
+    if (!row) {
+      throw notFoundException("WhatsApp integration not found")
+    }
+  }
+
+  /**
    * Sets (or clears) the flow that runs when Meta hands a conversation to this
    * app. A non-null flow must be an active flow of the same workspace, so
    * a flow id from another workspace can never be stored. Like
@@ -862,15 +920,122 @@ class IntegrationWhatsappService extends BaseService {
         throw notFoundException("Handover flow not found")
       }
     }
-    const row = await integrationWhatsappRepository.updateHandoverResumeFlow({
-      id,
-      workspaceId,
-      handoverResumeFlowId,
+    // The flow's lock is held until the reference commits, so an uninstall that
+    // tombstoned it is seen (and this write refused) or sees this reference.
+    const row = await withTemplateLockedTransaction(async (tx) => {
+      if (handoverResumeFlowId) {
+        await assertReferencable({
+          workspaceId,
+          parents: [{ kind: "flow", resourceId: handoverResumeFlowId }],
+          tx,
+        })
+      }
+      return await integrationWhatsappRepository.updateHandoverResumeFlow(
+        { id, workspaceId, handoverResumeFlowId },
+        tx,
+      )
     })
     if (!row) {
       throw notFoundException("WhatsApp integration not found")
     }
   }
+
+  /**
+   * Asks the channel which Conversation Routing roles this app holds on the
+   * number and stores the answer (`IntegrationWhatsapp.routingRoles`). The
+   * provider call is injected with primitives, like `setCoexist`, so business
+   * never depends on the WhatsApp integration package. A provider error
+   * propagates and keeps the last stored snapshot.
+   *
+   * The snapshot is stamped when the lookup STARTS and stored only if nothing
+   * newer landed meanwhile, so two syncs answered out of order (two admins,
+   * the API and the UI) never leave the older Meta answer stored; the loser
+   * returns what is stored.
+   */
+  async syncRoutingRoles(
+    input: FindWorkspaceIntegrationInput & {
+      fetchRoutingRoles: FetchRoutingRoles
+      now?: Date
+    },
+  ): Promise<RoutingRolesSnapshot> {
+    const { id, workspaceId } = input
+    const checkedAt = (input.now ?? new Date()).toISOString()
+    const integration =
+      await integrationWhatsappRepository.findByIdForWorkspace({
+        id,
+        workspaceId,
+      })
+    if (!integration) {
+      throw notFoundException("WhatsApp integration not found")
+    }
+    const auth = integration.auth as WhatsappAuthValue
+    const answer = await input.fetchRoutingRoles({
+      accessToken: auth.tokens.accessToken,
+      version: auth.version,
+      phoneNumberId: integration.phoneNumberId,
+    })
+    const snapshot: RoutingRolesSnapshot = { ...answer, checkedAt }
+    const stored =
+      await integrationWhatsappRepository.updateRoutingRolesIfNewer({
+        id,
+        workspaceId,
+        routingRoles: snapshot,
+      })
+    if (stored) {
+      return snapshot
+    }
+    // A newer sync won, or the number was disconnected while Meta answered.
+    const current = await this.findRoutingRoles({ id, workspaceId })
+    if (!current) {
+      throw notFoundException("WhatsApp integration not found")
+    }
+    return current
+  }
+
+  /** The stored routing roles of an integration, `null` when never checked. */
+  async findRoutingRoles(
+    input: FindWorkspaceIntegrationInput,
+  ): Promise<RoutingRolesSnapshot | null> {
+    const integration =
+      await integrationWhatsappRepository.findByIdForWorkspace(input)
+    if (!integration) {
+      throw notFoundException("WhatsApp integration not found")
+    }
+    return readRoutingRoles(integration.routingRoles)
+  }
+
+  /**
+   * The stored routing roles of the number behind an inbox, `null` when the
+   * inbox is not a WhatsApp number of the workspace or the roles were never
+   * checked.
+   */
+  async findRoutingRolesByInbox(input: {
+    inboxId: string
+    workspaceId: string
+  }): Promise<RoutingRolesSnapshot | null> {
+    const integration =
+      await integrationWhatsappRepository.findByInboxIdForWorkspace(input)
+    return readRoutingRoles(integration?.routingRoles)
+  }
+
+  /**
+   * One batch of the numbers a WABA-level provider event may act on, narrowed in
+   * SQL to the route that delivered it. Page with `afterIntegrationId` until a
+   * batch is shorter than `PROVIDER_ACCOUNT_TARGET_BATCH_SIZE`.
+   */
+  listAccountTargets(input: {
+    wabaId: string
+    scope: ProviderAccountRouteScope
+    afterIntegrationId?: string
+  }): Promise<ProviderAccountTarget[]> {
+    return integrationWhatsappRepository.listAccountTargetsByWabaId(input)
+  }
+}
+
+/** A stored snapshot, validated; a malformed or absent one reads as unknown. */
+const readRoutingRoles = (value: unknown): RoutingRolesSnapshot | null => {
+  const parsed = routingRolesSnapshotSchema.safeParse(value)
+  return parsed.success ? parsed.data : null
 }
 
 /** Thrown when transcription is turned on for a number that does not record calls. */

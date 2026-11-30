@@ -39,6 +39,7 @@ describe("buildSupportMembership", () => {
       flows: true,
       contacts: true,
       onlyAssignedContacts: true,
+      assignConversations: true,
       emailAndPhone: true,
       broadcast: true,
       ecommerce: true,

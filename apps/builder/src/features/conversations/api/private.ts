@@ -1,4 +1,4 @@
-import { conversationService } from "@chatbotx.io/business"
+import { conversationService, tagService } from "@chatbotx.io/business"
 import { channelTypes } from "@chatbotx.io/database/partials"
 import { zodBigintAsString } from "@chatbotx.io/utils"
 import { ORPCError } from "@orpc/server"
@@ -6,6 +6,7 @@ import z from "zod"
 import { bulkUpdateIdsRequest, successResponse } from "@/features/common/schema"
 import { canViewContactEmailAndPhone } from "@/features/contacts/permissions"
 import { canAssignConversations } from "@/lib/auth/permission-routes"
+import { assertConversationAccessForCaller } from "@/lib/public-api/member-scope"
 import { assertWorkspaceNotBlocked } from "@/lib/workspace-quota"
 import { workspaceAuthorizedMidddleware } from "@/middlewares/auth"
 import { authorizedAPI } from "@/orpc"
@@ -16,16 +17,22 @@ import {
   assertConversationVisible,
   resolveConversationAssigneeScope,
 } from "../lib/assignee-scope"
+import { ROW_TAG_PREVIEW_LIMIT } from "../lib/tag-preview"
 import { getPostDetailsQuery } from "../queries/get-post-details.query"
 import {
   findConversation,
   listConversations,
 } from "../queries/list-conversations.query"
+import { listConversationParticipants } from "../queries/list-participants.query"
 import { assignConversationSchema } from "../schema/action"
+import { listConversationParticipantsPrivateRequest } from "../schema/public"
 import { listConversationsRequest } from "../schema/query"
 import {
   findConversationRequest,
   findConversationResponse,
+  listContactTagPreviewsRequest,
+  listContactTagPreviewsResponse,
+  listConversationParticipantsResponse,
   listConversationsResponse,
 } from "../schema/resource"
 
@@ -110,6 +117,66 @@ export const conversationsAuthenticatedAPI = {
         permissions: context.workspaceMember.permissions,
       })
       return await findConversation(input, { assignee })
+    }),
+
+  listParticipantsAuthenticatedAPI: authorizedAPI
+    .route({
+      method: "GET",
+      path: "/workspaces/{workspaceId}/conversations/{id}/participants",
+      summary: "List conversation participants",
+      tags: ["Conversations"],
+    })
+    .input(listConversationParticipantsPrivateRequest)
+    .use(workspaceAuthorizedMidddleware, (input) => input.workspaceId)
+    .output(listConversationParticipantsResponse)
+    .handler(async ({ input, context }) => {
+      // Same conversation scope as the public read: a member limited to
+      // assigned conversations cannot list who replied in the others.
+      await assertConversationAccessForCaller(
+        {
+          workspace: { id: input.workspaceId },
+          member: context.workspaceMember,
+          user: context.user,
+        },
+        input.id,
+      )
+      return await listConversationParticipants({
+        workspaceId: input.workspaceId,
+        conversationId: input.id,
+        cursor: input.cursor,
+        perPage: input.perPage,
+      })
+    }),
+
+  // UI refresh helper, not a capability: the same previews are public through
+  // `conversations.list` (contact.tagPreview) and `contacts.listTags`. It only
+  // patches rows after a `contactTagsChanged` realtime event, which API clients
+  // never receive (AGENTS.md invariant 23, "UI-only plumbing (realtime)").
+  listContactTagPreviewsAuthenticatedAPI: authorizedAPI
+    .route({
+      method: "POST",
+      path: "/workspaces/{workspaceId}/conversations/contact-tag-previews",
+      summary: "List tag previews for contacts shown in the inbox list",
+      tags: ["Conversations"],
+    })
+    .input(listContactTagPreviewsRequest)
+    .use(workspaceAuthorizedMidddleware, (input) => input.workspaceId)
+    .output(listContactTagPreviewsResponse)
+    .handler(async ({ input }) => {
+      // Same rule as the private conversation list, which every workspace
+      // member may read unscoped: previews only for contacts that have a
+      // conversation in this workspace.
+      const previews = await tagService.listTagPreviewsForConversationContacts({
+        workspaceId: input.workspaceId,
+        contactIds: input.contactIds,
+        limit: ROW_TAG_PREVIEW_LIMIT,
+      })
+      return {
+        data: [...previews].map(([contactId, preview]) => ({
+          contactId,
+          ...preview,
+        })),
+      }
     }),
 
   getPostDetailsAuthenticatedAPI: authorizedAPI

@@ -38,7 +38,7 @@ export function isSupportedAudioAttachment(
 }
 
 export async function transcribeAudioAttachments(props: {
-  attachments: AttachmentModel[]
+  attachments: readonly AttachmentModel[]
   conversationId: string
   workspaceId: string
 }): Promise<string[]> {

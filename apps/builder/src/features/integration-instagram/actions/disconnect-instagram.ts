@@ -1,19 +1,15 @@
 import {
-  coexistService,
   instagramIntegrationService,
   messengerIntegrationService,
   workspaceService,
 } from "@chatbotx.io/business"
 import { auditService } from "@chatbotx.io/business/audit"
-import { connectionStateService } from "@chatbotx.io/business/connection"
 import { notFoundException } from "@chatbotx.io/business/errors"
-import { db } from "@chatbotx.io/database/client"
-import { metaCapiEventRepository } from "@chatbotx.io/database/repositories"
 import {
   type InstagramAuthValue,
-  isRevokedTokenError,
+  isDisconnectSafeError,
 } from "@chatbotx.io/integration-instagram"
-import { isRevokedTokenError as isRevokedTokenErrorFacebook } from "@chatbotx.io/integration-instagram-facebook"
+import { isDisconnectSafeError as isDisconnectSafeErrorFacebook } from "@chatbotx.io/integration-instagram-facebook"
 import { integrations } from "@/integration"
 import { logger } from "@/lib/log"
 
@@ -58,51 +54,19 @@ export const disconnectInstagram = async (ctx: {
       "Instagram disconnect API call failed — proceeding with local cleanup",
     )
 
-    const isRevoked = isFacebook
-      ? isRevokedTokenErrorFacebook(error)
-      : isRevokedTokenError(error)
+    const isSafeToIgnore = isFacebook
+      ? isDisconnectSafeErrorFacebook(error)
+      : isDisconnectSafeError(error)
 
-    if (!isRevoked) {
+    if (!isSafeToIgnore) {
       throw error
     }
   }
 
-  await db.transaction(async (tx) => {
-    // Coexist only exists for the native Instagram integration; the Facebook-
-    // mediated variant (type "facebook") never has coexist runs. Gate explicitly
-    // so the intent is clear at the call site (mirrors workspace-lifecycle).
-    if (!isFacebook) {
-      await coexistService.tearDownForIntegration({
-        workspaceId: ctx.workspaceId,
-        integrationId: integrationInstagram.id,
-        channel: "instagram",
-        currentError: "Integration disconnected",
-        tx,
-      })
-    }
-
-    // Polymorphic FK cleanup — stale MetaCapiEvent rows would keep occupying
-    // the (workspaceId, channel, sourceKey) dedup slot after a reconnect.
-    await metaCapiEventRepository.deleteByIntegration(
-      {
-        workspaceId: ctx.workspaceId,
-        channel: "instagram",
-        integrationId: integrationInstagram.id,
-      },
-      tx,
-    )
-
-    await instagramIntegrationService.disconnect({
-      id: integrationInstagram.id,
-      tx,
-    })
-
-    await connectionStateService.disconnectInbox({
-      inboxId: integrationInstagram.inboxId,
-      ownerId: workspace.ownerId,
-      workspaceId: ctx.workspaceId,
-      tx,
-    })
+  await instagramIntegrationService.disconnectChannel({
+    integration: integrationInstagram,
+    workspaceId: ctx.workspaceId,
+    ownerId: workspace.ownerId,
   })
 
   await auditService.record({

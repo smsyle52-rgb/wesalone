@@ -1,10 +1,23 @@
 import { type DatabaseClient, db } from "@chatbotx.io/database/client"
 import { contactInboxPostRepository } from "@chatbotx.io/database/repositories/contact-inbox-post"
+import { workspaceRepository } from "@chatbotx.io/database/repositories/workspace"
 import { workspaceDeletionStartedException } from "../errors"
 
 export const CONTACT_INBOX_POST_DELETE_CHUNK_SIZE = 500
 export const CONTACT_INBOX_POST_PURGE_BATCH_SIZE = 1000
 export const CONTACT_INBOX_POST_PURGE_MAX_BATCHES = 100
+
+/**
+ * How a comment related to the contact inbox's history on its post.
+ * `inserted`: the first comment on the post. `existing`: an earlier comment
+ * made the row (`commentedAt` is when, so a retry of the very first comment can
+ * tell it is the first). `skipped`: nothing was recorded (the workspace is
+ * being deleted, or the post is not on the contact inbox's channel).
+ */
+export type RecordedCommentOutcome =
+  | { status: "inserted" }
+  | { status: "existing"; commentedAt: Date }
+  | { status: "skipped" }
 
 class ContactInboxPostService {
   /**
@@ -19,17 +32,27 @@ class ContactInboxPostService {
     postId: string
     workspaceId: string
   }): Promise<boolean> {
+    return (await this.recordCommentOutcome(input)).status === "inserted"
+  }
+
+  /** Like {@link recordComment}, but says why nothing was inserted. */
+  async recordCommentOutcome(input: {
+    commentedAt: Date
+    contactInboxId: string
+    inboxId: string
+    postId: string
+    workspaceId: string
+  }): Promise<RecordedCommentOutcome> {
     return await db.transaction(async (tx) => {
-      const canWrite =
-        await contactInboxPostRepository.lockWorkspaceForPostWrite(
-          { workspaceId: input.workspaceId },
-          tx,
-        )
+      const canWrite = await workspaceRepository.lockWorkspaceForChildWrite(
+        { workspaceId: input.workspaceId },
+        tx,
+      )
       if (!canWrite) {
-        return false
+        return { status: "skipped" }
       }
 
-      return await contactInboxPostRepository.insertIfParentExists(
+      const inserted = await contactInboxPostRepository.insertIfParentExists(
         {
           commentedAt: input.commentedAt,
           contactInboxId: input.contactInboxId,
@@ -39,6 +62,21 @@ class ContactInboxPostService {
         },
         tx,
       )
+      if (inserted) {
+        return { status: "inserted" }
+      }
+
+      const commentedAt = await contactInboxPostRepository.findCommentedAt(
+        {
+          contactInboxId: input.contactInboxId,
+          postId: input.postId,
+          workspaceId: input.workspaceId,
+        },
+        tx,
+      )
+      return commentedAt
+        ? { status: "existing", commentedAt }
+        : { status: "skipped" }
     })
   }
 
@@ -47,11 +85,10 @@ class ContactInboxPostService {
     tx: DatabaseClient
     workspaceId: string
   }): Promise<number> {
-    const canDelete =
-      await contactInboxPostRepository.lockWorkspaceForPostWrite(
-        { workspaceId: input.workspaceId },
-        input.tx,
-      )
+    const canDelete = await workspaceRepository.lockWorkspaceForChildWrite(
+      { workspaceId: input.workspaceId },
+      input.tx,
+    )
     if (!canDelete) {
       throw workspaceDeletionStartedException()
     }

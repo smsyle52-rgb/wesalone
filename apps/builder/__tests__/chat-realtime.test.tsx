@@ -1,29 +1,88 @@
 import { act, StrictMode } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
+import { ChatStoreContext } from "@/features/chat/store/chat-store-provider"
 import { useWhatsappVoipCallStore } from "@/features/integration-whatsapp/calling/voip/voip-call-store"
+import { subscribeTagToggleQueue } from "@/features/messages/lib/tag-toggle-queue"
 
 vi.mock("@/hooks/routing", () => ({
   useWorkspaceId: () => "workspace-1",
 }))
 
-const { invalidateQueriesMock } = vi.hoisted(() => ({
-  invalidateQueriesMock: vi.fn(),
-}))
+const {
+  invalidateQueriesMock,
+  setQueryDataMock,
+  fetchQueryMock,
+  fetchInfiniteQueryMock,
+  membersState,
+  queryClientMock,
+  optionsCache,
+} = vi.hoisted(() => {
+  const invalidate = vi.fn()
+  const setQueryData = vi.fn()
+  const fetchQuery = vi.fn()
+  const fetchInfiniteQuery = vi.fn()
+  // One cached options query of the open contact: the loaded pages.
+  const cache: { pages: { data: { id: string; applied?: boolean }[] }[] } = {
+    pages: [],
+  }
+  return {
+    invalidateQueriesMock: invalidate,
+    setQueryDataMock: setQueryData,
+    fetchQueryMock: fetchQuery,
+    fetchInfiniteQueryMock: fetchInfiniteQuery,
+    optionsCache: cache,
+    queryClientMock: {
+      invalidateQueries: invalidate,
+      setQueryData,
+      fetchQuery,
+      fetchInfiniteQuery,
+      getQueriesData: () => [[["options"], cache]],
+      setQueriesData: (
+        _filter: unknown,
+        updater: (previous: typeof cache) => typeof cache,
+      ) => {
+        Object.assign(cache, updater(cache))
+      },
+    },
+    membersState: {
+      data: undefined as
+        | {
+            userId: string
+            user: { name: string | null; image: string | null }
+          }[]
+        | undefined,
+    },
+  }
+})
 vi.mock("@tanstack/react-query", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@tanstack/react-query")>()),
-  useQueryClient: () => ({ invalidateQueries: invalidateQueriesMock }),
+  useQueryClient: () => queryClientMock,
+}))
+
+vi.mock("@/features/users/provider/user-hook", () => ({
+  useWorkspaceMembers: () => ({ data: membersState.data }),
+  workspaceMembersQueryOptions: () => ({ queryKey: ["members"] }),
+}))
+vi.mock("@/lib/log", () => ({
+  logger: { warn: vi.fn(), error: vi.fn() },
 }))
 
 const bubbleConversationToTopMock = vi.fn().mockResolvedValue(undefined)
 const openConversationMock = vi.fn().mockResolvedValue(true)
 const chatStoreState = {
   applyAgentLastReadAt: vi.fn(),
+  applyConversationParticipantReply: vi.fn(),
+  findLoadedMessage: vi.fn(),
+  replaceConversationRecentParticipants: vi.fn(),
   handleNewMessages: vi.fn(),
   markMessagesDeleted: vi.fn(),
+  removeMessages: vi.fn(),
   markMessageFailed: vi.fn(),
+  settleSendResult: vi.fn(),
   assignMessageCommentId: vi.fn(),
   updateMessageText: vi.fn(),
+  applyMessageTranslations: vi.fn(),
   updateMessageContentAttributes: vi.fn(),
   updateContact: vi.fn(),
   updateConversations: vi.fn(),
@@ -34,7 +93,45 @@ const chatStoreState = {
   scheduleConversationHeadRefresh: vi.fn(),
 }
 const wholeStoreSelectionMock = vi.fn()
-vi.mock("@/features/chat/store/chat-store-provider", () => ({
+const clientMock = vi.hoisted(() => ({
+  listContactTagPreviewsAuthenticatedAPI: vi.fn(),
+  privateListAppliedTagIdsAPI: vi.fn(),
+}))
+// Only the tag-preview call is replaced; every other procedure (the
+// participants query options in `@/lib/orpc/query`) keeps the real client.
+vi.mock("@/lib/orpc/orpc", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/orpc/orpc")>()
+  const conversationsAPI = new Proxy(actual.client.conversationsAPI, {
+    get: (target, property, receiver) =>
+      property === "listContactTagPreviewsAuthenticatedAPI"
+        ? clientMock.listContactTagPreviewsAuthenticatedAPI
+        : Reflect.get(target, property, receiver),
+  })
+  const tagsAPI = new Proxy(actual.client.tagsAPI, {
+    get: (target, property, receiver) =>
+      property === "privateListAppliedTagIdsAPI"
+        ? clientMock.privateListAppliedTagIdsAPI
+        : Reflect.get(target, property, receiver),
+  })
+  return {
+    ...actual,
+    client: new Proxy(actual.client, {
+      get: (target, property, receiver) => {
+        if (property === "conversationsAPI") {
+          return conversationsAPI
+        }
+        if (property === "tagsAPI") {
+          return tagsAPI
+        }
+        return Reflect.get(target, property, receiver)
+      },
+    }),
+  }
+})
+vi.mock("@/features/chat/store/chat-store-provider", async () => ({
+  // The real context: ChatRealtime reads the store API through it for the
+  // tag-preview refresher; tests without a provider get `undefined`.
+  ChatStoreContext: (await import("react")).createContext(undefined),
   useChatStore: (selector: (state: typeof chatStoreState) => unknown) => {
     const selection = selector(chatStoreState)
     if (selection === chatStoreState) {
@@ -98,6 +195,14 @@ describe("ChatRealtime — chat event parity", () => {
   beforeEach(() => {
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
     vi.clearAllMocks()
+    fetchQueryMock.mockResolvedValue({ data: [] })
+    fetchInfiniteQueryMock.mockResolvedValue({
+      pageParams: [undefined],
+      pages: [{ data: [], nextCursor: null }],
+    })
+    membersState.data = [
+      { userId: "user-1", user: { name: "Hoàng", image: "avatar.png" } },
+    ]
     bubbleConversationToTopMock.mockResolvedValue(undefined)
     useWhatsappVoipCallStore.setState({ call: null, ringingCalls: [] })
     container = document.createElement("div")
@@ -122,12 +227,13 @@ describe("ChatRealtime — chat event parity", () => {
     expect(wholeStoreSelectionMock).not.toHaveBeenCalled()
   })
 
-  test("registers exactly the eleven chat events, no more, no fewer", async () => {
+  test("registers exactly the fourteen chat events, no more, no fewer", async () => {
     await render()
     expect(Object.keys(capturedHandlers ?? {}).sort()).toEqual(
       [
         "contactBlocked",
         "contactInboxThreadControlUpdated",
+        "contactTagsChanged",
         "contactUnblocked",
         "conversationAssigned",
         "conversationUpdated",
@@ -136,6 +242,8 @@ describe("ChatRealtime — chat event parity", () => {
         "messageDeleted",
         "messageFailed",
         "messageIdAssigned",
+        "messageRemoved",
+        "messageTranslationUpdated",
         "messageUpdated",
       ].sort(),
     )
@@ -155,6 +263,12 @@ describe("ChatRealtime — chat event parity", () => {
     await render()
     act(() => emit("messageDeleted", { messageIds: ["m1"] }))
     expect(chatStoreState.markMessagesDeleted).toHaveBeenCalledWith(["m1"])
+  })
+
+  test("messageRemoved drops the messages from the timeline", async () => {
+    await render()
+    act(() => emit("messageRemoved", { messageIds: ["m1"] }))
+    expect(chatStoreState.removeMessages).toHaveBeenCalledWith(["m1"])
   })
 
   test("messageIdAssigned assigns the comment id", async () => {
@@ -180,6 +294,27 @@ describe("ChatRealtime — chat event parity", () => {
       "client-1",
       "boom",
     )
+  })
+
+  test("messageFailed is also the composer queue's answer, success (null) included", async () => {
+    await render()
+    act(() =>
+      emit("messageFailed", { messageId: "m1", clientId: "c1", error: null }),
+    )
+    act(() =>
+      emit("messageFailed", { messageId: "m2", clientId: "c2", error: "boom" }),
+    )
+
+    expect(chatStoreState.settleSendResult).toHaveBeenNthCalledWith(1, {
+      messageId: "m1",
+      clientId: "c1",
+      error: null,
+    })
+    expect(chatStoreState.settleSendResult).toHaveBeenNthCalledWith(2, {
+      messageId: "m2",
+      clientId: "c2",
+      error: "boom",
+    })
   })
 
   test("messageUpdated updates the message text/attachment fields", async () => {
@@ -222,6 +357,336 @@ describe("ChatRealtime — chat event parity", () => {
       "m1",
       { foo: "bar" },
     )
+  })
+
+  test("messageTranslationUpdated applies the items and the conversation language", async () => {
+    await render()
+    const items = [
+      { messageId: "m1", status: "translated", displayText: "Xin chào" },
+    ]
+    act(() =>
+      emit("messageTranslationUpdated", {
+        conversationId: "c1",
+        items,
+        conversationLanguage: "es",
+      }),
+    )
+    expect(chatStoreState.applyMessageTranslations).toHaveBeenCalledWith(
+      "c1",
+      items,
+      "es",
+      undefined,
+    )
+  })
+
+  test("messageTranslationUpdated ends the translating state, so a failure shows as failed", async () => {
+    const { useTranslationUiStore } = await import(
+      "@/features/translation/store/translation-ui-store"
+    )
+    useTranslationUiStore.getState().markRequested(["m1", "m2"])
+    await render()
+
+    act(() =>
+      emit("messageTranslationUpdated", {
+        conversationId: "c1",
+        items: [{ messageId: "m1", status: "failed" }],
+      }),
+    )
+
+    expect(Object.keys(useTranslationUiStore.getState().entries)).toEqual([
+      "m2",
+    ])
+  })
+
+  test("messageTranslationUpdated passes on translation turned off for the conversation", async () => {
+    await render()
+    act(() =>
+      emit("messageTranslationUpdated", {
+        conversationId: "c1",
+        items: [],
+        conversationEnabledOverride: false,
+      }),
+    )
+    expect(chatStoreState.applyMessageTranslations).toHaveBeenCalledWith(
+      "c1",
+      [],
+      undefined,
+      false,
+    )
+  })
+
+  describe("contactTagsChanged", () => {
+    const renderWithStore = (
+      loadedContactIds: string[],
+      activeContactId: string | null = null,
+    ) =>
+      act(() => {
+        root.render(
+          <ChatStoreContext.Provider
+            value={
+              {
+                getState: () => ({
+                  activeConversationId: activeContactId
+                    ? `conv-${activeContactId}`
+                    : null,
+                  conversations: loadedContactIds.map((contactId) => ({
+                    id: `conv-${contactId}`,
+                    contactId,
+                  })),
+                  updateContact: chatStoreState.updateContact,
+                }),
+              } as never
+            }
+          >
+            <ChatRealtime />
+          </ChatStoreContext.Provider>,
+        )
+      })
+
+    beforeEach(() => {
+      vi.useFakeTimers()
+      clientMock.listContactTagPreviewsAuthenticatedAPI.mockReset()
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    test("refreshes only loaded rows, in one coalesced request, and patches the store", async () => {
+      clientMock.listContactTagPreviewsAuthenticatedAPI.mockResolvedValue({
+        data: [
+          {
+            contactId: "c1",
+            tagCount: 4,
+            tagPreview: [{ id: "t1", name: "alpha", color: "#1A2B3C" }],
+          },
+        ],
+      })
+      await renderWithStore(["c1", "c2"])
+
+      act(() => emit("contactTagsChanged", { contactIds: ["c1", "zzz"] }))
+      act(() => emit("contactTagsChanged", { contactIds: ["c2"] }))
+      await act(() => vi.advanceTimersByTimeAsync(500))
+
+      expect(
+        clientMock.listContactTagPreviewsAuthenticatedAPI,
+      ).toHaveBeenCalledExactlyOnceWith({
+        workspaceId: "workspace-1",
+        contactIds: ["c1", "c2"],
+      })
+      expect(chatStoreState.updateContact).toHaveBeenCalledWith("c1", {
+        tagCount: 4,
+        tagPreview: [{ id: "t1", name: "alpha", color: "#1A2B3C" }],
+      })
+    })
+
+    const invalidationsOf = (name: string) =>
+      invalidateQueriesMock.mock.calls.filter(([arg]) =>
+        JSON.stringify(arg?.queryKey).includes(name),
+      )
+    const contactQueryInvalidations = () =>
+      invalidateQueriesMock.mock.calls.filter(([arg]) =>
+        JSON.stringify(arg?.queryKey).includes("getContactAuthenticatedAPI"),
+      )
+
+    const loadPages = (pageCount: number, perPage = 50) => {
+      optionsCache.pages = Array.from({ length: pageCount }, (_, page) => ({
+        data: Array.from({ length: perPage }, (_, index) => ({
+          id: String(page * perPage + index + 1),
+          applied: false,
+        })),
+      }))
+    }
+    const appliedIds = () =>
+      optionsCache.pages.flatMap((page) =>
+        page.data.filter((option) => option.applied).map((option) => option.id),
+      )
+
+    test("an event with the open contact runs one applied-check for a fully expanded grid, patches the cache and refetches no page", async () => {
+      invalidateQueriesMock.mockClear()
+      clientMock.privateListAppliedTagIdsAPI.mockReset()
+      loadPages(25)
+      clientMock.privateListAppliedTagIdsAPI.mockResolvedValue({
+        appliedTagIds: ["3", "1000"],
+      })
+      await renderWithStore(["c1", "c2"], "c1")
+
+      act(() => emit("contactTagsChanged", { contactIds: ["c1", "c2"] }))
+      act(() => emit("contactTagsChanged", { contactIds: ["c1"] }))
+      await act(() => vi.advanceTimersByTimeAsync(500))
+
+      expect(
+        clientMock.privateListAppliedTagIdsAPI,
+      ).toHaveBeenCalledExactlyOnceWith({
+        workspaceId: "workspace-1",
+        contactId: "c1",
+        tagIds: Array.from({ length: 1250 }, (_, index) => String(index + 1)),
+      })
+      expect(appliedIds()).toEqual(["3", "1000"])
+      expect(invalidationsOf("privateListWorkspaceTagOptionsAPI")).toHaveLength(
+        0,
+      )
+      // The contact's whole tag list is never refetched by the event.
+      const contactCalls = contactQueryInvalidations()
+      expect(contactCalls.length).toBeGreaterThan(0)
+      for (const [arg] of contactCalls) {
+        expect(arg.refetchType).toBe("none")
+      }
+    })
+
+    test("the panel's contact-tags query is invalidated with the default refetch, only for the open contact", async () => {
+      invalidateQueriesMock.mockClear()
+      await renderWithStore(["c1", "c2"], "c1")
+
+      act(() => emit("contactTagsChanged", { contactIds: ["c1"] }))
+      await act(() => vi.advanceTimersByTimeAsync(500))
+
+      const calls = invalidationsOf("listContactTagsAuthenticatedAPI")
+      expect(calls).toHaveLength(1)
+      expect(JSON.stringify(calls[0][0].queryKey)).toContain("c1")
+      expect(calls[0][0].refetchType).toBeUndefined()
+
+      invalidateQueriesMock.mockClear()
+      act(() => emit("contactTagsChanged", { contactIds: ["c2"] }))
+      await act(() => vi.advanceTimersByTimeAsync(500))
+      expect(invalidationsOf("listContactTagsAuthenticatedAPI")).toHaveLength(0)
+    })
+
+    test("more loaded ids than one request may carry are asked in slices, without re-reading any page", async () => {
+      invalidateQueriesMock.mockClear()
+      clientMock.privateListAppliedTagIdsAPI.mockReset()
+      loadPages(50)
+      clientMock.privateListAppliedTagIdsAPI.mockImplementation(
+        async ({ tagIds }: { tagIds: string[] }) => ({
+          appliedTagIds: tagIds.filter((id) => id === "2001" || id === "7"),
+        }),
+      )
+      await renderWithStore(["c1"], "c1")
+
+      act(() => emit("contactTagsChanged", { contactIds: ["c1"] }))
+      await act(() => vi.advanceTimersByTimeAsync(500))
+
+      const asked = clientMock.privateListAppliedTagIdsAPI.mock.calls.map(
+        ([arg]) => arg.tagIds.length,
+      )
+      expect(asked).toEqual([2000, 500])
+      expect(appliedIds()).toEqual(["7", "2001"])
+      expect(invalidationsOf("privateListWorkspaceTagOptionsAPI")).toHaveLength(
+        0,
+      )
+    })
+
+    test("a tag with a click in flight keeps its optimistic state", async () => {
+      clientMock.privateListAppliedTagIdsAPI.mockReset()
+      loadPages(1, 3)
+      clientMock.privateListAppliedTagIdsAPI.mockResolvedValue({
+        appliedTagIds: ["1"],
+      })
+      const subscription = subscribeTagToggleQueue(
+        "workspace-1:c1",
+        {
+          send: () => new Promise<void>(() => undefined),
+          onFailure: vi.fn(),
+          settle: async () => undefined,
+        },
+        { onChange: vi.fn(), onHold: vi.fn(), onRelease: vi.fn() },
+      )
+      subscription.request({ id: "2", name: "two" }, "add")
+      optionsCache.pages[0].data[1].applied = true
+      await renderWithStore(["c1"], "c1")
+
+      act(() => emit("contactTagsChanged", { contactIds: ["c1"] }))
+      await act(() => vi.advanceTimersByTimeAsync(500))
+      subscription.unsubscribe()
+
+      expect(optionsCache.pages[0].data).toEqual([
+        { id: "1", applied: true },
+        { id: "2", applied: true },
+        { id: "3", applied: false },
+      ])
+    })
+
+    test("a tag skipped for a pending click is checked again once the click settles, and the server's answer wins", async () => {
+      clientMock.privateListAppliedTagIdsAPI.mockReset()
+      loadPages(1, 3)
+      // Another agent removed tag 3 right after this agent's add committed.
+      clientMock.privateListAppliedTagIdsAPI.mockResolvedValue({
+        appliedTagIds: [],
+      })
+      let commitAdd: () => void = () => undefined
+      const subscription = subscribeTagToggleQueue(
+        "workspace-1:c1",
+        {
+          send: () =>
+            new Promise<void>((resolve) => {
+              commitAdd = resolve
+            }),
+          onFailure: vi.fn(),
+          // The click's own patch.
+          settle: () => {
+            optionsCache.pages[0].data[2].applied = true
+            return Promise.resolve()
+          },
+        },
+        { onChange: vi.fn(), onHold: vi.fn(), onRelease: vi.fn() },
+      )
+      subscription.request({ id: "3", name: "three" }, "add")
+      await renderWithStore(["c1"], "c1")
+
+      act(() => emit("contactTagsChanged", { contactIds: ["c1"] }))
+      await act(() => vi.advanceTimersByTimeAsync(500))
+      // The first answer skipped the pending tag: no write, no second request yet.
+      expect(clientMock.privateListAppliedTagIdsAPI).toHaveBeenCalledTimes(1)
+      expect(optionsCache.pages[0].data[2].applied).toBe(false)
+
+      commitAdd()
+      await act(() => vi.advanceTimersByTimeAsync(0))
+      expect(optionsCache.pages[0].data[2].applied).toBe(true)
+      await act(() => vi.advanceTimersByTimeAsync(500))
+
+      expect(clientMock.privateListAppliedTagIdsAPI).toHaveBeenCalledTimes(2)
+      expect(optionsCache.pages[0].data[2].applied).toBe(false)
+      subscription.unsubscribe()
+    })
+
+    test("a failed applied-check falls back to re-reading the grid options", async () => {
+      invalidateQueriesMock.mockClear()
+      loadPages(1, 2)
+      clientMock.privateListAppliedTagIdsAPI.mockRejectedValue(new Error("x"))
+      await renderWithStore(["c1"], "c1")
+
+      act(() => emit("contactTagsChanged", { contactIds: ["c1"] }))
+      await act(() => vi.advanceTimersByTimeAsync(500))
+
+      expect(invalidationsOf("privateListWorkspaceTagOptionsAPI")).toHaveLength(
+        1,
+      )
+    })
+
+    test("an event for other contacts only does not invalidate the open contact", async () => {
+      invalidateQueriesMock.mockClear()
+      clientMock.privateListAppliedTagIdsAPI.mockClear()
+      await renderWithStore(["c1", "c2"], "c1")
+
+      act(() => emit("contactTagsChanged", { contactIds: ["c2"] }))
+      await act(() => vi.advanceTimersByTimeAsync(500))
+
+      expect(contactQueryInvalidations()).toHaveLength(0)
+      expect(invalidationsOf("privateListWorkspaceTagOptionsAPI")).toHaveLength(
+        0,
+      )
+      expect(clientMock.privateListAppliedTagIdsAPI).not.toHaveBeenCalled()
+    })
+
+    test("an event for a row that is not loaded sends no request", async () => {
+      await renderWithStore(["c1"])
+
+      act(() => emit("contactTagsChanged", { contactIds: ["other"] }))
+      await act(() => vi.advanceTimersByTimeAsync(2000))
+
+      expect(
+        clientMock.listContactTagPreviewsAuthenticatedAPI,
+      ).not.toHaveBeenCalled()
+    })
   })
 
   test("contactBlocked / contactUnblocked update the contact", async () => {
@@ -317,6 +782,357 @@ describe("ChatRealtime — chat event parity", () => {
       "workspace-1",
     )
     responseSlaState.enabled = false
+  })
+
+  describe("who replied", () => {
+    const outgoing = (overrides: Record<string, unknown> = {}) => ({
+      id: "message-1",
+      conversationId: "conversation-1",
+      messageType: "outgoing",
+      senderType: "user",
+      senderId: "user-1",
+      contentAttributes: {},
+      createdAt: "2026-11-20T10:00:00.000Z",
+      ...overrides,
+    })
+    const emitCreated = (message: unknown) =>
+      act(async () => {
+        emit("messageCreated", message)
+        await Promise.resolve()
+      })
+
+    test("a member's typed reply updates the row preview and the participants cache", async () => {
+      await render()
+      await emitCreated(outgoing())
+
+      expect(
+        chatStoreState.applyConversationParticipantReply,
+      ).toHaveBeenCalledWith("conversation-1", {
+        userId: "user-1",
+        name: "Hoàng",
+        image: "avatar.png",
+        lastRepliedAt: new Date("2026-11-20T10:00:00.000Z"),
+      })
+      expect(setQueryDataMock).toHaveBeenCalledOnce()
+      expect(fetchQueryMock).not.toHaveBeenCalled()
+    })
+
+    test("a flow row stamped with the member counts too", async () => {
+      await render()
+      await emitCreated(
+        outgoing({
+          senderType: "bot",
+          senderId: null,
+          contentAttributes: { sentByUserId: "user-1" },
+        }),
+      )
+
+      expect(
+        chatStoreState.applyConversationParticipantReply,
+      ).toHaveBeenCalledOnce()
+    })
+
+    test.each([
+      [
+        "a customer message",
+        { messageType: "incoming", senderType: "contact", senderId: null },
+      ],
+      ["a bot message", { senderType: "bot", senderId: null }],
+      [
+        "an API message without a member",
+        { senderType: "api", senderId: null },
+      ],
+      ["a page echo without a member", { senderType: "user", senderId: null }],
+    ])("%s changes nothing", async (_name, overrides) => {
+      await render()
+      await emitCreated(outgoing(overrides))
+
+      expect(
+        chatStoreState.applyConversationParticipantReply,
+      ).not.toHaveBeenCalled()
+      expect(setQueryDataMock).not.toHaveBeenCalled()
+      expect(fetchQueryMock).not.toHaveBeenCalled()
+    })
+
+    test("a member missing from the cache is looked up fresh, then applied", async () => {
+      fetchQueryMock.mockResolvedValue({
+        data: [{ userId: "user-9", user: { name: "Tàu", image: null } }],
+      })
+      await render()
+      await emitCreated(outgoing({ senderId: "user-9" }))
+
+      expect(fetchQueryMock).toHaveBeenCalledOnce()
+      expect(
+        chatStoreState.applyConversationParticipantReply,
+      ).toHaveBeenCalledWith(
+        "conversation-1",
+        expect.objectContaining({ userId: "user-9", name: "Tàu" }),
+      )
+      expect(fetchInfiniteQueryMock).not.toHaveBeenCalled()
+      expect(
+        chatStoreState.scheduleConversationHeadRefresh,
+      ).not.toHaveBeenCalled()
+    })
+
+    test("a member still missing from the fresh list falls back to the server's list", async () => {
+      await render()
+      await emitCreated(outgoing({ senderId: "user-9" }))
+
+      expect(
+        chatStoreState.applyConversationParticipantReply,
+      ).not.toHaveBeenCalled()
+      expect(fetchInfiniteQueryMock).toHaveBeenCalledOnce()
+      expect(
+        chatStoreState.replaceConversationRecentParticipants,
+      ).toHaveBeenCalledWith("conversation-1", [])
+    })
+
+    test("a message with an invalid time is ignored", async () => {
+      await render()
+      await emitCreated(outgoing({ createdAt: "not-a-date" }))
+
+      expect(
+        chatStoreState.applyConversationParticipantReply,
+      ).not.toHaveBeenCalled()
+      expect(fetchQueryMock).not.toHaveBeenCalled()
+    })
+
+    test("a failed counted message refetches that conversation and fixes its row", async () => {
+      const serverList = [
+        {
+          userId: "user-2",
+          name: "Hùng",
+          image: null,
+          lastRepliedAt: new Date(),
+        },
+      ]
+      fetchInfiniteQueryMock.mockResolvedValue({
+        pages: [{ data: serverList }],
+      })
+      await render()
+      await emitCreated(outgoing())
+      await act(async () => {
+        emit("messageFailed", {
+          messageId: "message-1",
+          clientId: "c1",
+          error: "boom",
+        })
+        await Promise.resolve()
+      })
+
+      expect(fetchInfiniteQueryMock).toHaveBeenCalledOnce()
+      expect(
+        chatStoreState.replaceConversationRecentParticipants,
+      ).toHaveBeenCalledWith("conversation-1", serverList)
+    })
+
+    test("a removed counted message refetches the participants", async () => {
+      await render()
+      await emitCreated(outgoing())
+      await act(async () => {
+        emit("messageRemoved", { messageIds: ["message-1"] })
+        await Promise.resolve()
+      })
+
+      expect(fetchInfiniteQueryMock).toHaveBeenCalledOnce()
+    })
+
+    test("a success confirmation (error null) never refetches the participants", async () => {
+      await render()
+      await emitCreated(outgoing())
+      await act(async () => {
+        emit("messageFailed", {
+          messageId: "message-1",
+          clientId: "c1",
+          error: null,
+        })
+        await Promise.resolve()
+      })
+
+      expect(fetchInfiniteQueryMock).not.toHaveBeenCalled()
+    })
+
+    test("a Resend that succeeds after a failure counts the reply again", async () => {
+      await render()
+      await emitCreated(outgoing())
+      await act(async () => {
+        emit("messageFailed", {
+          messageId: "message-1",
+          clientId: "c1",
+          error: "boom",
+        })
+        await Promise.resolve()
+      })
+      chatStoreState.applyConversationParticipantReply.mockClear()
+      await act(async () => {
+        emit("messageFailed", {
+          messageId: "message-1",
+          clientId: "c1",
+          error: null,
+        })
+        await Promise.resolve()
+      })
+
+      expect(
+        chatStoreState.applyConversationParticipantReply,
+      ).toHaveBeenCalledWith(
+        "conversation-1",
+        expect.objectContaining({ userId: "user-1" }),
+      )
+    })
+
+    test("a Resend after a reload counts the reply from the loaded message (its sendError is already cleared)", async () => {
+      chatStoreState.findLoadedMessage.mockReturnValue(
+        outgoing({ sendError: null }),
+      )
+      await render()
+      await act(async () => {
+        emit("messageFailed", {
+          messageId: "message-1",
+          clientId: "c1",
+          error: null,
+        })
+        await Promise.resolve()
+      })
+
+      expect(
+        chatStoreState.applyConversationParticipantReply,
+      ).toHaveBeenCalledWith(
+        "conversation-1",
+        expect.objectContaining({ userId: "user-1" }),
+      )
+    })
+
+    test("a success confirmation for a message this tab already counted adds nothing", async () => {
+      chatStoreState.findLoadedMessage.mockReturnValue(outgoing())
+      await render()
+      await emitCreated(outgoing())
+      chatStoreState.applyConversationParticipantReply.mockClear()
+      await act(async () => {
+        emit("messageFailed", {
+          messageId: "message-1",
+          clientId: "c1",
+          error: null,
+        })
+        await Promise.resolve()
+      })
+
+      expect(
+        chatStoreState.applyConversationParticipantReply,
+      ).not.toHaveBeenCalled()
+    })
+
+    test("a success confirmation for a message that is not loaded counts nothing", async () => {
+      chatStoreState.findLoadedMessage.mockReturnValue(undefined)
+      await render()
+      await act(async () => {
+        emit("messageFailed", {
+          messageId: "message-1",
+          clientId: "c1",
+          error: null,
+        })
+        await Promise.resolve()
+      })
+
+      expect(
+        chatStoreState.applyConversationParticipantReply,
+      ).not.toHaveBeenCalled()
+    })
+
+    test("a removed message is not counted again by a later confirmation", async () => {
+      await render()
+      await emitCreated(outgoing())
+      await act(async () => {
+        emit("messageRemoved", { messageIds: ["message-1"] })
+        await Promise.resolve()
+      })
+      chatStoreState.applyConversationParticipantReply.mockClear()
+      await act(async () => {
+        emit("messageFailed", {
+          messageId: "message-1",
+          clientId: "c1",
+          error: null,
+        })
+        await Promise.resolve()
+      })
+
+      expect(
+        chatStoreState.applyConversationParticipantReply,
+      ).not.toHaveBeenCalled()
+    })
+
+    test("a refetch after a failure keeps the other replies this tab counted", async () => {
+      fetchInfiniteQueryMock.mockResolvedValue({
+        pageParams: [undefined],
+        pages: [{ data: [], nextCursor: null }],
+      })
+      await render()
+      await emitCreated(outgoing())
+      await emitCreated(
+        outgoing({ id: "message-2", createdAt: "2026-11-20T10:05:00.000Z" }),
+      )
+      await act(async () => {
+        emit("messageFailed", {
+          messageId: "message-1",
+          clientId: "c1",
+          error: "boom",
+        })
+        await Promise.resolve()
+      })
+
+      expect(
+        chatStoreState.replaceConversationRecentParticipants,
+      ).toHaveBeenCalledWith("conversation-1", [
+        expect.objectContaining({
+          userId: "user-1",
+          lastRepliedAt: new Date("2026-11-20T10:05:00.000Z"),
+        }),
+      ])
+    })
+
+    test("a member lookup that resolves after the message failed does not restore it", async () => {
+      let resolveMembers: (value: unknown) => void = () => undefined
+      fetchQueryMock.mockReturnValue(
+        new Promise((resolve) => {
+          resolveMembers = resolve
+        }),
+      )
+      await render()
+      await emitCreated(outgoing({ senderId: "user-9" }))
+      await act(async () => {
+        emit("messageFailed", {
+          messageId: "message-1",
+          clientId: "c1",
+          error: "boom",
+        })
+        await Promise.resolve()
+      })
+      await act(async () => {
+        resolveMembers({
+          data: [{ userId: "user-9", user: { name: "Tàu", image: null } }],
+        })
+        await Promise.resolve()
+      })
+
+      expect(
+        chatStoreState.applyConversationParticipantReply,
+      ).not.toHaveBeenCalled()
+    })
+
+    test("a failed or removed message that never counted costs nothing", async () => {
+      await render()
+      act(() =>
+        emit("messageFailed", {
+          messageId: "broadcast-1",
+          clientId: "c1",
+          error: "boom",
+        }),
+      )
+      act(() => emit("messageRemoved", { messageIds: ["broadcast-2"] }))
+
+      expect(fetchInfiniteQueryMock).not.toHaveBeenCalled()
+      expect(invalidateQueriesMock).not.toHaveBeenCalled()
+    })
   })
 
   test("conversationUpdated applies a valid agent read timestamp", async () => {

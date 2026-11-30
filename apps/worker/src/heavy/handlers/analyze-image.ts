@@ -71,8 +71,8 @@ export async function analyzeImage(data: HeavyJobAnalyzeImage["data"]) {
             text: data.prompt,
           },
           {
-            type: "image",
-            image,
+            type: "file",
+            data: image,
             mediaType: data.mimeType,
           },
         ],
@@ -89,10 +89,10 @@ export async function analyzeImage(data: HeavyJobAnalyzeImage["data"]) {
   return {
     analysis: result.text.trim(),
     usage: {
-      inputTokens: result.usage.inputTokens,
-      outputTokens: result.usage.outputTokens,
-      cachedInputTokens: result.usage.inputTokenDetails.cacheReadTokens,
-      reasoningTokens: result.usage.outputTokenDetails.reasoningTokens,
+      inputTokens: result.usage?.inputTokens,
+      outputTokens: result.usage?.outputTokens,
+      cachedInputTokens: result.usage?.inputTokenDetails?.cacheReadTokens,
+      reasoningTokens: result.usage?.outputTokenDetails?.reasoningTokens,
     },
   }
 }

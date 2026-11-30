@@ -20,6 +20,7 @@ import {
   type MessengerConfig,
   messengerFeedCommentValueSchema,
   messengerLeadgenValueSchema,
+  messengerLiveVideoValueSchema,
   messengerMessagingEventSchema,
 } from "../schema"
 
@@ -28,6 +29,30 @@ export type ConversationRoutingPayload = ThreadControlJobPayload & {
   pageId: string
   /** `mid` used in the job id; `null` = hash the body instead. */
   dedupeKey: string | null
+}
+
+/**
+ * Meta sends the marketing-message campaign id and subscription token as bare
+ * JSON numbers in some webhooks (e.g. `"message_id":120254191797760180`), which
+ * exceed `Number.MAX_SAFE_INTEGER` and would be rounded by `JSON.parse`. Quote
+ * them first so the exact digits survive. The signature is verified on the raw
+ * body before this runs.
+ */
+export const quoteUnsafeMessageIds = (body: string): string =>
+  body.replace(
+    /("(?:message_id|messenger_subscription_token)"\s*:\s*)(\d{16,})(?=\s*[,}\]])/g,
+    '$1"$2"',
+  )
+
+/** The `marketing_message_*` field of a `messaging[]` item, else null. */
+const marketingMessageItemField = (item: unknown): string | null => {
+  if (typeof item !== "object" || item === null || !("field" in item)) {
+    return null
+  }
+  const { field } = item
+  return typeof field === "string" && field.startsWith("marketing_message_")
+    ? field
+    : null
 }
 
 const toBullMqSafeIdSegment = (value: string): string =>
@@ -196,7 +221,9 @@ const handleWebhookEvent = async (
       throw new MessengerWebhookException("Invalid webhook signature")
     }
 
-    const parsedWebhook = incomingWebhookEventSchema.safeParse(JSON.parse(body))
+    const parsedWebhook = incomingWebhookEventSchema.safeParse(
+      JSON.parse(quoteUnsafeMessageIds(body)),
+    )
     if (!parsedWebhook.success) {
       logger.warn(
         {
@@ -313,7 +340,40 @@ const handleWebhookEvent = async (
             })
           }
         }
-        continue
+      }
+
+      const liveVideoChanges =
+        entry.changes?.filter(
+          (c: { field: string }) => c.field === "live_videos",
+        ) ?? []
+      if (liveVideoChanges.length > 0) {
+        for (const liveVideoChange of liveVideoChanges) {
+          const parsed = messengerLiveVideoValueSchema.safeParse(
+            liveVideoChange.value,
+          )
+          if (!parsed.success) {
+            logger.warn(
+              { issues: parsed.error.issues, value: liveVideoChange.value },
+              "Unrecognized live_videos webhook payload",
+            )
+            continue
+          }
+          const { id, status } = parsed.data
+          await queue?.add(
+            "liveVideoStatusChange",
+            {
+              type: "liveVideoStatusChange",
+              data: {
+                integrationType: "messenger",
+                integrationIdentifier: entry.id,
+                liveVideoId: id,
+                status,
+              },
+            },
+            // One job per video and status: a redelivery adds nothing.
+            { jobId: `live-video-${id}-${status}` },
+          )
+        }
       }
 
       const leadgenChanges =
@@ -340,9 +400,21 @@ const handleWebhookEvent = async (
               integrationIdentifier: entry.id,
               leadgenId: value.leadgen_id,
               formId: value.form_id,
+              // Meta's "ad group" is the ad itself (the Ad reference lives at
+              // `.../reference/adgroup`), so an absent `adgroup_id` falls back
+              // to `ad_id`.
+              adgroupId: value.adgroup_id ?? value.ad_id,
             },
           })
         }
+      }
+
+      // A batched entry can carry several kinds of change; all are handled above.
+      if (
+        feedChanges.length > 0 ||
+        liveVideoChanges.length > 0 ||
+        leadgenChanges.length > 0
+      ) {
         continue
       }
 
@@ -353,6 +425,22 @@ const handleWebhookEvent = async (
       for (const rawMessagingEvent of entry.messaging) {
         // Handover / request / app_roles items were enqueued above.
         if (classifyMessagingRoutingItem(rawMessagingEvent)) {
+          continue
+        }
+        // `marketing_message_*` events arrive as `messaging[]` items with a
+        // `field` and no `sender`; the item itself is the value. Parsing
+        // happens in the worker so an unrecognised shape is logged there
+        // instead of being dropped at the edge.
+        const marketingField = marketingMessageItemField(rawMessagingEvent)
+        if (marketingField) {
+          await queue?.add("processMarketingMessageWebhook", {
+            type: "processMarketingMessageWebhook",
+            data: {
+              pageId: entry.id,
+              field: marketingField,
+              value: rawMessagingEvent,
+            },
+          })
           continue
         }
         const parsedEvent =
@@ -454,8 +542,14 @@ const handleWebhookEvent = async (
           continue
         }
 
-        await queue?.add("incomingMessage", {
-          type: "incomingMessage",
+        // An echo is a message the Page itself sent (Page inbox, a third-party
+        // app); nobody waits on a reply to it, so it takes the low-priority path.
+        const jobType =
+          messagingEvent.message?.is_echo === true
+            ? "incomingMessageEcho"
+            : "incomingMessage"
+        await queue?.add(jobType, {
+          type: jobType,
           data: {
             integrationType: "messenger",
             integrationIdentifier,

@@ -1,0 +1,149 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a5e2d897-7dee-4b12-93f9-e55757a19539",
+  "prevIds": [
+    "335fec36-c7cc-45ef-ab96-7b8d7cea12d9"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ContactInbox",
+        "lastStoryId"
+      ],
+      "writes": [
+        "s|col|public.ContactInbox.lastStoryId",
+        "n|col|public.ContactInbox.lastStoryId",
+        "e|col|public.ContactInbox.lastStoryId"
+      ],
+      "reads": [
+        "n|tbl|public.ContactInbox",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "FacebookLeadAdsLead",
+        "formId"
+      ],
+      "writes": [
+        "s|col|public.FacebookLeadAdsLead.formId",
+        "n|col|public.FacebookLeadAdsLead.formId",
+        "e|col|public.FacebookLeadAdsLead.formId"
+      ],
+      "reads": [
+        "n|tbl|public.FacebookLeadAdsLead",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "FacebookLeadAdsLead",
+        "formName"
+      ],
+      "writes": [
+        "s|col|public.FacebookLeadAdsLead.formName",
+        "n|col|public.FacebookLeadAdsLead.formName",
+        "e|col|public.FacebookLeadAdsLead.formName"
+      ],
+      "reads": [
+        "n|tbl|public.FacebookLeadAdsLead",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "FacebookLeadAdsLead",
+        "adgroupId"
+      ],
+      "writes": [
+        "s|col|public.FacebookLeadAdsLead.adgroupId",
+        "n|col|public.FacebookLeadAdsLead.adgroupId",
+        "e|col|public.FacebookLeadAdsLead.adgroupId"
+      ],
+      "reads": [
+        "n|tbl|public.FacebookLeadAdsLead",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ContactInbox",
+        "name": "lastStoryId",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "FacebookLeadAdsLead",
+        "name": "formId",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "FacebookLeadAdsLead",
+        "name": "formName",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "FacebookLeadAdsLead",
+        "name": "adgroupId",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

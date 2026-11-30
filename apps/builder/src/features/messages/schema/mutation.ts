@@ -1,8 +1,14 @@
+import { TRANSLATION_MAX_LENGTH } from "@chatbotx.io/business/translation/channel-limits"
 import { channelTypes } from "@chatbotx.io/database/partials"
 import { sendProductsContentSchema } from "@chatbotx.io/flow-config"
 import { zodBigintAsString } from "@chatbotx.io/utils"
 import { z } from "zod"
 import { zodGuestConversationId } from "@/features/integration-webchat/lib/guest-conversation-id"
+import {
+  TRANSLATE_NON_TEXT_FIELDS,
+  TRANSLATE_PLAIN_TEXT_ONLY_MESSAGE,
+} from "@/features/translation/schema/action"
+import { translationLanguage } from "@/features/translation/schema/resource"
 import {
   ATTACHMENT_LIMIT_MESSAGE,
   isWithinServerAttachmentLimit,
@@ -50,6 +56,19 @@ export const createMessageRequest = z
       products: sendProductsContentSchema.describe(
         "Catalog products to send instead of text, on channels with product messages (WhatsApp today) inside the customer-service window. Product ids come from `products.listSendable` (scope `ecommerce`); put the text in `products.body`. Cannot be combined with text, files, media, `flowId` or a comment reply: when `products` is valid only it is sent. Fails with `validation` (422) when the message breaks the channel's rules, and `productMessageUnresolvable` (422, `data.reason`) when the channel has no product messages, no catalog is connected, or some ids are not sendable.",
       ),
+    }),
+    // Same ordering reason as `products`: a valid `channelPost` must win over
+    // the text branch, which would strip it.
+    z.object({
+      channelPost: z
+        .object({
+          channelPostId: zodBigintAsString().describe(
+            "Id of the post to send (numeric string), from `channelPostManagement.list` with `shareableOnly=true` on the conversation's inbox.",
+          ),
+        })
+        .describe(
+          "One of the business's own posts to send instead of text. Instagram sends the post as a post card; Messenger sends a text with the post's name and link. Cannot be combined with text, files, media, `products`, `flowId` or a comment reply: when `channelPost` is valid only it is sent. Refused with `channelPostShareRefused` (422, `data.reason`) when the post was removed, belongs to another inbox, is a kind the channel cannot send, has no link to send, or the channel cannot send posts.",
+        ),
     }),
     z.object({
       text: z.string().trim().min(1).max(1000).describe("Message text."),
@@ -163,8 +182,51 @@ export const createMessageRequest = z
         .describe(
           "When true, sends as a comment-anchored private reply DM instead of a public comment reply.",
         ),
+      translate: z
+        .boolean()
+        .optional()
+        .describe(
+          "Inbox translation: translate `text` into the customer's language before sending. Only for a plain text message (no files, media, products, flow, reply or private reply). The customer's language must be known (`translation.getConversationState`). Waits at most 10 s for the translation. If translation is off for the conversation or the language is unknown, the text is sent as written and the response says why in `translationFallback`. If the translation fails (no answer in 10 s, a provider error, a rate limit, an unusable answer) nothing is sent and the call fails with `translationNotSent` (`data.reason`); a failure of the AI provider itself also turns translation off for the conversation (`data.conversationTranslation: \"off\"`), so sending again sends the text as written. The stored message is what the customer received; `translation.displayText` is what you wrote.",
+        ),
+      editedTranslation: z
+        .object({
+          // A translation can be longer than the sentence it comes from, so it
+          // is bounded by the longest channel, not by `text`'s 1000; the
+          // conversation's channel limit is checked on send (`tooLong`).
+          text: z.string().trim().min(1).max(TRANSLATION_MAX_LENGTH),
+          targetLanguage: translationLanguage,
+        })
+        .optional()
+        .describe(
+          "A translation you reviewed or edited (from `translation.previewText`), sent as is instead of translating again. Used only when `targetLanguage` still matches the conversation's language; otherwise it is discarded, the text is translated again, and the response sets `editedTranslationDiscarded`. Requires `translate: true`.",
+        ),
     }),
   )
+  .superRefine((request, context) => {
+    const wantsTranslation =
+      request.translate === true || request.editedTranslation !== undefined
+    if (!wantsTranslation) {
+      return
+    }
+    if (request.translate !== true) {
+      context.addIssue({
+        code: "custom",
+        path: ["translate"],
+        message: "`editedTranslation` requires `translate: true`",
+      })
+    }
+    const asRecord: Record<string, unknown> = request
+    const notPlainText = TRANSLATE_NON_TEXT_FIELDS.some(
+      (field) => asRecord[field] != null,
+    )
+    if (notPlainText || typeof asRecord.text !== "string") {
+      context.addIssue({
+        code: "custom",
+        path: ["translate"],
+        message: TRANSLATE_PLAIN_TEXT_ONLY_MESSAGE,
+      })
+    }
+  })
 export type CreateMessageRequest = z.infer<typeof createMessageRequest>
 
 /**
@@ -176,6 +238,9 @@ export type CreateMessageRequest = z.infer<typeof createMessageRequest>
 export const createMessageWithRoutingBypassRequest = createMessageRequest.and(
   z.object({ bypassThreadControlLock: bypassField }),
 )
+export type CreateMessageWithRoutingBypassRequest = z.infer<
+  typeof createMessageWithRoutingBypassRequest
+>
 
 export const createWebchatMessageRequest = z
   .union([
@@ -225,6 +290,12 @@ export const deleteMessageRequest = z.object({
   createdAt: z.coerce.date(),
 })
 export type DeleteMessageRequest = z.infer<typeof deleteMessageRequest>
+
+export const resendMessageRequest = z.object({
+  id: zodBigintAsString().describe("Message id."),
+  createdAt: z.coerce.date(),
+})
+export type ResendMessageRequest = z.infer<typeof resendMessageRequest>
 
 export const editMessageRequest = z.object({
   messageId: zodBigintAsString().describe("Message id."),

@@ -1,5 +1,11 @@
-import { SiFacebook, SiGoogleads, SiMake } from "@icons-pack/react-simple-icons"
-import { BotIcon, CodeIcon, MailIcon, TableIcon } from "lucide-react"
+import {
+  SiFacebook,
+  SiGoogleads,
+  SiMake,
+  SiPaypal,
+  SiStripe,
+} from "@icons-pack/react-simple-icons"
+import { BotIcon, CodeIcon, MailIcon, PlugIcon, TableIcon } from "lucide-react"
 import type { ComponentType } from "react"
 
 /**
@@ -31,13 +37,13 @@ export const INTEGRATION_SETTINGS_REGISTRY: readonly IntegrationSettingsEntry[] 
       titleKey: "workspaceToken.title",
       icon: CodeIcon,
     },
-    // The six bring-your-own-key AI provider rows (openai, gemini, claude,
-    // deepseek, openrouter, openai-compatible) are intentionally absent: the
-    // platform serves every workspace from its own AI provider, so asking a
-    // merchant for an API key offers them a setup that cannot help and a bill
-    // they should not pay. The layout comment above this registry already
-    // described this as the intended behaviour; the rows simply outlived it.
-    // Their route directories are left in place so re-enabling is one commit.
+    { slug: "mcp", titleKey: "chatbotxMcp.title", icon: PlugIcon },
+    // The bring-your-own-key AI provider rows (openai, gemini, claude,
+    // deepseek, openrouter, openai-compatible, and upstream's Meta "muse")
+    // are intentionally absent: the platform serves every workspace from its
+    // own AI provider, so asking a merchant for an API key offers them a
+    // setup that cannot help and a bill they should not pay. Their route
+    // directories are left in place so re-enabling is one commit.
     {
       slug: "decision-connections",
       titleKey: "decision.title",
@@ -47,6 +53,8 @@ export const INTEGRATION_SETTINGS_REGISTRY: readonly IntegrationSettingsEntry[] 
     { slug: "facebook-ads", titleKey: "facebookAds.title", icon: SiFacebook },
     { slug: "google-ads", titleKey: "googleAds.title", icon: SiGoogleads },
     { slug: "make", titleKey: "make.title", icon: SiMake },
+    { slug: "stripe", titleKey: "stripe.title", icon: SiStripe },
+    { slug: "paypal", titleKey: "paypal.title", icon: SiPaypal },
     {
       slug: "active-campaign",
       titleKey: "activeCampaign.title",

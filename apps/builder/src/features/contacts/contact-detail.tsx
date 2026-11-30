@@ -7,7 +7,6 @@ import {
   offsetFromStoredTimezone,
 } from "@chatbotx.io/business/contact-locale"
 import type {
-  ChannelType,
   CustomFieldType,
   FillableContactKey,
 } from "@chatbotx.io/database/partials"
@@ -40,15 +39,15 @@ import {
   FingerprintIcon,
   IdCardIcon,
   LanguagesIcon,
-  type LucideIcon,
   MegaphoneIcon,
   PhoneIcon,
   TextIcon,
   UserRoundIcon,
 } from "lucide-react"
-import { useTranslations } from "next-intl"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useFormatter, useTranslations } from "next-intl"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
+import { contactDisplayName } from "@/features/contacts/lib/contact-display-name"
 import { RequestCallPermissionDialog } from "@/features/integration-whatsapp/calling/request-call-permission-dialog"
 import { useOutboundCallMode } from "@/features/integration-whatsapp/calling/voip/use-outbound-call-mode"
 import { useWhatsappCallStarter } from "@/features/integration-whatsapp/calling/voip/use-whatsapp-call-starter"
@@ -60,16 +59,18 @@ import type { ContactInboxResource } from "../contact-inboxes/schema/resource"
 import { ContactCustomFieldManage } from "../custom-fields/contact-custom-field-manage"
 import { formatCustomFieldDisplayValue } from "../custom-fields/lib/format-custom-field-display-value"
 import { customFieldIconsMap } from "../custom-fields/provider/custom-field-hook"
+import { MessagingWindowRow } from "./components/messaging-window-row"
 import { EditContactField } from "./edit-contact-field"
 import { resolveSourceIdentity } from "./lib/channel-identity"
+import { toHttpUrl } from "./lib/http-url"
+import {
+  applyContactInboxProfile,
+  buildScopedIdentityFields,
+} from "./lib/scoped-identity-rows"
 import { ResetContactCustomFieldsDialog } from "./reset-contact-custom-fields-dialog"
 import type { GetContactResponse } from "./schema/query"
 import type { ContactEditableField } from "./schema/resource"
 import { useAvatarUrl } from "./utils"
-
-// Guards the ad source URL to navigable http(s) so a non-URL / `javascript:`
-// referral value never becomes an anchor href.
-const HTTP_URL_RE = /^https?:\/\//
 
 const READ_ONLY_VALUE_CLASS =
   "inline-flex h-8 flex-1 items-center justify-start truncate rounded-md px-3 text-[12px]"
@@ -152,35 +153,6 @@ const getLanguageLabel = (
   return option ? t(option.labelKey) : language
 }
 
-type ScopedIdentityRowConfig = {
-  key: "sourceUserId" | "sourceUsername"
-  icon: LucideIcon
-  labelKey: string
-}
-
-/**
- * Per-channel display config for the channel-scoped identity columns on
- * ContactInbox (`sourceUserId`/`sourceUsername`). Labels are channel-branded,
- * so each channel that populates these columns declares its own rows here —
- * adding a channel is one config entry, no branching.
- */
-const scopedIdentityRowsByChannel: Partial<
-  Record<ChannelType, readonly ScopedIdentityRowConfig[]>
-> = {
-  [channelTypes.enum.whatsapp]: [
-    {
-      key: "sourceUserId",
-      icon: FingerprintIcon,
-      labelKey: "fields.channelIdentity.bsuid",
-    },
-    {
-      key: "sourceUsername",
-      icon: AtSignIcon,
-      labelKey: "fields.waUserName.label",
-    },
-  ],
-}
-
 const buildSourceIdField = (
   contactInbox: ContactInboxResource | undefined,
   t: (key: string) => string,
@@ -199,33 +171,6 @@ const buildSourceIdField = (
       readOnly: true,
     },
   ]
-}
-
-const buildScopedIdentityFields = (
-  contactInbox: ContactInboxResource | undefined,
-  t: (key: string) => string,
-): ContactEditableField[] => {
-  const parsedChannel = channelTypes.safeParse(contactInbox?.channel)
-  if (!(contactInbox && parsedChannel.success)) {
-    return []
-  }
-  const rows = scopedIdentityRowsByChannel[parsedChannel.data] ?? []
-  return rows.flatMap((row): ContactEditableField[] => {
-    const value = contactInbox[row.key]
-    if (!value) {
-      return []
-    }
-    return [
-      {
-        key: row.key,
-        icon: row.icon,
-        label: t(row.labelKey),
-        value,
-        type: "shortText",
-        readOnly: true,
-      },
-    ]
-  })
 }
 
 /**
@@ -398,6 +343,11 @@ export const ContactDetail = ({
   onCustomFieldsReset?: () => void
 }) => {
   const t = useTranslations()
+  const formatter = useFormatter()
+  const formatNumber = useCallback(
+    (value: number) => formatter.number(value),
+    [formatter],
+  )
 
   const workspaceId = useWorkspaceId()
   const { conversations, updateContact } = useChatStore((state) => state)
@@ -451,6 +401,21 @@ export const ContactDetail = ({
 
   const [selectedField, setSelectedField] =
     useState<ContactEditableField | null>(null)
+  const [selectedFieldAnchor, setSelectedFieldAnchor] =
+    useState<HTMLElement | null>(null)
+
+  const openFieldEditor = (
+    field: ContactEditableField,
+    anchorElement: HTMLElement,
+  ) => {
+    setSelectedFieldAnchor(anchorElement)
+    setSelectedField(field)
+  }
+
+  const closeFieldEditor = () => {
+    setSelectedField(null)
+    setSelectedFieldAnchor(null)
+  }
 
   const [contactFields, setContactFields] = useState<ContactEditableField[]>([])
 
@@ -572,10 +537,7 @@ export const ContactDetail = ({
         const rawAdSourceUrl = conversation.contactInboxes.find(
           (contactInbox) => contactInbox.adReferral?.sourceUrl,
         )?.adReferral?.sourceUrl
-        const adSourceUrl =
-          rawAdSourceUrl && HTTP_URL_RE.test(rawAdSourceUrl)
-            ? rawAdSourceUrl
-            : null
+        const adSourceUrl = toHttpUrl(rawAdSourceUrl)
         const tmpContactFields: ContactEditableField[] = [
           {
             key: "contactId",
@@ -586,7 +548,13 @@ export const ContactDetail = ({
             readOnly: true,
           },
           ...buildSourceIdField(activeContactInbox, t),
-          ...buildScopedIdentityFields(activeContactInbox, t),
+          ...buildScopedIdentityFields(
+            applyContactInboxProfile(
+              activeContactInbox,
+              contact?.contactInboxProfiles,
+            ),
+            { t, formatNumber },
+          ),
           ...(adSourceUrl
             ? [
                 {
@@ -705,6 +673,7 @@ export const ContactDetail = ({
     languageOptions,
     timezone,
     t,
+    formatNumber,
   ])
 
   return contact ? (
@@ -733,7 +702,7 @@ export const ContactDetail = ({
         <div className="mb-3 flex justify-center">
           <ContactPanelCallEntry
             contactInboxId={soleCallableContactInbox.id}
-            contactName={contact.fullName}
+            contactName={contactDisplayName(contact)}
             conversationId={activeConversationForCall.id}
             inboxId={soleCallableContactInbox.inboxId}
           />
@@ -781,7 +750,7 @@ export const ContactDetail = ({
             <ContactPanelCallEntry
               autoTrigger
               contactInboxId={callSelection.contactInboxId}
-              contactName={contact.fullName}
+              contactName={contactDisplayName(contact)}
               conversationId={activeConversationForCall.id}
               inboxId={callSelection.inboxId}
               key={`${callSelection.contactInboxId}-${callSelection.token}`}
@@ -790,6 +759,15 @@ export const ContactDetail = ({
         </div>
       )}
       <div className="flex flex-col gap-1 font-medium text-[12px] text-gray-600">
+        {activeConversationForCall?.contactInboxes[0] && (
+          <MessagingWindowRow
+            channel={activeConversationForCall.contactInboxes[0].channel}
+            lastIncomingMessageAt={
+              activeConversationForCall.contactInboxes[0].lastIncomingMessageAt
+            }
+            sourceId={activeConversationForCall.sourceId}
+          />
+        )}
         {contactFields.map((editable) => {
           const fieldValue =
             editable.value && editable.value.length > 0 ? (
@@ -816,7 +794,9 @@ export const ContactDetail = ({
               ) : (
                 <Button
                   className="flex-1 justify-start truncate text-[12px]"
-                  onClick={() => setSelectedField(editable)}
+                  onClick={(event) =>
+                    openFieldEditor(editable, event.currentTarget)
+                  }
                   size="sm"
                   variant="ghost"
                 >
@@ -842,9 +822,14 @@ export const ContactDetail = ({
       </div>
 
       <EditContactField
+        anchor={selectedFieldAnchor}
         contactId={contact.id}
         onDeleted={handleCustomFieldDeleted}
-        onOpenChange={() => setSelectedField(null)}
+        onOpenChange={(open) => {
+          if (!open) {
+            closeFieldEditor()
+          }
+        }}
         onUpdated={handleCustomFieldUpdated}
         open={Boolean(selectedField)}
         targetField={selectedField}

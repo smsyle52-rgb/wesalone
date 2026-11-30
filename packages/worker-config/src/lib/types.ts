@@ -18,6 +18,11 @@ export const queueNames = z.enum([
   "whatsappVoipSignaling",
   "low",
   "leaderboard",
+  "marketingMessage",
+  "template",
+  "contactInfoCapture",
+  "postPublish",
+  "channelPostExport",
 ])
 
 export type QueueName = z.infer<typeof queueNames>

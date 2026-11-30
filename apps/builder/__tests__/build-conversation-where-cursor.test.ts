@@ -3,34 +3,35 @@
 import { describe, expect, test } from "vitest"
 import { buildConversationWhere } from "@/features/conversations/queries/build-conversation-where"
 
-describe("buildConversationWhere — cursor", () => {
-  test("the tie-break branch keeps lastActivityAt as an explicit eq", () => {
-    const lastActivityAt = new Date("2026-11-01T20:57:29.000Z")
+describe("buildConversationWhere — keyset cursor", () => {
+  test("tie-breaker compares lastActivityAt with an explicit eq operator", () => {
+    // Drizzle's relational filter treats a bare Date as an (empty) operator
+    // object and drops it, which collapsed the tie-breaker to `id < cursor.id`
+    // and made later pages repeat newer conversations — the inbox stopped
+    // loading once a whole page came back as duplicates.
+    const lastActivityAt = new Date("2026-11-08T04:19:40.433Z")
     const where = buildConversationWhere(
       "ws-1",
       {},
-      { lastActivityAt, id: "42" },
+      { lastActivityAt, id: "100" },
     )
 
-    // A bare Date here is read by Drizzle's relational `where` as an empty
-    // operator object and the column is dropped, leaving `id < cursor.id`
-    // alone — the inbox then looped over newer conversations with older ids.
     expect(where.OR).toEqual([
       { lastActivityAt: { lt: lastActivityAt } },
       { lastActivityAt: { isNull: true } },
-      { lastActivityAt: { eq: lastActivityAt }, id: { lt: "42" } },
+      { lastActivityAt: { eq: lastActivityAt }, id: { lt: "100" } },
     ])
   })
 
-  test("a null-activity cursor only pages through the null tail", () => {
+  test("null-activity cursor only pages through null-activity rows", () => {
     const where = buildConversationWhere(
       "ws-1",
       {},
-      { lastActivityAt: null, id: "42" },
+      { lastActivityAt: null, id: "100" },
     )
 
     expect(where.OR).toEqual([
-      { lastActivityAt: { isNull: true }, id: { lt: "42" } },
+      { lastActivityAt: { isNull: true }, id: { lt: "100" } },
     ])
   })
 })

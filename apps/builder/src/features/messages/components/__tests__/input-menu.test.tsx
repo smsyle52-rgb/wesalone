@@ -40,6 +40,34 @@ vi.mock("../send-products-trigger", () => ({
   ),
 }))
 
+vi.mock("../send-channel-post-trigger", () => ({
+  SendChannelPostDialogTrigger: (props: {
+    inboxId: string
+    bypassThreadControlLock?: boolean
+  }) => (
+    <button
+      data-bypass={String(props.bypassThreadControlLock)}
+      data-inbox={props.inboxId}
+      data-testid="send-channel-post"
+      type="button"
+    />
+  ),
+}))
+
+vi.mock("../create-appointment-trigger", () => ({
+  CreateAppointmentDialogTrigger: (props: {
+    inboxId: string
+    bypassThreadControlLock?: boolean
+  }) => (
+    <button
+      data-bypass={String(props.bypassThreadControlLock)}
+      data-inbox={props.inboxId}
+      data-testid="create-appointment"
+      type="button"
+    />
+  ),
+}))
+
 let container: HTMLDivElement
 let root: Root
 
@@ -121,5 +149,116 @@ describe("InputMenu — send products", () => {
     expect(
       container.querySelector('[data-testid="flow-dialog"]'),
     ).not.toBeNull()
+  })
+})
+
+describe("InputMenu — create appointment", () => {
+  const createAppointment = () =>
+    container.querySelector<HTMLElement>('[data-testid="create-appointment"]')
+
+  test("is offered on a channel that sends text with buttons, for the inbox it sends through", () => {
+    render({
+      setContent: vi.fn(),
+      contactInbox: { channel: "telegram", inboxId: "inbox-3" },
+      bypassThreadControlLock: false,
+    })
+
+    expect(createAppointment()?.dataset).toMatchObject({
+      inbox: "inbox-3",
+      bypass: "false",
+    })
+  })
+
+  test.each(["messenger", "whatsapp"])("is offered on %s", (channel) => {
+    render({
+      setContent: vi.fn(),
+      contactInbox: { channel, inboxId: "inbox-1" },
+    })
+
+    expect(createAppointment()).not.toBeNull()
+  })
+
+  // The link sits in a URL button; these channels would drop it.
+  test.each([
+    "smtp",
+    "threads",
+    "not-a-channel",
+  ])("is not offered on %s", (channel) => {
+    render({
+      setContent: vi.fn(),
+      contactInbox: { channel, inboxId: "inbox-1" },
+    })
+
+    expect(createAppointment()).toBeNull()
+  })
+
+  test("is not offered before the conversation's inbox is known", () => {
+    render({ setContent: vi.fn() })
+
+    expect(createAppointment()).toBeNull()
+  })
+
+  test("is not offered while replying to a post comment", () => {
+    chatState.activePost = { id: "post-1" }
+    render({
+      setContent: vi.fn(),
+      contactInbox: { channel: "messenger", inboxId: "inbox-1" },
+    })
+
+    expect(createAppointment()).toBeNull()
+  })
+})
+
+describe("InputMenu — send a post", () => {
+  const sendPost = () =>
+    container.querySelector<HTMLElement>('[data-testid="send-channel-post"]')
+
+  test.each([
+    "instagram",
+    "messenger",
+  ])("is offered on %s, for the inbox it sends through", (channel) => {
+    render({
+      setContent: vi.fn(),
+      contactInbox: { channel, inboxId: "inbox-5" },
+      bypassThreadControlLock: true,
+    })
+
+    expect(sendPost()?.dataset).toMatchObject({
+      inbox: "inbox-5",
+      bypass: "true",
+    })
+  })
+
+  test.each([
+    "whatsapp",
+    "telegram",
+    "threads",
+    "tiktok",
+    "smtp",
+    "omnichannel",
+    "not-a-channel",
+  ])("is not offered on %s", (channel) => {
+    render({
+      setContent: vi.fn(),
+      contactInbox: { channel, inboxId: "inbox-1" },
+    })
+
+    expect(sendPost()).toBeNull()
+  })
+
+  test("is not offered before the conversation's inbox is known", () => {
+    render({ setContent: vi.fn() })
+
+    expect(sendPost()).toBeNull()
+  })
+
+  test("is not offered while replying to a post comment", () => {
+    chatState.activePost = { id: "post-1" }
+    render({
+      setContent: vi.fn(),
+      contactInbox: { channel: "instagram", inboxId: "inbox-1" },
+    })
+
+    expect(sendPost()).toBeNull()
   })
 })

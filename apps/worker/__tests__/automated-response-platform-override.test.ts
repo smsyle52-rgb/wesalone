@@ -87,6 +87,8 @@ vi.mock("@chatbotx.io/ai", () => ({
   appendKnowledgeBaseGuard: (p: string) => p,
   appendToolOutputGuard: (p: string) => p,
   appendUnavailableWebSearchPolicy: (p: string) => p,
+  toStepSeparatedTextStream: vi.fn((stream: unknown) => stream),
+  toFinalStepTextStream: vi.fn((stream: unknown) => stream),
 }))
 
 vi.mock("@chatbotx.io/ai/server", () => ({
@@ -122,6 +124,7 @@ vi.mock("@chatbotx.io/ai/server", () => ({
   McpClient: vi.fn(),
   normalizeAuthorizedWebSearchDomains: vi.fn(() => []),
   normalizeMcpContent: vi.fn((c: unknown) => c),
+  appendCustomerInputGuard: (p: string) => p,
 }))
 
 async function* emptyAsyncIterable() {
@@ -131,11 +134,11 @@ async function* emptyAsyncIterable() {
 vi.mock("ai", () => ({
   streamText: vi.fn(() =>
     Promise.resolve({
-      textStream: emptyAsyncIterable(),
+      stream: emptyAsyncIterable(),
       usage: Promise.resolve({ totalTokens: 0 }),
     }),
   ),
-  stepCountIs: vi.fn(() => () => false),
+  isStepCount: vi.fn(() => () => false),
 }))
 
 vi.mock(
@@ -173,6 +176,10 @@ vi.mock("@chatbotx.io/business", () => ({
     reserve: usageMeteringReserveMock,
     settleLanguage: usageMeteringSettleLanguageMock,
     release: usageMeteringReleaseMock,
+  },
+  InsufficientPointsError: class InsufficientPointsError extends Error {},
+  contactReferralEventService: {
+    findLatestMetaAdTouch: vi.fn(async () => null),
   },
 }))
 
@@ -257,7 +264,7 @@ describe("replyByAI (DM auto-reply) — platform Azure OpenAI override", () => {
     state.platformOverride = null
     vi.mocked(streamText).mockImplementation(() =>
       Promise.resolve({
-        textStream: emptyAsyncIterable(),
+        stream: emptyAsyncIterable(),
         usage: Promise.resolve({ totalTokens: 0 }),
       }),
     )

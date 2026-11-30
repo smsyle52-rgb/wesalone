@@ -4,10 +4,12 @@ import {
   processStreamingText,
   systemFunctionNames,
   toolPrefixes,
+  toStepSeparatedTextStream,
 } from "@chatbotx.io/ai"
 import {
   aiContextService,
   aiIntegrationService,
+  appendCustomerInputGuard,
   appendFabricationGuard,
   appendKnowledgeBaseGuard,
   appendToolOutputGuard,
@@ -35,9 +37,13 @@ import type {
   ConversationModel,
 } from "@chatbotx.io/database/types"
 import { contactVariableService } from "@chatbotx.io/variables"
-import { type ModelMessage, stepCountIs, streamText, type ToolSet } from "ai"
+import { isStepCount, type ModelMessage, streamText, type ToolSet } from "ai"
 import { normalizeError } from "universal-error-normalizer"
 import { logger } from "../../../lib/logger"
+import {
+  type AgentToolStats,
+  createAgentToolStatsCollector,
+} from "./agent-tool-stats"
 import { logProviderAttempt } from "./provider-attempt-logger"
 import { reserveUsageOrUnmetered } from "./reserve-usage"
 import { createMcpTokenResolver } from "./resolve-mcp-token"
@@ -51,6 +57,8 @@ export type ReplyByAIProps = {
   preferredProvider?: AIAgentProvider
   preferredModel?: AIAgentModelConfig
   operationId: string
+  /** The inbox user who sent the running flow, for `{{admin_name}}` in the prompt. */
+  sentByUserId?: string
 }
 
 export type ReplyByAIExecutionResult = {
@@ -59,18 +67,7 @@ export type ReplyByAIExecutionResult = {
   modelId: string
   usedFallbackText: boolean
   fullText: string
-  toolStats: {
-    steps: number
-    toolCallsCount: number
-    toolResultsCount: number
-    toolErrorsCount: number
-    toolNames: string[]
-    finishReasons: Array<{
-      stepNumber: number
-      finishReason: string
-      rawFinishReason?: string
-    }>
-  }
+  toolStats: AgentToolStats
 }
 
 export async function runAIAgentRunner(
@@ -193,6 +190,7 @@ async function runAIReplyInternal(
       contactId: conversation.contactId,
       contactInbox: props.contactInbox,
       conversation,
+      sentByUserId: props.sentByUserId,
     })
     const promptBase = aiAgent.prompt
       ? await contactVariableService.replaceAll({
@@ -204,28 +202,27 @@ async function runAIReplyInternal(
       ? `Conversation Context: ${props.summary}\n\n${promptBase}`
       : promptBase
 
-    const systemPrompt = appendKnowledgeBaseGuard(
-      appendFabricationGuard(appendToolOutputGuard(completePrompt), tools),
-      tools,
+    const systemPrompt = appendCustomerInputGuard(
+      appendKnowledgeBaseGuard(
+        appendFabricationGuard(appendToolOutputGuard(completePrompt), tools),
+        tools,
+      ),
     )
 
-    const toolNamesSet = new Set<string>()
-    const finishReasons: Array<{
-      stepNumber: number
-      finishReason: string
-      rawFinishReason?: string
-    }> = []
-    let stepCount = 0
-    let toolCallsCount = 0
+    const toolStats = createAgentToolStatsCollector({
+      conversationId: conversation.id,
+      logPrefix: "ai-agent-runner",
+      modelId: selectedModelId,
+      provider,
+      workspaceId: conversation.workspaceId,
+    })
     let webSearchesCount = 0
-    let toolResultsCount = 0
-    let toolErrorsCount = 0
 
     const hasTools = Object.keys(tools).length > 0
     const hasKnowledgeBase = "search_knowledge_base" in tools
     const result = await streamText({
       model,
-      system: systemPrompt,
+      instructions: systemPrompt,
       messages,
       maxOutputTokens: aiAgent.maxOutputTokens,
       temperature: aiAgent.temperature,
@@ -243,67 +240,23 @@ async function runAIReplyInternal(
                 }
               : undefined
         : undefined,
-      stopWhen: stepCountIs(5),
+      stopWhen: isStepCount(5),
       timeout: {
         totalMs: aiTimeouts.aiTotal,
         stepMs: aiTimeouts.aiStep,
+        firstChunkMs: aiTimeouts.aiFirstChunk,
         chunkMs: aiTimeouts.aiChunk,
       },
-      onStepFinish: ({
-        stepNumber,
-        finishReason,
-        rawFinishReason,
-        toolCalls,
-        toolResults,
-      }) => {
-        stepCount = Math.max(stepCount, stepNumber + 1)
-        finishReasons.push({
-          stepNumber,
-          finishReason,
-          rawFinishReason,
-        })
-
-        toolCallsCount += toolCalls.length
-        for (const call of toolCalls) {
-          if (call?.toolName) {
-            toolNamesSet.add(call.toolName)
-            if (call.toolName === systemFunctionNames.webSearch) {
-              webSearchesCount += 1
-            }
-          }
-        }
-
-        toolResultsCount += toolResults.length
-        for (const tr of toolResults) {
-          if (hasToolResultError(tr)) {
-            toolErrorsCount += 1
+      onStepEnd: (step) => {
+        toolStats.onStepEnd(step)
+        // Wesal One: web searches are metered in points.
+        for (const call of step.toolCalls) {
+          if (call?.toolName === systemFunctionNames.webSearch) {
+            webSearchesCount += 1
           }
         }
       },
-      experimental_onToolCallFinish: ({
-        toolCall,
-        durationMs,
-        success,
-        error,
-      }) => {
-        if (!success) {
-          const normalizedError = normalizeError(error)
-          logger.warn(
-            {
-              provider,
-              modelId: selectedModelId,
-              conversationId: conversation.id,
-              workspaceId: conversation.workspaceId,
-              toolName: toolCall?.toolName,
-              toolCallId: toolCall?.toolCallId,
-              durationMs,
-              error: normalizedError,
-              errorMessage: normalizedError.message,
-            },
-            "[ai-agent-runner] tool execution failed",
-          )
-        }
-      },
+      onToolExecutionEnd: toolStats.onToolExecutionEnd,
       abortSignal,
       // The SDK does not throw provider failures out of streamText — it emits
       // them into the stream and hands them here. Without this the stream just
@@ -319,7 +272,7 @@ async function runAIReplyInternal(
     })
 
     const { fullText } = await processStreamingText(
-      result.textStream,
+      toStepSeparatedTextStream(result.stream),
       async () => {
         // noop: fullText is accumulated internally, no message to send
       },
@@ -410,32 +363,18 @@ async function runAIReplyInternal(
         modelId: selectedModelId,
         usedFallbackText: false,
         fullText,
-        toolStats: {
-          steps: stepCount,
-          toolCallsCount,
-          toolResultsCount,
-          toolErrorsCount,
-          toolNames: Array.from(toolNamesSet).slice(0, 10),
-          finishReasons: finishReasons.slice(0, 10),
-        },
+        toolStats: toolStats.toToolStats(),
       }
     }
 
-    if (toolCallsCount > 0 || toolResultsCount > 0) {
+    if (toolStats.hasToolActivity()) {
       return {
         responded: true,
         provider,
         modelId: selectedModelId,
         usedFallbackText: true,
         fullText: helpTexts.fallbackLookup,
-        toolStats: {
-          steps: stepCount,
-          toolCallsCount,
-          toolResultsCount,
-          toolErrorsCount,
-          toolNames: Array.from(toolNamesSet).slice(0, 10),
-          finishReasons: finishReasons.slice(0, 10),
-        },
+        toolStats: toolStats.toToolStats(),
       }
     }
 
@@ -525,16 +464,4 @@ function getProviderName(providerInfo: AIAgentModelConfig) {
   return isOpenaiCompatibleProviderModel(providerInfo)
     ? "openaiCompatible"
     : providerInfo.provider
-}
-
-function hasToolResultError(value: unknown): boolean {
-  if (!value || typeof value !== "object") {
-    return false
-  }
-
-  if (!("isError" in value)) {
-    return false
-  }
-
-  return Boolean(value.isError)
 }

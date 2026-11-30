@@ -1,40 +1,45 @@
-import { orderStatusTypes } from "@chatbotx.io/database/partials"
-import { getIdFromParams } from "@chatbotx.io/utils"
+import { ecommerceSettingsService, orderService } from "@chatbotx.io/business"
+import { resolveExternalStoreLinks } from "@/features/external-store/lib/resolve-store-links"
 import { OrdersTable } from "@/features/orders/orders-table"
-import { listOrdersCursor } from "@/features/orders/queries"
-import {
-  buildOrdersNextCursor,
-  listOrdersCursorSearchParams,
-  orderCursorPositionSchema,
-} from "@/features/orders/schema/query"
-import { decodeCursor } from "@/lib/pagination"
+import { listOrdersSearchParams } from "@/features/orders/schema/query"
+import { assertCurrentUserCanAccessChatbot } from "@/lib/auth/utils"
 
-export default async function OrdersPage(props: {
+export default async function OrdersPage({
+  params,
+  searchParams,
+}: {
   params: Promise<{ workspaceId: string }>
-  searchParams: Promise<Record<string, string | string[] | undefined>>
+  searchParams: Promise<Record<string, string>>
 }) {
-  const workspaceId = getIdFromParams(await props.params, "workspaceId")
-  const search = listOrdersCursorSearchParams.parse(await props.searchParams)
+  const { workspaceId } = await params
+  const search = listOrdersSearchParams.parse(await searchParams)
+  await assertCurrentUserCanAccessChatbot(workspaceId)
 
-  const statusResult = orderStatusTypes.safeParse(search.status)
-  const status = statusResult.success ? statusResult.data : undefined
-  const after = search.cursor
-    ? decodeCursor(search.cursor, orderCursorPositionSchema)
-    : null
-
-  const { data, hasMore } = await listOrdersCursor({
+  const [orders, settings] = await Promise.all([
+    orderService.list({
+      workspaceId,
+      page: search.page,
+      perPage: search.perPage,
+      keyword: search.keyword,
+      paymentStatus: search.paymentStatus,
+      fulfillmentStatus: search.fulfillmentStatus,
+    }),
+    ecommerceSettingsService.get(workspaceId),
+  ])
+  const externalStore = await resolveExternalStoreLinks(
     workspaceId,
-    status,
-    customerKeyword: search.customer ?? undefined,
-    after: after ?? undefined,
-  })
+    settings.general.storeSource,
+  )
 
   return (
     <OrdersTable
-      customerKeyword={search.customer}
-      data={data}
-      nextCursor={buildOrdersNextCursor(data, hasMore)}
-      status={status}
+      externalStore={externalStore}
+      orders={orders}
+      store={{
+        currency: settings.payments.currency,
+        currencySymbol: settings.payments.currencySymbol,
+        currencyPosition: settings.payments.currencyPosition,
+      }}
       workspaceId={workspaceId}
     />
   )

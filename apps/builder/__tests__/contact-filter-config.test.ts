@@ -112,6 +112,31 @@ describe("contact filter operator config", () => {
     })
   })
 
+  test("offers votedOnPoll as an Analytics multi-select of workspace polls with Is / Is not / Has no value", () => {
+    expect(staticFieldRules.votedOnPoll?.enabledOperators).toEqual([
+      operatorTypes.enum.eq,
+      operatorTypes.enum.ne,
+      operatorTypes.enum.isEmpty,
+    ])
+
+    const configs = getFieldConfigs({
+      t,
+      tagOptions: [],
+      inboxOptions: [],
+      flowVersionOptions: [],
+      customFields: [],
+      pollOptions: [{ label: "Best dish", value: "11" }],
+    })
+    expect(
+      configs.find((config) => config.name === "votedOnPoll"),
+    ).toMatchObject({
+      group: "analytics",
+      formField: formFieldTypes.enum.multiSelect,
+      optionSource: "polls",
+      options: [{ label: "Best dish", value: "11" }],
+    })
+  })
+
   test("rejects malformed commented-post values before they can widen an audience", () => {
     for (const value of [
       "1",
@@ -585,6 +610,7 @@ describe("contact filter field config helpers", () => {
             label: "condition.fields.fromGoogleAd",
             value: "fromGoogleAd",
           },
+          { label: "condition.fields.clickedAd", value: "clickedAd" },
           {
             label: "condition.fields.ctwaConversion",
             value: "ctwaConversion",
@@ -833,6 +859,21 @@ describe("contact filter field config helpers", () => {
       ).toBe("VIP, Late tag, condition.unknownValue")
     })
 
+    test("formatFilterConditionValue labels a deleted activity reference with its id", () => {
+      const fieldConfig: FieldConfig = {
+        name: "executedFlow",
+        formField: "multiSelect",
+        group: "analytics",
+        valueLabels: [{ label: "Welcome", value: "1" }],
+      }
+      const tWithParams = (key: string, params?: Record<string, string>) =>
+        params ? `${key}:${params.id}` : key
+
+      expect(
+        formatFilterConditionValue(["1", "42"], fieldConfig, tWithParams),
+      ).toBe("Welcome, condition.deletedValue:42")
+    })
+
     test("formatFilterConditionValue falls back to picker options until labels load", () => {
       const fieldConfig: FieldConfig = {
         name: "tags",
@@ -863,6 +904,15 @@ describe("contact filter field config helpers", () => {
           inboxes: [],
           members: [{ id: "7", name: "Alice" }],
           inboxTeams: [{ id: "3", name: "Sales" }],
+          flows: [],
+          flowNodes: [],
+          keywords: [],
+          whatsappFlows: [],
+          emailTopics: [],
+          pipelines: [],
+          pipelineStages: [],
+          ads: [],
+          polls: [],
         },
       })
       const byName = (name: string) =>

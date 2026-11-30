@@ -10,12 +10,14 @@ import {
 } from "@chatbotx.io/business"
 import { isMessageStorageError } from "@chatbotx.io/database/errors"
 import type { AIGenerateTextSchema } from "@chatbotx.io/flow-config"
+import { resolveContactVariablesDeep } from "@chatbotx.io/variables"
 import { APICallError, streamText } from "ai"
 import { normalizeError } from "universal-error-normalizer"
 import { logger } from "../../../lib/logger"
 import { saveResultToCustomField } from "../../utils/contact"
 import { type ExecuteStepProps, logStepProviderError } from "../flow-utils"
 import { aiErrorLogProvider } from "../shared/ai-error-log-provider"
+import { withChannelLengthInstruction } from "../shared/ai-output-length"
 import { resolveFlowAIModel } from "../shared/flow-ai-model-resolver"
 import { createMcpTokenResolver } from "../shared/resolve-mcp-token"
 import type { ExecuteStepResult } from "../step"
@@ -28,7 +30,8 @@ export async function handleAIGenerateText({
   conversation,
   contactInbox,
   flowVersion,
-  step,
+  step: rawStep,
+  sentByUserId,
   triggerMessageId,
 }: ExecuteStepProps<AIGenerateTextSchema>): Promise<ExecuteStepResult> {
   const controller = new AbortController()
@@ -38,6 +41,16 @@ export async function handleAIGenerateText({
   let reservation: UsageReservation | undefined
 
   try {
+    // The prompt fields are authored with the variable picker; resolve
+    // `{{var}}` before they reach the model (a no-op without placeholders).
+    const step: AIGenerateTextSchema = {
+      ...rawStep,
+      ...(await resolveContactVariablesDeep(
+        conversation.contactId,
+        { system: rawStep.system, text: rawStep.text },
+        { contactInbox, conversation, sentByUserId },
+      )),
+    }
     const messages = await buildAIMessages(conversation, contactInbox, step)
 
     const resolvedModel = await resolveFlowAIModel({
@@ -98,24 +111,31 @@ export async function handleAIGenerateText({
 
     reservation = await usageMeteringService.reserve({
       workspaceId: conversation.workspaceId,
-      operationId: `flow:generate-text:${conversation.id}:${triggerMessageId ?? flowVersion.id}:${step.id}`,
+      operationId: `flow:generate-text:${conversation.id}:${triggerMessageId ?? flowVersion?.id ?? step.id}:${step.id}`,
       category: "language",
       provider: step.provider,
       model: step.model,
       metadata: { conversationId: conversation.id, stepId: step.id },
     })
 
+    // The SDK swallows a throw from `onError` and drops error parts from
+    // `textStream`, so keep the provider error and rethrow it once the stream
+    // ends — otherwise a failed call saves "" and reports success.
+    let streamError: unknown
     const result = streamText({
       model: resolvedModel.model,
-      system: step.system,
+      instructions: withChannelLengthInstruction(
+        step.system,
+        contactInbox.channel,
+      ),
       messages,
       tools,
       toolChoice: Object.keys(tools).length > 0 ? "auto" : undefined,
       maxOutputTokens: step.maxOutputTokens,
       temperature: step.temperature,
       abortSignal: controller.signal,
-      onError: (error) => {
-        throw error.error
+      onError: ({ error }) => {
+        streamError = error
       },
     })
 
@@ -126,13 +146,16 @@ export async function handleAIGenerateText({
       },
       { sendParts: false },
     )
+    if (streamError) {
+      throw streamError
+    }
 
     const usage = await result.totalUsage
     await usageMeteringService.settleLanguage(reservation, {
-      inputTokens: usage.inputTokens,
-      outputTokens: usage.outputTokens,
-      cachedInputTokens: usage.inputTokenDetails.cacheReadTokens,
-      reasoningTokens: usage.outputTokenDetails.reasoningTokens,
+      inputTokens: usage?.inputTokens,
+      outputTokens: usage?.outputTokens,
+      cachedInputTokens: usage?.inputTokenDetails?.cacheReadTokens,
+      reasoningTokens: usage?.outputTokenDetails?.reasoningTokens,
     })
 
     await saveResultToCustomField({
@@ -153,7 +176,7 @@ export async function handleAIGenerateText({
     }
     const error = normalizeError(err)
     await logStepProviderError(
-      aiErrorLogProvider(step.provider),
+      aiErrorLogProvider(rawStep.provider),
       { conversation, contactInbox },
       err,
     )

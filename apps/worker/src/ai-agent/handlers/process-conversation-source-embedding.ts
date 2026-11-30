@@ -64,8 +64,8 @@ export async function processConversationSourceEmbedding(
       await usageMeteringService.settleUnits(
         reservation,
         "embedding_document",
-        result.usage.tokens,
-        { tokens: result.usage.tokens },
+        result.usage?.tokens ?? 0,
+        { tokens: result.usage?.tokens ?? 0 },
       )
     } catch (error) {
       await usageMeteringService.release(reservation, error)

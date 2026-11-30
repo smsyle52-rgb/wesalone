@@ -1,28 +1,9 @@
-export const locales = [
-  "ar",
-  "az",
-  "da",
-  "de",
-  "en",
-  "es",
-  "fi",
-  "fr",
-  "he",
-  "id",
-  "it",
-  "ja",
-  "nl",
-  "pt-BR",
-  "pt-PT",
-  "ro",
-  "sv",
-  "tr",
-  "vi",
-  "zh-CN",
-  "zh-TW",
-] as const
+import { isLocale, type Locale, locales } from "@chatbotx.io/utils/ui-locale"
 
-export type Locale = (typeof locales)[number]
+// The catalog list and its guard live in @chatbotx.io/utils (upstream), so the
+// worker and business code agree with the UI on what a locale is. Wesal One's
+// default (Arabic), its narrowed picker and its own resolver stay here.
+export { isLocale, type Locale, locales } from "@chatbotx.io/utils/ui-locale"
 
 /**
  * The locales Wesal One offers in its own UI.
@@ -68,10 +49,6 @@ export const localeMeta: Record<
   vi: { nativeLabel: "Tiếng Việt", dir: "ltr" },
   "zh-CN": { nativeLabel: "简体中文", dir: "ltr" },
   "zh-TW": { nativeLabel: "繁體中文", dir: "ltr" },
-}
-
-export function isLocale(value: string): value is Locale {
-  return (locales as readonly string[]).includes(value)
 }
 
 export function parseLocale(value: string | null | undefined): Locale | null {

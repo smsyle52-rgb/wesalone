@@ -1,0 +1,738 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "409e3a98-ff4b-44cd-8aa0-a619878587f2",
+  "prevIds": [
+    "b842ea20-1be6-4ae9-9b04-58e92c04b451"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "FacebookMarketingMessageAudience"
+      ],
+      "writes": [
+        "s|tbl|public.FacebookMarketingMessageAudience",
+        "n|tbl|public.FacebookMarketingMessageAudience",
+        "e|tbl|public.FacebookMarketingMessageAudience",
+        "n|rel|public.FacebookMarketingMessageAudience",
+        "n|type|public.FacebookMarketingMessageAudience",
+        "n|rel|public.FacebookMarketingMessageAudience_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ConnectSession"
+      ],
+      "writes": [
+        "s|fk|public.ConnectSession.ConnectSession_targetConnectionId_Connection_id_fkey",
+        "n|fk|public.ConnectSession.ConnectSession_targetConnectionId_Connection_id_fkey",
+        "e|fk|public.ConnectSession.ConnectSession_targetConnectionId_Connection_id_fkey",
+        "n|con|public.ConnectSession.ConnectSession_targetConnectionId_Connection_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ConnectSession",
+        "n|sch|public",
+        "e|col|public.ConnectSession.targetConnectionId"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "ConnectSession"
+      ],
+      "writes": [
+        "s|tbl|public.ConnectSession",
+        "n|tbl|public.ConnectSession",
+        "e|tbl|public.ConnectSession",
+        "n|rel|public.ConnectSession",
+        "n|type|public.ConnectSession"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "Connection"
+      ],
+      "writes": [
+        "s|tbl|public.Connection",
+        "n|tbl|public.Connection",
+        "e|tbl|public.Connection",
+        "n|rel|public.Connection",
+        "n|type|public.Connection"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "FacebookMarketingMessageAudience",
+        "FacebookMarketingMessageAudience_workspaceId_idx"
+      ],
+      "writes": [
+        "s|idx|public.FacebookMarketingMessageAudience_workspaceId_idx",
+        "n|idx|public.FacebookMarketingMessageAudience_workspaceId_idx",
+        "e|idx|public.FacebookMarketingMessageAudience_workspaceId_idx",
+        "n|rel|public.FacebookMarketingMessageAudience_workspaceId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.FacebookMarketingMessageAudience",
+        "n|sch|public",
+        "n|col|public.FacebookMarketingMessageAudience.workspaceId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "FacebookMarketingMessageAudience",
+        "FacebookMarketingMessageAudience_customAudienceId_key"
+      ],
+      "writes": [
+        "s|idx|public.FacebookMarketingMessageAudience_customAudienceId_key",
+        "n|idx|public.FacebookMarketingMessageAudience_customAudienceId_key",
+        "e|idx|public.FacebookMarketingMessageAudience_customAudienceId_key",
+        "n|rel|public.FacebookMarketingMessageAudience_customAudienceId_key"
+      ],
+      "reads": [
+        "n|tbl|public.FacebookMarketingMessageAudience",
+        "n|sch|public",
+        "n|col|public.FacebookMarketingMessageAudience.customAudienceId"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "FacebookMarketingMessageAudience"
+      ],
+      "writes": [
+        "s|fk|public.FacebookMarketingMessageAudience.FacebookMarketingMessageAudience_workspaceId_Workspace_id_fkey",
+        "n|fk|public.FacebookMarketingMessageAudience.FacebookMarketingMessageAudience_workspaceId_Workspace_id_fkey",
+        "e|fk|public.FacebookMarketingMessageAudience.FacebookMarketingMessageAudience_workspaceId_Workspace_id_fkey",
+        "n|con|public.FacebookMarketingMessageAudience.FacebookMarketingMessageAudience_workspaceId_Workspace_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.FacebookMarketingMessageAudience",
+        "n|sch|public",
+        "n|tbl|public.Workspace",
+        "n|sch|public",
+        "n|col|public.FacebookMarketingMessageAudience.workspaceId",
+        "n|col|public.Workspace.id",
+        "e|uniqueness|public.Workspace.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "FacebookMarketingMessageAudience",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "FacebookMarketingMessageAudience",
+        "name": "id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "FacebookMarketingMessageAudience",
+        "name": "createdAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "FacebookMarketingMessageAudience",
+        "name": "updatedAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "FacebookMarketingMessageAudience",
+        "name": "workspaceId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "FacebookMarketingMessageAudience",
+        "name": "customAudienceId",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "FacebookMarketingMessageAudience",
+        "name": "adAccountId",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "FacebookMarketingMessageAudience",
+        "name": "pageId",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "FacebookMarketingMessageAudience",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "FacebookMarketingMessageAudience",
+        "name": "description",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "FacebookMarketingMessageAudience",
+        "name": "rowsUploaded",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "FacebookMarketingMessageAudience",
+        "name": "readyAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "FacebookMarketingMessageAudience",
+        "name": "facebookUserId",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "FacebookMarketingMessageAudience",
+        "name": "FacebookMarketingMessageAudience_workspaceId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspaceId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "FacebookMarketingMessageAudience",
+        "name": "FacebookMarketingMessageAudience_customAudienceId_key",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "customAudienceId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "FacebookMarketingMessageAudience",
+        "name": "FacebookMarketingMessageAudience_workspaceId_Workspace_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspaceId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "Workspace",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "FacebookMarketingMessageAudience",
+        "name": "FacebookMarketingMessageAudience_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"ConnectSession\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"Connection\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ConnectSession\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ConnectSession\",\"createdAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ConnectSession\",\"updatedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ConnectSession\",\"workspaceId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ConnectSession\",\"provider\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ConnectSession\",\"purpose\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ConnectSession\",\"targetConnectionId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ConnectSession\",\"actorUserId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ConnectSession\",\"actorTokenId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ConnectSession\",\"platformOwnerId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ConnectSession\",\"originHost\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ConnectSession\",\"returnUrl\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ConnectSession\",\"stateNonceHash\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ConnectSession\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ConnectSession\",\"step\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ConnectSession\",\"nextAction\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ConnectSession\",\"encryptedAuth\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ConnectSession\",\"targets\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ConnectSession\",\"resultConnectionIds\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ConnectSession\",\"results\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ConnectSession\",\"errorCode\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ConnectSession\",\"expiresAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ConnectSession\",\"consumedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"Connection\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"Connection\",\"createdAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"Connection\",\"updatedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"Connection\",\"workspaceId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"Connection\",\"provider\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"Connection\",\"kind\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"Connection\",\"channel\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"Connection\",\"inboxId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"Connection\",\"integrationId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"Connection\",\"sourceId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"Connection\",\"displayName\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"Connection\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"Connection\",\"statusReason\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"Connection\",\"lastError\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"Connection\",\"authExpiresAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"Connection\",\"createdBy\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"Connection\",\"connectedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"Connection\",\"disconnectedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ConnectSession\",\"targetClaims\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"ConnectSession_workspaceId_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"ConnectSession_expiresAt_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"ConnectSession_consumedAt_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"ConnectSession_stateNonceHash_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"Connection_workspaceId_provider_sourceId_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"Connection_provider_sourceId_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"Connection_inboxId_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"Connection_integrationId_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"ConnectSession\",\"ConnectSession_workspaceId_Workspace_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"ConnectSession\",\"ConnectSession_targetConnectionId_Connection_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"ConnectSession\",\"ConnectSession_actorUserId_User_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"ConnectSession\",\"ConnectSession_actorTokenId_WorkspaceApiToken_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"Connection\",\"Connection_workspaceId_Workspace_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"Connection\",\"Connection_inboxId_Inbox_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"Connection\",\"Connection_integrationId_Integration_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"Connection\",\"Connection_createdBy_User_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"ConnectSession\",\"ConnectSession_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"Connection\",\"Connection_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"ConnectSession\",\"ConnectSession_actor_at_most_one\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"ConnectSession\",\"ConnectSession_status_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"ConnectSession\",\"ConnectSession_purpose_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"ConnectSession\",\"ConnectSession_errorCode_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"ConnectSession\",\"ConnectSession_errorCode_terminal_failure_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"ConnectSession\",\"ConnectSession_terminal_consumedAt_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"ConnectSession\",\"ConnectSession_terminal_clears_encryptedAuth_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"ConnectSession\",\"ConnectSession_active_reconnect_requires_target_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"Connection\",\"Connection_kind_relation_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"Connection\",\"Connection_inbox_integration_exclusive_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"Connection\",\"Connection_kind_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"Connection\",\"Connection_status_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"Connection\",\"Connection_statusReason_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"Connection\",\"Connection_status_reason_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"Connection\",\"Connection_disconnectedAt_check\"]"
+    }
+  ]
+}

@@ -13,6 +13,10 @@ import { contactResource } from "@/features/contacts/schema/resource"
 import { inboxTeamResource } from "@/features/inbox-teams/schema/resource"
 import { messageResourceWithRelations } from "@/features/messages/schema/resource"
 import { userResource } from "@/features/users/schema/resource"
+import {
+  ROW_TAG_PREVIEW_LIMIT,
+  TAG_PREVIEW_REFRESH_BATCH_SIZE,
+} from "../lib/tag-preview"
 
 export const conversationResource = createSelectSchema(conversationModel, {
   id: z.string(),
@@ -45,6 +49,40 @@ export const googleAdsClickResource = z.object({
   receivedAt: z.string().nullable(),
 })
 
+/**
+ * Whether a manual (Inbox / API) message may be sent on this contact inbox now,
+ * derived server-side from `lastIncomingMessageAt` by `resolveMessagingWindow`
+ * (`@chatbotx.io/sdk`) — the same function the builder UI runs, so every client
+ * agrees with the server's own send gate.
+ */
+export const messagingWindowResource = z.object({
+  state: z
+    .enum([
+      "open",
+      "humanAgent",
+      "closed",
+      "unlimited",
+      "notApplicable",
+      "unknown",
+    ])
+    .describe(
+      "`open`: inside the standard window. `humanAgent`: Messenger/Instagram only, past 24h but within 7 days; sends carry the HUMAN_AGENT tag. `closed`: free-form messages are refused (`messagingWindowClosed`, 409); on WhatsApp send a template with `messages.sendWhatsappTemplate`. `unlimited`: the channel has no window. `notApplicable`: a comment conversation. `unknown`: the contact's last incoming message is not recorded; sending is allowed.",
+    ),
+  changesAt: z
+    .date()
+    .nullable()
+    .describe(
+      "Absolute moment `state` changes next (open to humanAgent or closed); null when it never changes.",
+    ),
+  closesAt: z
+    .date()
+    .nullable()
+    .describe(
+      "Absolute moment the window closes for good; null when it does not close.",
+    ),
+})
+export type MessagingWindowResource = z.infer<typeof messagingWindowResource>
+
 // Conversation-only extension of the shared `contactInboxResource` — kept out
 // of the base resource so contact APIs (including public/workspace-token
 // routes that nest `contactInboxResource`) are unaffected. Both conversation
@@ -68,6 +106,9 @@ export const conversationContactInboxResource = contactInboxResource.extend({
   // Nullish for the same version-skew reason as `adReferral.sourceUrl`.
   googleAdsClick: googleAdsClickResource.nullish(),
   lastMessageAt: z.date().nullable(),
+  messagingWindow: messagingWindowResource.describe(
+    "Messaging window of this contact inbox, computed from `lastIncomingMessageAt`.",
+  ),
   threadControlState: threadControlStates.nullish(),
   threadOwnerRole: z.string().nullish(),
   threadControlUpdatedAt: z.date().nullish(),
@@ -79,18 +120,134 @@ export type ConversationContactInboxResource = z.infer<
   typeof conversationContactInboxResource
 >
 
-export const listConversationsItemResource = conversationResource.and(
-  z.object({
-    contactInboxes: z.array(conversationContactInboxResource),
-    messages: z.array(messageResourceWithRelations),
-    contact: contactResource.nullable(),
-    assignedUser: userResource.nullable(),
-    assignedInboxTeam: inboxTeamResource.nullable(),
-  }),
+/**
+ * A workspace member who replied in a conversation. `image` is the same raw
+ * value as `assignedUser.image`; the builder resolves it to a URL.
+ */
+export const conversationParticipantResource = z.object({
+  userId: z.string().describe("Id of the member who replied."),
+  name: z.string().nullable().describe("Display name of the member."),
+  image: z.string().nullable().describe("Avatar of the member."),
+  lastRepliedAt: z
+    .date()
+    .describe("When this member last replied in the conversation."),
+})
+export type ConversationParticipantResource = z.infer<
+  typeof conversationParticipantResource
+>
+
+export const listConversationParticipantsResponse = z.object({
+  data: z
+    .array(conversationParticipantResource)
+    .describe("Members who replied, most recent reply first."),
+  nextCursor: z
+    .string()
+    .nullable()
+    .describe("Pass as `cursor` for the next page; null on the last page."),
+})
+export type ListConversationParticipantsResponse = z.infer<
+  typeof listConversationParticipantsResponse
+>
+
+/** One tag shown on a conversation row. */
+export const conversationContactTagResource = z.object({
+  id: z.string().describe("Id of the tag."),
+  name: z.string().describe("Name of the tag."),
+  color: z
+    .string()
+    .nullable()
+    .default(null)
+    .describe("Color of the tag as `#RRGGBB`, or null when it has none."),
+})
+export type ConversationContactTagResource = z.infer<
+  typeof conversationContactTagResource
+>
+
+/** A contact's tag summary on a conversation: a few tags, plus how many there are. */
+export const contactTagPreviewResource = z.object({
+  tagPreview: z
+    .array(conversationContactTagResource)
+    .describe(
+      `The first ${ROW_TAG_PREVIEW_LIMIT} tags of the contact, ordered by name. Preview only: use \`contacts.listTags\` for every tag.`,
+    ),
+  tagCount: z
+    .number()
+    .int()
+    .describe("How many tags the contact has in total."),
+})
+export type ContactTagPreviewResource = z.infer<
+  typeof contactTagPreviewResource
+>
+
+/** Refreshes the tag previews of contacts already shown in the inbox list. */
+export const listContactTagPreviewsRequest = z.object({
+  workspaceId: zodBigintAsString(),
+  contactIds: z
+    .array(zodBigintAsString())
+    .min(1)
+    .max(TAG_PREVIEW_REFRESH_BATCH_SIZE),
+})
+export type ListContactTagPreviewsRequest = z.infer<
+  typeof listContactTagPreviewsRequest
+>
+
+export const listContactTagPreviewsResponse = z.object({
+  data: z.array(contactTagPreviewResource.extend({ contactId: z.string() })),
+})
+export type ListContactTagPreviewsResponse = z.infer<
+  typeof listContactTagPreviewsResponse
+>
+
+export const conversationContactResource = contactResource.extend(
+  contactTagPreviewResource.shape,
 )
+export type ConversationContactResource = z.infer<
+  typeof conversationContactResource
+>
+
+export const listConversationsItemResource = conversationResource.extend({
+  recentParticipants: z
+    .array(conversationParticipantResource)
+    .describe(
+      "Up to the 3 members who replied most recently, newest first. Preview only: use `conversations.listParticipants` for everyone.",
+    ),
+  contactInboxes: z.array(conversationContactInboxResource),
+  messages: z.array(messageResourceWithRelations),
+  contact: conversationContactResource.nullable(),
+  assignedUser: userResource.nullable(),
+  assignedInboxTeam: inboxTeamResource.nullable(),
+})
 export type ListConversationItemResource = z.infer<
   typeof listConversationsItemResource
 >
+
+export const conversationCompactContactInboxResource =
+  conversationContactInboxResource
+    .omit({
+      adReferral: true,
+      googleAdsClick: true,
+      threadControlLastEvent: true,
+      threadControlState: true,
+      threadControlUpdatedAt: true,
+      threadOwnerAppId: true,
+      threadOwnerExpiresAt: true,
+      threadOwnerRole: true,
+    })
+    .extend({
+      inbox: z.object({
+        id: z.string(),
+        name: z.string(),
+        channel: z.string(),
+      }),
+    })
+export type ConversationCompactContactInboxResource = z.infer<
+  typeof conversationCompactContactInboxResource
+>
+
+export const listConversationsCompactItemResource =
+  listConversationsItemResource.extend({
+    contactInboxes: z.array(conversationCompactContactInboxResource),
+  })
 
 export const listConversationsResponse = z.object({
   data: z.array(listConversationsItemResource),
@@ -99,6 +256,15 @@ export const listConversationsResponse = z.object({
 })
 export type ListConversationsResponse = z.infer<
   typeof listConversationsResponse
+>
+
+export const listConversationsCompactResponse = z.object({
+  data: z.array(listConversationsCompactItemResource),
+  nextCursor: z.string().nullable(),
+  prevCursor: z.string().nullable(),
+})
+export type ListConversationsCompactResponse = z.infer<
+  typeof listConversationsCompactResponse
 >
 
 export const findConversationRequest = z.object({

@@ -71,7 +71,12 @@ const richResponseFormatMock = vi.hoisted(() =>
 
 vi.mock("@chatbotx.io/ai", () => ({
   aiProviders: { openai: "openai" },
-  aiTimeouts: { aiTotal: 30_000, aiStep: 10_000, aiChunk: 5000 },
+  aiTimeouts: {
+    aiTotal: 30_000,
+    aiStep: 10_000,
+    aiFirstChunk: 5000,
+    aiChunk: 5000,
+  },
   helpTexts: {
     fallbackLookup:
       "I've found some data, but I couldn't generate a complete answer yet.",
@@ -90,6 +95,8 @@ vi.mock("@chatbotx.io/ai", () => ({
     urlReader: "urlReader",
   },
   toolPrefixes: { enum: { sys: "sys", file: "file", fn: "fn", mcp: "mcp" } },
+  toFinalStepTextStream: vi.fn((stream: unknown) => stream),
+  toStepSeparatedTextStream: vi.fn((stream: unknown) => stream),
   appendFabricationGuard: (p: string) => p,
   appendHandoffPolicy: (p: string) => p,
   appendKnowledgeBaseGuard: (p: string) => p,
@@ -100,6 +107,7 @@ vi.mock("@chatbotx.io/ai", () => ({
 vi.mock("@chatbotx.io/ai/server", () => ({
   aiContextService: { appendHistory: appendHistoryMock },
   appendAIAgentActionToolProtocol: (p: string) => p,
+  appendCustomerInputGuard: (p: string) => p,
   appendFabricationGuard: (p: string) => p,
   appendHandoffPolicy: (p: string) => p,
   appendKnowledgeBaseGuard: (p: string) => p,
@@ -133,6 +141,10 @@ vi.mock("@chatbotx.io/ai/server", () => ({
   normalizeMcpContent: vi.fn((c: unknown) => c),
 }))
 
+const { InsufficientPointsErrorStub } = vi.hoisted(() => ({
+  InsufficientPointsErrorStub: class extends Error {},
+}))
+
 vi.mock("@chatbotx.io/business", () => ({
   integrationOpenaiCompatibleService: {
     findByWorkspaceIdAndId: findOpenaiCompatibleMock,
@@ -145,6 +157,10 @@ vi.mock("@chatbotx.io/business", () => ({
     settleLanguage: usageMeteringSettleLanguageMock,
     release: usageMeteringReleaseMock,
   },
+  InsufficientPointsError: InsufficientPointsErrorStub,
+  contactReferralEventService: {
+    findLatestMetaAdTouch: vi.fn(async () => null),
+  },
 }))
 
 async function* emptyAsyncIterable() {
@@ -156,7 +172,7 @@ vi.mock("ai", () => ({
     textStream: emptyAsyncIterable(),
     usage: Promise.resolve({ totalTokens: 0 }),
   })),
-  stepCountIs: vi.fn(() => () => false),
+  isStepCount: vi.fn(() => () => false),
 }))
 
 vi.mock(
@@ -370,7 +386,7 @@ describe("replyByAI — rich mode routing", () => {
       aiAgent: makeAIAgent({ isRichResponse: true }),
     })
 
-    const systemPrompt = vi.mocked(streamText).mock.calls[0]?.[0].system
+    const systemPrompt = vi.mocked(streamText).mock.calls[0]?.[0].instructions
 
     expect(systemPrompt).toContain("RICH RESPONSE FORMAT (REQUIRED)")
     expect(systemPrompt).toContain("Output must be exactly one JSON object")
@@ -511,7 +527,7 @@ describe("replyByAI — rich mode routing", () => {
     })
 
     const call = vi.mocked(streamText).mock.calls[0]?.[0]
-    expect(call?.system).toContain(AI_VOICE_REPLY_INSTRUCTION)
+    expect(call?.instructions).toContain(AI_VOICE_REPLY_INSTRUCTION)
     // Gemini refuses a system message after the conversation has started.
     expect(
       (call?.messages ?? []).some(

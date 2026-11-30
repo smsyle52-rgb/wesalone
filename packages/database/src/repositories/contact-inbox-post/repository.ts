@@ -4,20 +4,6 @@ const asBigintArray = (ids: string[]) =>
   sql`ARRAY[${sql.join(ids, sql`, `)}]::bigint[]`
 
 export const contactInboxPostRepository = {
-  async lockWorkspaceForPostWrite(
-    input: { workspaceId: string },
-    tx: DatabaseClient,
-  ): Promise<boolean> {
-    const result = await tx.execute<{ purgeStartedAt: Date | null }>(sql`
-      SELECT "purgeStartedAt"
-      FROM "Workspace"
-      WHERE "id" = ${input.workspaceId}::bigint
-      FOR KEY SHARE
-    `)
-
-    return result.rows[0]?.purgeStartedAt === null
-  },
-
   async insertIfParentExists(
     input: {
       commentedAt: Date
@@ -28,7 +14,7 @@ export const contactInboxPostRepository = {
     },
     tx: DatabaseClient,
   ): Promise<boolean> {
-    const result = await tx.execute(sql`
+    const result = await tx.execute<Record<string, unknown>>(sql`
       INSERT INTO "ContactInboxPost"
         ("workspaceId", "contactInboxId", "postId", "commentedAt")
       SELECT ${input.workspaceId}::bigint, ci."id", ${input.postId}::bigint, ${input.commentedAt}::timestamptz
@@ -51,6 +37,23 @@ export const contactInboxPostRepository = {
     `)
 
     return (result.rowCount ?? 0) > 0
+  },
+
+  /** When the contact inbox's first comment on the post was recorded, or null when none was. */
+  async findCommentedAt(
+    input: { contactInboxId: string; postId: string; workspaceId: string },
+    tx: DatabaseClient = db,
+  ): Promise<Date | null> {
+    const result = await tx.execute<{ commentedAt: Date | string }>(sql`
+      SELECT "commentedAt"
+      FROM "ContactInboxPost"
+      WHERE "workspaceId" = ${input.workspaceId}::bigint
+        AND "contactInboxId" = ${input.contactInboxId}::bigint
+        AND "postId" = ${input.postId}::bigint
+    `)
+
+    const commentedAt = result.rows[0]?.commentedAt
+    return commentedAt ? new Date(commentedAt) : null
   },
 
   async lockContactsForDelete(
@@ -105,7 +108,7 @@ export const contactInboxPostRepository = {
       return 0
     }
 
-    const result = await tx.execute(sql`
+    const result = await tx.execute<Record<string, unknown>>(sql`
       DELETE FROM "ContactInboxPost"
       WHERE "workspaceId" = ${input.workspaceId}::bigint
         AND "contactInboxId" = ANY(${asBigintArray(contactInboxIds)})
@@ -118,7 +121,7 @@ export const contactInboxPostRepository = {
     limit: number
     workspaceId: string
   }): Promise<number> {
-    const result = await db.execute(sql`
+    const result = await db.execute<Record<string, unknown>>(sql`
       DELETE FROM "ContactInboxPost"
       WHERE "workspaceId" = ${input.workspaceId}::bigint
         AND ("workspaceId", "contactInboxId", "postId") IN (
@@ -134,7 +137,7 @@ export const contactInboxPostRepository = {
   },
 
   async hasWorkspaceRows(input: { workspaceId: string }): Promise<boolean> {
-    const result = await db.execute(sql`
+    const result = await db.execute<Record<string, unknown>>(sql`
       SELECT 1
       FROM "ContactInboxPost"
       WHERE "workspaceId" = ${input.workspaceId}::bigint

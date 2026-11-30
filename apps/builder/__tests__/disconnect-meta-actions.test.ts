@@ -17,10 +17,12 @@ const mocks = vi.hoisted(() => {
 
   return {
     auditRecord: vi.fn().mockResolvedValue(undefined),
+    coexistTearDownForIntegration: vi.fn().mockResolvedValue(undefined),
+    contactScanCancel: vi.fn().mockResolvedValue(undefined),
+    contactSyncCancelForInbox: vi.fn().mockResolvedValue(undefined),
     dbTransaction: vi.fn(async (callback: (tx: unknown) => Promise<void>) =>
       callback(tx),
     ),
-    coexistTearDownForIntegration: vi.fn().mockResolvedValue(undefined),
     connectionStateDisconnect: vi.fn().mockResolvedValue(undefined),
     findOrFail: vi.fn(),
     instagramExists: vi.fn().mockResolvedValue(false),
@@ -43,6 +45,7 @@ const mocks = vi.hoisted(() => {
       }) => Promise.resolve(props.tx.delete()),
     ),
     instagramDisconnect: vi.fn().mockResolvedValue(undefined),
+    instagramDisconnectChannel: vi.fn().mockResolvedValue(undefined),
     instagramFacebookDisconnect: vi.fn().mockResolvedValue(undefined),
     subscribePageToAppWebhook: vi.fn().mockResolvedValue(undefined),
     tx,
@@ -56,19 +59,24 @@ vi.mock("@chatbotx.io/business/audit", () => ({
 }))
 
 vi.mock("@chatbotx.io/business/connection", () => ({
+  createPendingRelease: () => ({ current: null }),
   connectionStateService: {
     disconnectInbox: mocks.connectionStateDisconnect,
+    releasePendingQuota: vi.fn().mockResolvedValue(undefined),
   },
 }))
 
 vi.mock("@chatbotx.io/business", () => ({
+  contactSyncService: { cancelForInbox: mocks.contactSyncCancelForInbox },
   coexistService: {
     tearDownForIntegration: mocks.coexistTearDownForIntegration,
   },
+  contactScanService: { cancelForIntegration: mocks.contactScanCancel },
   instagramIntegrationService: {
     existsForPage: mocks.instagramExists,
     findByIdForWorkspace: mocks.findOrFail,
     disconnect: mocks.instagramServiceDisconnect,
+    disconnectChannel: mocks.instagramDisconnectChannel,
   },
   messengerIntegrationService: {
     existsForPage: mocks.messengerExists,
@@ -215,6 +223,7 @@ describe("Meta disconnect actions", () => {
       ownerId: "owner-1",
       workspaceId: "workspace-1",
       tx: mocks.tx,
+      pendingRelease: { current: null },
     })
   })
 
@@ -245,12 +254,7 @@ describe("Meta disconnect actions", () => {
     })
 
     expect(mocks.instagramFacebookDisconnect).not.toHaveBeenCalled()
-    expect(mocks.connectionStateDisconnect).toHaveBeenCalledWith({
-      inboxId: "inbox-2",
-      ownerId: "owner-1",
-      workspaceId: "workspace-1",
-      tx: mocks.tx,
-    })
+    expect(mocks.instagramDisconnectChannel).toHaveBeenCalledTimes(1)
   })
 
   test("facebook-backed Instagram disconnect calls app unsubscribe when no Messenger sibling exists", async () => {
@@ -264,14 +268,13 @@ describe("Meta disconnect actions", () => {
     expect(mocks.instagramFacebookDisconnect).toHaveBeenCalledWith(
       instagramFacebookRow.auth,
     )
-    expect(mocks.metaCapiDeleteByIntegration).toHaveBeenCalledWith(
-      {
-        workspaceId: "workspace-1",
-        channel: "instagram",
-        integrationId: "instagram-1",
-      },
-      mocks.tx,
-    )
+    // The local teardown (contact scan, contact import, coexist, CAPI rows,
+    // inbox disconnect) lives in the service, in one transaction it owns.
+    expect(mocks.instagramDisconnectChannel).toHaveBeenCalledWith({
+      integration: instagramFacebookRow,
+      workspaceId: "workspace-1",
+      ownerId: "owner-1",
+    })
     expect(mocks.auditRecord).toHaveBeenCalledWith({
       workspaceId: "workspace-1",
       action: "disconnect",
@@ -298,6 +301,7 @@ describe("Meta disconnect actions", () => {
       ownerId: "owner-1",
       workspaceId: "workspace-1",
       tx: mocks.tx,
+      pendingRelease: { current: null },
     })
     expect(mocks.auditRecord).toHaveBeenCalled()
   })
@@ -321,6 +325,7 @@ describe("Meta disconnect actions", () => {
       ownerId: "owner-1",
       workspaceId: "workspace-1",
       tx: mocks.tx,
+      pendingRelease: { current: null },
     })
     expect(mocks.auditRecord).toHaveBeenCalled()
   })

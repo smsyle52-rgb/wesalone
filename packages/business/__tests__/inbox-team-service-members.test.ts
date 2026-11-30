@@ -1,3 +1,4 @@
+import { withCache } from "@chatbotx.io/redis"
 import { beforeEach, describe, expect, test, vi } from "vitest"
 
 const mocks = vi.hoisted(() => ({
@@ -11,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   teamMemberFindMany: vi.fn(),
   userFindMany: vi.fn(),
   listUserIdsByTeamId: vi.fn(),
+  listTeamNamesByUserId: vi.fn(),
   listUserIdsByTeamIds: vi.fn(),
   invalidateCacheByTags: vi.fn(),
   dispatchAuditRecord: vi.fn().mockResolvedValue(undefined),
@@ -76,6 +78,7 @@ vi.mock("@chatbotx.io/redis", () => ({
 vi.mock("@chatbotx.io/database/repositories", () => ({
   inboxTeamMemberRepository: {
     listUserIdsByTeamId: mocks.listUserIdsByTeamId,
+    listTeamNamesByUserId: mocks.listTeamNamesByUserId,
     listUserIdsByTeamIds: mocks.listUserIdsByTeamIds,
   },
 }))
@@ -272,6 +275,26 @@ describe("InboxTeamService.listUserIdsByTeamId", () => {
   })
 })
 
+// Pure delegation too: the sender variables read it per flow step, and the
+// repository query is already bounded by the user's own team memberships.
+describe("InboxTeamService.listTeamNamesByUserId", () => {
+  test("delegates straight to the repository and returns its result unchanged", async () => {
+    const names = ["Sales", "Support"]
+    mocks.listTeamNamesByUserId.mockResolvedValue(names)
+
+    const result = await inboxTeamService.listTeamNamesByUserId({
+      workspaceId: WORKSPACE_ID,
+      userId: "user-1",
+    })
+
+    expect(mocks.listTeamNamesByUserId).toHaveBeenCalledExactlyOnceWith({
+      workspaceId: WORKSPACE_ID,
+      userId: "user-1",
+    })
+    expect(result).toBe(names)
+  })
+})
+
 describe("InboxTeamService membership mutation revocation", () => {
   test("reads deleted-team members in the deletion transaction before queuing revocation", async () => {
     await inboxTeamService.delete({ workspaceId: WORKSPACE_ID, ids: [TEAM_ID] })
@@ -307,5 +330,26 @@ describe("InboxTeamService membership mutation revocation", () => {
     expect(
       mocks.enqueueWorkspaceMemberRealtimeConnectionRevocationRetry,
     ).toHaveBeenCalledTimes(1)
+  })
+
+  test("the cached team list loads each member's user without the secret column", async () => {
+    vi.mocked(withCache).mockImplementationOnce((_key, load) => load())
+
+    await inboxTeamService.listByWorkspace({ workspaceId: WORKSPACE_ID })
+
+    expect(
+      mocks.teamFindMany.mock.calls[0]?.[0]?.with.inboxTeamMembers.with.user,
+    ).toEqual({ columns: { connectionAuthorizations: false } })
+  })
+
+  test("loads the removed members' users without the secret column", async () => {
+    await inboxTeamService.removeMembers(
+      { workspaceId: WORKSPACE_ID, inboxTeamId: TEAM_ID },
+      ["member-1"],
+    )
+
+    expect(mocks.teamMemberFindMany.mock.calls[0]?.[0]?.with.user).toEqual({
+      columns: { connectionAuthorizations: false },
+    })
   })
 })

@@ -131,7 +131,7 @@ export function getEmailTopicColumns({
     },
     {
       id: "actions",
-      header: t("fields.actions.label"),
+      header: t("actions.actions"),
       cell: ({ row }) => (
         <DropdownMenu>
           <DropdownMenuTrigger

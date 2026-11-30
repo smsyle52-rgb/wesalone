@@ -4,6 +4,7 @@ import type { ObjectCannedACL } from "@aws-sdk/client-s3"
 import { createId } from "@chatbotx.io/utils"
 import probe from "probe-image-size"
 import { guessFileTypeFromMimeType } from "./helper"
+import { normalizeMimeType } from "./mime-type"
 import { DEFAULT_MIME_TYPE, type UploadedFile } from "./schema"
 import { uploader } from "./uploader"
 
@@ -13,7 +14,12 @@ export function createUpload(
 ): { stream: PassThrough; done: Promise<void> } {
   const stream = new PassThrough()
   const done = uploader
-    .putObject(path, stream, { ContentType: options?.contentType })
+    .putObject(path, stream, {
+      ContentType:
+        options?.contentType === undefined
+          ? undefined
+          : normalizeMimeType(options.contentType),
+    })
     .then(() => undefined)
   return { stream, done }
 }
@@ -28,9 +34,9 @@ export async function uploadFileFromUrl(
     throw new Error(`Failed to download file: ${response.status}`)
   }
 
-  const mimeType = (response.headers.get("content-type") || DEFAULT_MIME_TYPE)
-    .split(";")[0]
-    .trim()
+  const mimeType = normalizeMimeType(
+    (response.headers.get("content-type") || DEFAULT_MIME_TYPE).split(";")[0],
+  )
   const contentLength = Number.parseInt(
     response.headers.get("content-length") ?? "0",
     10,

@@ -25,9 +25,28 @@ import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { useEffect } from "react"
 import { toast } from "sonner"
+import { LockedDialogFieldset } from "@/components/locked-dialog-fieldset"
 import { useInvalidateTags } from "@/features/tags/provider/tag-hook"
+import { useIsLocked } from "@/features/templates/components/lock-context"
 import { updateTagAction } from "./actions/update-tag-action"
+import {
+  buildUpdateTagPayload,
+  isEmptyUpdateTagPayload,
+} from "./lib/update-tag-payload"
 import { updateTagSchema } from "./schema/action"
+import { TagColorField } from "./tag-color-field"
+import {
+  TAG_DIALOG_BODY_CLASS,
+  TAG_DIALOG_CANCEL_CLASS,
+  TAG_DIALOG_CONFIRM_CLASS,
+  TAG_DIALOG_CONTENT_CLASS,
+  TAG_DIALOG_FIELD_CLASS,
+  TAG_DIALOG_FOOTER_CLASS,
+  TAG_DIALOG_FORM_CLASS,
+  TAG_DIALOG_HEADER_CLASS,
+  TAG_DIALOG_INPUT_CLASS,
+  TAG_DIALOG_TITLE_CLASS,
+} from "./tag-dialog-styles"
 
 export function UpdateTagDialog({
   workspaceId,
@@ -41,14 +60,15 @@ export function UpdateTagDialog({
   tag: TagModel | null
 }) {
   const t = useTranslations()
+  const isLocked = useIsLocked(tag?.id)
   const router = useRouter()
   const invalidateTags = useInvalidateTags()
 
   const {
     form,
-    handleSubmitWithAction,
+    action,
     resetFormAndAction,
-    form: { setValue },
+    form: { reset },
   } = useHookFormAction(
     updateTagAction.bind(null, workspaceId, tag?.id ?? ""),
     zodResolver(updateTagSchema),
@@ -80,62 +100,85 @@ export function UpdateTagDialog({
 
   useEffect(() => {
     if (tag) {
-      setValue("name", tag.name)
+      // Real defaults, so `dirtyFields` says what the agent changed.
+      reset({ name: tag.name, color: tag.color ?? null })
     }
-  }, [tag, setValue])
+  }, [tag, reset])
+
+  // Read during render so the form subscribes to it.
+  const { dirtyFields } = form.formState
+  const onSubmit = form.handleSubmit((values) => {
+    const payload = buildUpdateTagPayload({ values, dirtyFields, isLocked })
+    // Nothing changed: there is nothing to save, so just close.
+    if (isEmptyUpdateTagPayload(payload)) {
+      onOpenChange(false)
+      return
+    }
+    action.execute(payload)
+  })
 
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent className={"max-h-screen max-w-lg overflow-y-scroll"}>
-        <DialogHeader>
-          <DialogTitle>
+      <DialogContent className={TAG_DIALOG_CONTENT_CLASS}>
+        <DialogHeader className={TAG_DIALOG_HEADER_CLASS}>
+          <DialogTitle className={TAG_DIALOG_TITLE_CLASS}>
             {t("messages.editFeature", { feature: t("fields.tag.label") })}
           </DialogTitle>
           <DialogDescription />
         </DialogHeader>
-        <div className="flex items-center space-x-2">
-          <Form {...form}>
-            <form
-              className="flex-1 space-y-4"
-              onSubmit={handleSubmitWithAction}
-            >
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("fields.name.label")}</FormLabel>
-                    <FormControl>
-                      <Input placeholder={t("fields.name.label")} {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <div className="flex justify-end gap-4">
-                <Button
-                  onClick={() => onOpenChange(false)}
-                  type="button"
-                  variant="ghost"
-                >
-                  {t("actions.cancel")}
-                </Button>
-                <Button
-                  disabled={
-                    !form.formState.isValid || form.formState.isSubmitting
-                  }
-                  type="submit"
-                >
-                  {form.formState.isSubmitting && (
-                    <Loader2Icon className="animate-spin" />
+        <Form {...form}>
+          <form className={TAG_DIALOG_FORM_CLASS} onSubmit={onSubmit}>
+            <div className={TAG_DIALOG_BODY_CLASS}>
+              <LockedDialogFieldset
+                bannerKey="tagEditorBanner"
+                resourceId={tag?.id}
+              >
+                <FormField
+                  control={form.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem className={TAG_DIALOG_FIELD_CLASS}>
+                      <FormLabel>{t("fields.name.label")}</FormLabel>
+                      <FormControl>
+                        <Input
+                          className={TAG_DIALOG_INPUT_CLASS}
+                          placeholder={t("fields.name.label")}
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
                   )}
-                  {t("actions.confirm")}
-                </Button>
-              </div>
-            </form>
-          </Form>
-        </div>
+                />
+              </LockedDialogFieldset>
+              {/* Color stays editable on a View-only copy: the lock policy covers the name only. */}
+              <TagColorField key={tag?.id} />
+            </div>
+            <div className={TAG_DIALOG_FOOTER_CLASS}>
+              <Button
+                className={TAG_DIALOG_CANCEL_CLASS}
+                onClick={() => onOpenChange(false)}
+                type="button"
+                variant="secondary"
+              >
+                {t("actions.cancel")}
+              </Button>
+              <Button
+                className={TAG_DIALOG_CONFIRM_CLASS}
+                disabled={
+                  !(form.formState.isDirty && form.formState.isValid) ||
+                  form.formState.isSubmitting
+                }
+                type="submit"
+              >
+                {form.formState.isSubmitting && (
+                  <Loader2Icon className="animate-spin" />
+                )}
+                {t("actions.confirm")}
+              </Button>
+            </div>
+          </form>
+        </Form>
       </DialogContent>
     </Dialog>
   )

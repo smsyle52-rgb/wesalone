@@ -84,6 +84,18 @@ beforeEach(() => {
   findByTagAndIntegration.mockResolvedValue(undefined)
 })
 
+describe("auto ad label prefix", () => {
+  test("is the shared prefix the composer grid hides", async () => {
+    const { AUTO_AD_LABEL_TAG_PREFIXES } = await import(
+      "@chatbotx.io/utils/referral"
+    )
+    expect(AUTO_AD_LABEL_TAG_PREFIXES.messenger).toBe("ad_id.")
+    expect(
+      metaAdLabels[1]?.name.startsWith(AUTO_AD_LABEL_TAG_PREFIXES.messenger),
+    ).toBe(true)
+  })
+})
+
 describe("syncAdLabelsIfAdReferred — storing", () => {
   test("stores only ad_id.* labels through the inbox_labels save path, keyed by Graph label id", async () => {
     await syncAdLabelsIfAdReferred(adReferredMessage())
@@ -214,6 +226,7 @@ describe("tagAdReferralOnlyContact — tagging", () => {
       name: `ad_id.${AD_ID}`,
     })
     expect(linkTagToContactsReturningNewUnscoped).toHaveBeenCalledWith({
+      workspaceId: "ws-1",
       tagId: "tag-ad",
       contactIds: ["contact-1"],
     })

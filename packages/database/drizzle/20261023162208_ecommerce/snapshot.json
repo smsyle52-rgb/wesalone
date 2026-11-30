@@ -1,0 +1,7554 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "edf6de11-00e6-44b1-8ce9-4a886d9a7a65",
+  "prevIds": [
+    "e8077a7b-4fab-4c23-9af0-ad87c34468b8"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "discountAppliesTo"
+      ],
+      "writes": [
+        "s|enum|public.discountAppliesTo",
+        "n|enum|public.discountAppliesTo",
+        "e|enum|public.discountAppliesTo",
+        "n|type|public.discountAppliesTo"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "discountEligibility"
+      ],
+      "writes": [
+        "s|enum|public.discountEligibility",
+        "n|enum|public.discountEligibility",
+        "e|enum|public.discountEligibility",
+        "n|type|public.discountEligibility"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "discountMinimumType"
+      ],
+      "writes": [
+        "s|enum|public.discountMinimumType",
+        "n|enum|public.discountMinimumType",
+        "e|enum|public.discountMinimumType",
+        "n|type|public.discountMinimumType"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "discountType"
+      ],
+      "writes": [
+        "s|enum|public.discountType",
+        "n|enum|public.discountType",
+        "e|enum|public.discountType",
+        "n|type|public.discountType"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "checkoutMode"
+      ],
+      "writes": [
+        "s|enum|public.checkoutMode",
+        "n|enum|public.checkoutMode",
+        "e|enum|public.checkoutMode",
+        "n|type|public.checkoutMode"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "currencyPosition"
+      ],
+      "writes": [
+        "s|enum|public.currencyPosition",
+        "n|enum|public.currencyPosition",
+        "e|enum|public.currencyPosition",
+        "n|type|public.currencyPosition"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "orderConfirmationMode"
+      ],
+      "writes": [
+        "s|enum|public.orderConfirmationMode",
+        "n|enum|public.orderConfirmationMode",
+        "e|enum|public.orderConfirmationMode",
+        "n|type|public.orderConfirmationMode"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "productImageSize"
+      ],
+      "writes": [
+        "s|enum|public.productImageSize",
+        "n|enum|public.productImageSize",
+        "e|enum|public.productImageSize",
+        "n|type|public.productImageSize"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "shippingMode"
+      ],
+      "writes": [
+        "s|enum|public.shippingMode",
+        "n|enum|public.shippingMode",
+        "e|enum|public.shippingMode",
+        "n|type|public.shippingMode"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "webshopProductView"
+      ],
+      "writes": [
+        "s|enum|public.webshopProductView",
+        "n|enum|public.webshopProductView",
+        "e|enum|public.webshopProductView",
+        "n|type|public.webshopProductView"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "orderActorType"
+      ],
+      "writes": [
+        "s|enum|public.orderActorType",
+        "n|enum|public.orderActorType",
+        "e|enum|public.orderActorType",
+        "n|type|public.orderActorType"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "orderSource"
+      ],
+      "writes": [
+        "s|enum|public.orderSource",
+        "n|enum|public.orderSource",
+        "e|enum|public.orderSource",
+        "n|type|public.orderSource"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "orderStatus"
+      ],
+      "writes": [
+        "s|enum|public.orderStatus",
+        "n|enum|public.orderStatus",
+        "e|enum|public.orderStatus",
+        "n|type|public.orderStatus"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "paymentMethod"
+      ],
+      "writes": [
+        "s|enum|public.paymentMethod",
+        "n|enum|public.paymentMethod",
+        "e|enum|public.paymentMethod",
+        "n|type|public.paymentMethod"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "paymentStatus"
+      ],
+      "writes": [
+        "s|enum|public.paymentStatus",
+        "n|enum|public.paymentStatus",
+        "e|enum|public.paymentStatus",
+        "n|type|public.paymentStatus"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "shippingType"
+      ],
+      "writes": [
+        "s|enum|public.shippingType",
+        "n|enum|public.shippingType",
+        "e|enum|public.shippingType",
+        "n|type|public.shippingType"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "Cart"
+      ],
+      "writes": [
+        "s|tbl|public.Cart",
+        "n|tbl|public.Cart",
+        "e|tbl|public.Cart",
+        "n|rel|public.Cart",
+        "n|type|public.Cart",
+        "n|rel|public.Cart_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "DiscountCode"
+      ],
+      "writes": [
+        "s|tbl|public.DiscountCode",
+        "n|tbl|public.DiscountCode",
+        "e|tbl|public.DiscountCode",
+        "n|rel|public.DiscountCode",
+        "n|type|public.DiscountCode",
+        "n|rel|public.DiscountCode_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.discountType",
+        "n|enum|public.discountAppliesTo",
+        "n|enum|public.discountMinimumType",
+        "n|enum|public.discountEligibility"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "EcommerceOpenHours"
+      ],
+      "writes": [
+        "s|tbl|public.EcommerceOpenHours",
+        "n|tbl|public.EcommerceOpenHours",
+        "e|tbl|public.EcommerceOpenHours",
+        "n|rel|public.EcommerceOpenHours",
+        "n|type|public.EcommerceOpenHours",
+        "n|rel|public.EcommerceOpenHours_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "EcommerceOrderCounter"
+      ],
+      "writes": [
+        "s|tbl|public.EcommerceOrderCounter",
+        "n|tbl|public.EcommerceOrderCounter",
+        "e|tbl|public.EcommerceOrderCounter",
+        "n|rel|public.EcommerceOrderCounter",
+        "n|type|public.EcommerceOrderCounter",
+        "n|rel|public.EcommerceOrderCounter_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "EcommerceSettings"
+      ],
+      "writes": [
+        "s|tbl|public.EcommerceSettings",
+        "n|tbl|public.EcommerceSettings",
+        "e|tbl|public.EcommerceSettings",
+        "n|rel|public.EcommerceSettings",
+        "n|type|public.EcommerceSettings",
+        "n|rel|public.EcommerceSettings_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.webshopProductView",
+        "n|enum|public.productImageSize",
+        "n|enum|public.currencyPosition",
+        "n|enum|public.shippingMode",
+        "n|enum|public.checkoutMode",
+        "n|enum|public.orderConfirmationMode"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "DiscountCodeRedemption"
+      ],
+      "writes": [
+        "s|tbl|public.DiscountCodeRedemption",
+        "n|tbl|public.DiscountCodeRedemption",
+        "e|tbl|public.DiscountCodeRedemption",
+        "n|rel|public.DiscountCodeRedemption",
+        "n|type|public.DiscountCodeRedemption",
+        "n|rel|public.DiscountCodeRedemption_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "OrderItem"
+      ],
+      "writes": [
+        "s|tbl|public.OrderItem",
+        "n|tbl|public.OrderItem",
+        "e|tbl|public.OrderItem",
+        "n|rel|public.OrderItem",
+        "n|type|public.OrderItem",
+        "n|rel|public.OrderItem_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "Order"
+      ],
+      "writes": [
+        "s|tbl|public.Order",
+        "n|tbl|public.Order",
+        "e|tbl|public.Order",
+        "n|rel|public.Order",
+        "n|type|public.Order",
+        "n|rel|public.Order_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.orderSource",
+        "n|enum|public.orderStatus",
+        "n|enum|public.paymentMethod",
+        "n|enum|public.paymentStatus",
+        "n|enum|public.shippingType"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "OrderStatusHistory"
+      ],
+      "writes": [
+        "s|tbl|public.OrderStatusHistory",
+        "n|tbl|public.OrderStatusHistory",
+        "e|tbl|public.OrderStatusHistory",
+        "n|rel|public.OrderStatusHistory",
+        "n|type|public.OrderStatusHistory",
+        "n|rel|public.OrderStatusHistory_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.orderStatus",
+        "n|enum|public.orderStatus",
+        "n|enum|public.orderActorType"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "Vendor"
+      ],
+      "writes": [
+        "s|tbl|public.Vendor",
+        "n|tbl|public.Vendor",
+        "e|tbl|public.Vendor",
+        "n|rel|public.Vendor",
+        "n|type|public.Vendor",
+        "n|rel|public.Vendor_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "ContactActivity"
+      ],
+      "writes": [
+        "s|tbl|public.ContactActivity",
+        "n|tbl|public.ContactActivity",
+        "e|tbl|public.ContactActivity",
+        "n|rel|public.ContactActivity",
+        "n|type|public.ContactActivity"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "ContactKeywordMessage"
+      ],
+      "writes": [
+        "s|tbl|public.ContactKeywordMessage",
+        "n|tbl|public.ContactKeywordMessage",
+        "e|tbl|public.ContactKeywordMessage",
+        "n|rel|public.ContactKeywordMessage",
+        "n|type|public.ContactKeywordMessage"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "ContactState"
+      ],
+      "writes": [
+        "s|tbl|public.ContactState",
+        "n|tbl|public.ContactState",
+        "e|tbl|public.ContactState",
+        "n|rel|public.ContactState",
+        "n|type|public.ContactState"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "FacebookLeadAdsLead",
+        "FacebookLeadAdsLead_contactId_createdAt_idx"
+      ],
+      "writes": [
+        "s|idx|public.FacebookLeadAdsLead_contactId_createdAt_idx",
+        "n|idx|public.FacebookLeadAdsLead_contactId_createdAt_idx",
+        "e|idx|public.FacebookLeadAdsLead_contactId_createdAt_idx",
+        "n|rel|public.FacebookLeadAdsLead_contactId_createdAt_idx"
+      ],
+      "reads": [
+        "e|tbl|public.FacebookLeadAdsLead",
+        "n|sch|public",
+        "e|col|public.FacebookLeadAdsLead.contactId",
+        "e|col|public.FacebookLeadAdsLead.createdAt"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "QuestionnaireSubmission",
+        "QuestionnaireSubmission_workspaceId_contactId_completedAt_idx"
+      ],
+      "writes": [
+        "s|idx|public.QuestionnaireSubmission_workspaceId_contactId_completedAt_idx",
+        "n|idx|public.QuestionnaireSubmission_workspaceId_contactId_completedAt_idx",
+        "e|idx|public.QuestionnaireSubmission_workspaceId_contactId_completedAt_idx",
+        "n|rel|public.QuestionnaireSubmission_workspaceId_contactId_completedAt_idx"
+      ],
+      "reads": [
+        "e|tbl|public.QuestionnaireSubmission",
+        "n|sch|public",
+        "e|col|public.QuestionnaireSubmission.workspaceId",
+        "e|col|public.QuestionnaireSubmission.contactId",
+        "e|col|public.QuestionnaireSubmission.completedAt"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "InboxTeamMember",
+        "InboxTeamMember_userId_inboxTeamId_idx"
+      ],
+      "writes": [
+        "s|idx|public.InboxTeamMember_userId_inboxTeamId_idx",
+        "n|idx|public.InboxTeamMember_userId_inboxTeamId_idx",
+        "e|idx|public.InboxTeamMember_userId_inboxTeamId_idx",
+        "n|rel|public.InboxTeamMember_userId_inboxTeamId_idx"
+      ],
+      "reads": [
+        "e|tbl|public.InboxTeamMember",
+        "n|sch|public",
+        "e|col|public.InboxTeamMember.userId",
+        "e|col|public.InboxTeamMember.inboxTeamId"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "Attachment",
+        "keepOriginal"
+      ],
+      "writes": [
+        "s|col|public.Attachment.keepOriginal",
+        "n|col|public.Attachment.keepOriginal",
+        "e|col|public.Attachment.keepOriginal"
+      ],
+      "reads": [
+        "n|tbl|public.Attachment",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "Product",
+        "vendorId"
+      ],
+      "writes": [
+        "s|col|public.Product.vendorId",
+        "n|col|public.Product.vendorId",
+        "e|col|public.Product.vendorId"
+      ],
+      "reads": [
+        "n|tbl|public.Product",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ProductCategory",
+        "imageUrl"
+      ],
+      "writes": [
+        "s|col|public.ProductCategory.imageUrl",
+        "n|col|public.ProductCategory.imageUrl",
+        "e|col|public.ProductCategory.imageUrl"
+      ],
+      "reads": [
+        "n|tbl|public.ProductCategory",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ProductCategory",
+        "isVisible"
+      ],
+      "writes": [
+        "s|col|public.ProductCategory.isVisible",
+        "n|col|public.ProductCategory.isVisible",
+        "e|col|public.ProductCategory.isVisible"
+      ],
+      "reads": [
+        "n|tbl|public.ProductCategory",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "Product",
+        "vendor"
+      ],
+      "writes": [
+        "s|col|public.Product.vendor",
+        "n|col|public.Product.vendor",
+        "e|col|public.Product.vendor"
+      ],
+      "reads": [
+        "n|tbl|public.Product",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "AnalyticsEmailTopic",
+        "topicReferenceId"
+      ],
+      "writes": [
+        "s|col|public.AnalyticsEmailTopic.topicReferenceId",
+        "n|col|public.AnalyticsEmailTopic.topicReferenceId",
+        "e|col|public.AnalyticsEmailTopic.topicReferenceId"
+      ],
+      "reads": [
+        "n|tbl|public.AnalyticsEmailTopic",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ContactInbox",
+        "lastStoryId"
+      ],
+      "writes": [
+        "s|col|public.ContactInbox.lastStoryId",
+        "n|col|public.ContactInbox.lastStoryId",
+        "e|col|public.ContactInbox.lastStoryId"
+      ],
+      "reads": [
+        "n|tbl|public.ContactInbox",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "FacebookLeadAdsLead",
+        "formId"
+      ],
+      "writes": [
+        "s|col|public.FacebookLeadAdsLead.formId",
+        "n|col|public.FacebookLeadAdsLead.formId",
+        "e|col|public.FacebookLeadAdsLead.formId"
+      ],
+      "reads": [
+        "n|tbl|public.FacebookLeadAdsLead",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "FacebookLeadAdsLead",
+        "formName"
+      ],
+      "writes": [
+        "s|col|public.FacebookLeadAdsLead.formName",
+        "n|col|public.FacebookLeadAdsLead.formName",
+        "e|col|public.FacebookLeadAdsLead.formName"
+      ],
+      "reads": [
+        "n|tbl|public.FacebookLeadAdsLead",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "FacebookLeadAdsLead",
+        "adgroupId"
+      ],
+      "writes": [
+        "s|col|public.FacebookLeadAdsLead.adgroupId",
+        "n|col|public.FacebookLeadAdsLead.adgroupId",
+        "e|col|public.FacebookLeadAdsLead.adgroupId"
+      ],
+      "reads": [
+        "n|tbl|public.FacebookLeadAdsLead",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "AnalyticsEmailTopic",
+        "topicId"
+      ],
+      "writes": [
+        "s|colprop|public.AnalyticsEmailTopic.topicId.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.AnalyticsEmailTopic",
+        "n|sch|public",
+        "n|col|public.AnalyticsEmailTopic.topicId"
+      ],
+      "sqlHash": "6e8fbd50bec024f9"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "Cart",
+        "Cart_workspaceId_contactId_key"
+      ],
+      "writes": [
+        "s|idx|public.Cart_workspaceId_contactId_key",
+        "n|idx|public.Cart_workspaceId_contactId_key",
+        "e|idx|public.Cart_workspaceId_contactId_key",
+        "n|rel|public.Cart_workspaceId_contactId_key"
+      ],
+      "reads": [
+        "n|tbl|public.Cart",
+        "n|sch|public",
+        "n|col|public.Cart.workspaceId",
+        "n|col|public.Cart.contactId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "Cart",
+        "Cart_contactId_idx"
+      ],
+      "writes": [
+        "s|idx|public.Cart_contactId_idx",
+        "n|idx|public.Cart_contactId_idx",
+        "e|idx|public.Cart_contactId_idx",
+        "n|rel|public.Cart_contactId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.Cart",
+        "n|sch|public",
+        "n|col|public.Cart.contactId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "Cart",
+        "Cart_contactInboxId_idx"
+      ],
+      "writes": [
+        "s|idx|public.Cart_contactInboxId_idx",
+        "n|idx|public.Cart_contactInboxId_idx",
+        "e|idx|public.Cart_contactInboxId_idx",
+        "n|rel|public.Cart_contactInboxId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.Cart",
+        "n|sch|public",
+        "n|col|public.Cart.contactInboxId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "Cart",
+        "Cart_abandoned_scan_idx"
+      ],
+      "writes": [
+        "s|idx|public.Cart_abandoned_scan_idx",
+        "n|idx|public.Cart_abandoned_scan_idx",
+        "e|idx|public.Cart_abandoned_scan_idx",
+        "n|rel|public.Cart_abandoned_scan_idx"
+      ],
+      "reads": [
+        "n|tbl|public.Cart",
+        "n|sch|public",
+        "n|col|public.Cart.lastActivityAt"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "DiscountCode",
+        "DiscountCode_workspaceId_code_key"
+      ],
+      "writes": [
+        "s|idx|public.DiscountCode_workspaceId_code_key",
+        "n|idx|public.DiscountCode_workspaceId_code_key",
+        "e|idx|public.DiscountCode_workspaceId_code_key",
+        "n|rel|public.DiscountCode_workspaceId_code_key"
+      ],
+      "reads": [
+        "n|tbl|public.DiscountCode",
+        "n|sch|public",
+        "n|col|public.DiscountCode.workspaceId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "DiscountCode",
+        "DiscountCode_categoryId_idx"
+      ],
+      "writes": [
+        "s|idx|public.DiscountCode_categoryId_idx",
+        "n|idx|public.DiscountCode_categoryId_idx",
+        "e|idx|public.DiscountCode_categoryId_idx",
+        "n|rel|public.DiscountCode_categoryId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.DiscountCode",
+        "n|sch|public",
+        "n|col|public.DiscountCode.categoryId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "EcommerceOpenHours",
+        "EcommerceOpenHours_workspaceId_idx"
+      ],
+      "writes": [
+        "s|idx|public.EcommerceOpenHours_workspaceId_idx",
+        "n|idx|public.EcommerceOpenHours_workspaceId_idx",
+        "e|idx|public.EcommerceOpenHours_workspaceId_idx",
+        "n|rel|public.EcommerceOpenHours_workspaceId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.EcommerceOpenHours",
+        "n|sch|public",
+        "n|col|public.EcommerceOpenHours.workspaceId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "EcommerceSettings",
+        "EcommerceSettings_workspaceId_key"
+      ],
+      "writes": [
+        "s|idx|public.EcommerceSettings_workspaceId_key",
+        "n|idx|public.EcommerceSettings_workspaceId_key",
+        "e|idx|public.EcommerceSettings_workspaceId_key",
+        "n|rel|public.EcommerceSettings_workspaceId_key"
+      ],
+      "reads": [
+        "n|tbl|public.EcommerceSettings",
+        "n|sch|public",
+        "n|col|public.EcommerceSettings.workspaceId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "EcommerceSettings",
+        "EcommerceSettings_openHoursId_idx"
+      ],
+      "writes": [
+        "s|idx|public.EcommerceSettings_openHoursId_idx",
+        "n|idx|public.EcommerceSettings_openHoursId_idx",
+        "e|idx|public.EcommerceSettings_openHoursId_idx",
+        "n|rel|public.EcommerceSettings_openHoursId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.EcommerceSettings",
+        "n|sch|public",
+        "n|col|public.EcommerceSettings.openHoursId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "EcommerceSettings",
+        "EcommerceSettings_abandonedCartFlowId_idx"
+      ],
+      "writes": [
+        "s|idx|public.EcommerceSettings_abandonedCartFlowId_idx",
+        "n|idx|public.EcommerceSettings_abandonedCartFlowId_idx",
+        "e|idx|public.EcommerceSettings_abandonedCartFlowId_idx",
+        "n|rel|public.EcommerceSettings_abandonedCartFlowId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.EcommerceSettings",
+        "n|sch|public",
+        "n|col|public.EcommerceSettings.abandonedCartFlowId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "EcommerceSettings",
+        "EcommerceSettings_checkoutFlowId_idx"
+      ],
+      "writes": [
+        "s|idx|public.EcommerceSettings_checkoutFlowId_idx",
+        "n|idx|public.EcommerceSettings_checkoutFlowId_idx",
+        "e|idx|public.EcommerceSettings_checkoutFlowId_idx",
+        "n|rel|public.EcommerceSettings_checkoutFlowId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.EcommerceSettings",
+        "n|sch|public",
+        "n|col|public.EcommerceSettings.checkoutFlowId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "EcommerceSettings",
+        "EcommerceSettings_orderConfirmationFlowId_idx"
+      ],
+      "writes": [
+        "s|idx|public.EcommerceSettings_orderConfirmationFlowId_idx",
+        "n|idx|public.EcommerceSettings_orderConfirmationFlowId_idx",
+        "e|idx|public.EcommerceSettings_orderConfirmationFlowId_idx",
+        "n|rel|public.EcommerceSettings_orderConfirmationFlowId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.EcommerceSettings",
+        "n|sch|public",
+        "n|col|public.EcommerceSettings.orderConfirmationFlowId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "AuditLog",
+        "AuditLog_createdAt_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.AuditLog_createdAt_id_idx",
+        "n|idx|public.AuditLog_createdAt_id_idx",
+        "e|idx|public.AuditLog_createdAt_id_idx",
+        "n|rel|public.AuditLog_createdAt_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.AuditLog",
+        "n|sch|public",
+        "n|col|public.AuditLog.createdAt",
+        "n|col|public.AuditLog.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "DiscountCodeRedemption",
+        "DiscountCodeRedemption_orderId_key"
+      ],
+      "writes": [
+        "s|idx|public.DiscountCodeRedemption_orderId_key",
+        "n|idx|public.DiscountCodeRedemption_orderId_key",
+        "e|idx|public.DiscountCodeRedemption_orderId_key",
+        "n|rel|public.DiscountCodeRedemption_orderId_key"
+      ],
+      "reads": [
+        "n|tbl|public.DiscountCodeRedemption",
+        "n|sch|public",
+        "n|col|public.DiscountCodeRedemption.orderId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "DiscountCodeRedemption",
+        "DiscountCodeRedemption_discountCodeId_contactId_idx"
+      ],
+      "writes": [
+        "s|idx|public.DiscountCodeRedemption_discountCodeId_contactId_idx",
+        "n|idx|public.DiscountCodeRedemption_discountCodeId_contactId_idx",
+        "e|idx|public.DiscountCodeRedemption_discountCodeId_contactId_idx",
+        "n|rel|public.DiscountCodeRedemption_discountCodeId_contactId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.DiscountCodeRedemption",
+        "n|sch|public",
+        "n|col|public.DiscountCodeRedemption.discountCodeId",
+        "n|col|public.DiscountCodeRedemption.contactId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "DiscountCodeRedemption",
+        "DiscountCodeRedemption_contactId_idx"
+      ],
+      "writes": [
+        "s|idx|public.DiscountCodeRedemption_contactId_idx",
+        "n|idx|public.DiscountCodeRedemption_contactId_idx",
+        "e|idx|public.DiscountCodeRedemption_contactId_idx",
+        "n|rel|public.DiscountCodeRedemption_contactId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.DiscountCodeRedemption",
+        "n|sch|public",
+        "n|col|public.DiscountCodeRedemption.contactId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "OrderItem",
+        "OrderItem_orderId_idx"
+      ],
+      "writes": [
+        "s|idx|public.OrderItem_orderId_idx",
+        "n|idx|public.OrderItem_orderId_idx",
+        "e|idx|public.OrderItem_orderId_idx",
+        "n|rel|public.OrderItem_orderId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.OrderItem",
+        "n|sch|public",
+        "n|col|public.OrderItem.orderId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "OrderItem",
+        "OrderItem_workspaceId_productId_idx"
+      ],
+      "writes": [
+        "s|idx|public.OrderItem_workspaceId_productId_idx",
+        "n|idx|public.OrderItem_workspaceId_productId_idx",
+        "e|idx|public.OrderItem_workspaceId_productId_idx",
+        "n|rel|public.OrderItem_workspaceId_productId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.OrderItem",
+        "n|sch|public",
+        "n|col|public.OrderItem.workspaceId",
+        "n|col|public.OrderItem.productId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "OrderItem",
+        "OrderItem_workspaceId_vendorId_idx"
+      ],
+      "writes": [
+        "s|idx|public.OrderItem_workspaceId_vendorId_idx",
+        "n|idx|public.OrderItem_workspaceId_vendorId_idx",
+        "e|idx|public.OrderItem_workspaceId_vendorId_idx",
+        "n|rel|public.OrderItem_workspaceId_vendorId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.OrderItem",
+        "n|sch|public",
+        "n|col|public.OrderItem.workspaceId",
+        "n|col|public.OrderItem.vendorId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "OrderItem",
+        "OrderItem_variantId_idx"
+      ],
+      "writes": [
+        "s|idx|public.OrderItem_variantId_idx",
+        "n|idx|public.OrderItem_variantId_idx",
+        "e|idx|public.OrderItem_variantId_idx",
+        "n|rel|public.OrderItem_variantId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.OrderItem",
+        "n|sch|public",
+        "n|col|public.OrderItem.variantId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "OrderItem",
+        "OrderItem_categoryId_idx"
+      ],
+      "writes": [
+        "s|idx|public.OrderItem_categoryId_idx",
+        "n|idx|public.OrderItem_categoryId_idx",
+        "e|idx|public.OrderItem_categoryId_idx",
+        "n|rel|public.OrderItem_categoryId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.OrderItem",
+        "n|sch|public",
+        "n|col|public.OrderItem.categoryId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "Order",
+        "Order_workspaceId_number_key"
+      ],
+      "writes": [
+        "s|idx|public.Order_workspaceId_number_key",
+        "n|idx|public.Order_workspaceId_number_key",
+        "e|idx|public.Order_workspaceId_number_key",
+        "n|rel|public.Order_workspaceId_number_key"
+      ],
+      "reads": [
+        "n|tbl|public.Order",
+        "n|sch|public",
+        "n|col|public.Order.workspaceId",
+        "n|col|public.Order.number"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "Order",
+        "Order_workspaceId_createdAt_idx"
+      ],
+      "writes": [
+        "s|idx|public.Order_workspaceId_createdAt_idx",
+        "n|idx|public.Order_workspaceId_createdAt_idx",
+        "e|idx|public.Order_workspaceId_createdAt_idx",
+        "n|rel|public.Order_workspaceId_createdAt_idx"
+      ],
+      "reads": [
+        "n|tbl|public.Order",
+        "n|sch|public",
+        "n|col|public.Order.workspaceId",
+        "n|col|public.Order.createdAt"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "Order",
+        "Order_workspaceId_status_idx"
+      ],
+      "writes": [
+        "s|idx|public.Order_workspaceId_status_idx",
+        "n|idx|public.Order_workspaceId_status_idx",
+        "e|idx|public.Order_workspaceId_status_idx",
+        "n|rel|public.Order_workspaceId_status_idx"
+      ],
+      "reads": [
+        "n|tbl|public.Order",
+        "n|sch|public",
+        "n|col|public.Order.workspaceId",
+        "n|col|public.Order.status"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "Order",
+        "Order_contactId_idx"
+      ],
+      "writes": [
+        "s|idx|public.Order_contactId_idx",
+        "n|idx|public.Order_contactId_idx",
+        "e|idx|public.Order_contactId_idx",
+        "n|rel|public.Order_contactId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.Order",
+        "n|sch|public",
+        "n|col|public.Order.contactId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "Order",
+        "Order_contactInboxId_idx"
+      ],
+      "writes": [
+        "s|idx|public.Order_contactInboxId_idx",
+        "n|idx|public.Order_contactInboxId_idx",
+        "e|idx|public.Order_contactInboxId_idx",
+        "n|rel|public.Order_contactInboxId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.Order",
+        "n|sch|public",
+        "n|col|public.Order.contactInboxId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "Order",
+        "Order_inboxId_idx"
+      ],
+      "writes": [
+        "s|idx|public.Order_inboxId_idx",
+        "n|idx|public.Order_inboxId_idx",
+        "e|idx|public.Order_inboxId_idx",
+        "n|rel|public.Order_inboxId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.Order",
+        "n|sch|public",
+        "n|col|public.Order.inboxId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "Order",
+        "Order_conversationId_idx"
+      ],
+      "writes": [
+        "s|idx|public.Order_conversationId_idx",
+        "n|idx|public.Order_conversationId_idx",
+        "e|idx|public.Order_conversationId_idx",
+        "n|rel|public.Order_conversationId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.Order",
+        "n|sch|public",
+        "n|col|public.Order.conversationId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "Order",
+        "Order_discountCodeId_idx"
+      ],
+      "writes": [
+        "s|idx|public.Order_discountCodeId_idx",
+        "n|idx|public.Order_discountCodeId_idx",
+        "e|idx|public.Order_discountCodeId_idx",
+        "n|rel|public.Order_discountCodeId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.Order",
+        "n|sch|public",
+        "n|col|public.Order.discountCodeId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "OrderStatusHistory",
+        "OrderStatusHistory_orderId_createdAt_idx"
+      ],
+      "writes": [
+        "s|idx|public.OrderStatusHistory_orderId_createdAt_idx",
+        "n|idx|public.OrderStatusHistory_orderId_createdAt_idx",
+        "e|idx|public.OrderStatusHistory_orderId_createdAt_idx",
+        "n|rel|public.OrderStatusHistory_orderId_createdAt_idx"
+      ],
+      "reads": [
+        "n|tbl|public.OrderStatusHistory",
+        "n|sch|public",
+        "n|col|public.OrderStatusHistory.orderId",
+        "n|col|public.OrderStatusHistory.createdAt"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "OrderStatusHistory",
+        "OrderStatusHistory_workspaceId_idx"
+      ],
+      "writes": [
+        "s|idx|public.OrderStatusHistory_workspaceId_idx",
+        "n|idx|public.OrderStatusHistory_workspaceId_idx",
+        "e|idx|public.OrderStatusHistory_workspaceId_idx",
+        "n|rel|public.OrderStatusHistory_workspaceId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.OrderStatusHistory",
+        "n|sch|public",
+        "n|col|public.OrderStatusHistory.workspaceId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "OrderStatusHistory",
+        "OrderStatusHistory_actorUserId_idx"
+      ],
+      "writes": [
+        "s|idx|public.OrderStatusHistory_actorUserId_idx",
+        "n|idx|public.OrderStatusHistory_actorUserId_idx",
+        "e|idx|public.OrderStatusHistory_actorUserId_idx",
+        "n|rel|public.OrderStatusHistory_actorUserId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.OrderStatusHistory",
+        "n|sch|public",
+        "n|col|public.OrderStatusHistory.actorUserId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "Product",
+        "Product_vendorId_idx"
+      ],
+      "writes": [
+        "s|idx|public.Product_vendorId_idx",
+        "n|idx|public.Product_vendorId_idx",
+        "e|idx|public.Product_vendorId_idx",
+        "n|rel|public.Product_vendorId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.Product",
+        "n|sch|public",
+        "n|col|public.Product.vendorId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "Vendor",
+        "Vendor_workspaceId_idx"
+      ],
+      "writes": [
+        "s|idx|public.Vendor_workspaceId_idx",
+        "n|idx|public.Vendor_workspaceId_idx",
+        "e|idx|public.Vendor_workspaceId_idx",
+        "n|rel|public.Vendor_workspaceId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.Vendor",
+        "n|sch|public",
+        "n|col|public.Vendor.workspaceId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "Vendor",
+        "Vendor_openHoursId_idx"
+      ],
+      "writes": [
+        "s|idx|public.Vendor_openHoursId_idx",
+        "n|idx|public.Vendor_openHoursId_idx",
+        "e|idx|public.Vendor_openHoursId_idx",
+        "n|rel|public.Vendor_openHoursId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.Vendor",
+        "n|sch|public",
+        "n|col|public.Vendor.openHoursId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "Vendor",
+        "Vendor_categoryId_idx"
+      ],
+      "writes": [
+        "s|idx|public.Vendor_categoryId_idx",
+        "n|idx|public.Vendor_categoryId_idx",
+        "e|idx|public.Vendor_categoryId_idx",
+        "n|rel|public.Vendor_categoryId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.Vendor",
+        "n|sch|public",
+        "n|col|public.Vendor.categoryId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "Vendor",
+        "Vendor_subcategoryId_idx"
+      ],
+      "writes": [
+        "s|idx|public.Vendor_subcategoryId_idx",
+        "n|idx|public.Vendor_subcategoryId_idx",
+        "e|idx|public.Vendor_subcategoryId_idx",
+        "n|rel|public.Vendor_subcategoryId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.Vendor",
+        "n|sch|public",
+        "n|col|public.Vendor.subcategoryId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "Vendor",
+        "Vendor_workspaceId_name_key"
+      ],
+      "writes": [
+        "s|idx|public.Vendor_workspaceId_name_key",
+        "n|idx|public.Vendor_workspaceId_name_key",
+        "e|idx|public.Vendor_workspaceId_name_key",
+        "n|rel|public.Vendor_workspaceId_name_key"
+      ],
+      "reads": [
+        "n|tbl|public.Vendor",
+        "n|sch|public",
+        "n|col|public.Vendor.workspaceId"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "Cart"
+      ],
+      "writes": [
+        "s|fk|public.Cart.Cart_workspaceId_Workspace_id_fkey",
+        "n|fk|public.Cart.Cart_workspaceId_Workspace_id_fkey",
+        "e|fk|public.Cart.Cart_workspaceId_Workspace_id_fkey",
+        "n|con|public.Cart.Cart_workspaceId_Workspace_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.Cart",
+        "n|sch|public",
+        "n|tbl|public.Workspace",
+        "n|sch|public",
+        "n|col|public.Cart.workspaceId",
+        "n|col|public.Workspace.id",
+        "e|uniqueness|public.Workspace.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "Cart"
+      ],
+      "writes": [
+        "s|fk|public.Cart.Cart_contactId_Contact_id_fkey",
+        "n|fk|public.Cart.Cart_contactId_Contact_id_fkey",
+        "e|fk|public.Cart.Cart_contactId_Contact_id_fkey",
+        "n|con|public.Cart.Cart_contactId_Contact_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.Cart",
+        "n|sch|public",
+        "n|tbl|public.Contact",
+        "n|sch|public",
+        "n|col|public.Cart.contactId",
+        "n|col|public.Contact.id",
+        "e|uniqueness|public.Contact.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "Cart"
+      ],
+      "writes": [
+        "s|fk|public.Cart.Cart_contactInboxId_ContactInbox_id_fkey",
+        "n|fk|public.Cart.Cart_contactInboxId_ContactInbox_id_fkey",
+        "e|fk|public.Cart.Cart_contactInboxId_ContactInbox_id_fkey",
+        "n|con|public.Cart.Cart_contactInboxId_ContactInbox_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.Cart",
+        "n|sch|public",
+        "n|tbl|public.ContactInbox",
+        "n|sch|public",
+        "n|col|public.Cart.contactInboxId",
+        "n|col|public.ContactInbox.id",
+        "e|uniqueness|public.ContactInbox.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "DiscountCode"
+      ],
+      "writes": [
+        "s|fk|public.DiscountCode.DiscountCode_workspaceId_Workspace_id_fkey",
+        "n|fk|public.DiscountCode.DiscountCode_workspaceId_Workspace_id_fkey",
+        "e|fk|public.DiscountCode.DiscountCode_workspaceId_Workspace_id_fkey",
+        "n|con|public.DiscountCode.DiscountCode_workspaceId_Workspace_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.DiscountCode",
+        "n|sch|public",
+        "n|tbl|public.Workspace",
+        "n|sch|public",
+        "n|col|public.DiscountCode.workspaceId",
+        "n|col|public.Workspace.id",
+        "e|uniqueness|public.Workspace.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "DiscountCode"
+      ],
+      "writes": [
+        "s|fk|public.DiscountCode.DiscountCode_categoryId_ProductCategory_id_fkey",
+        "n|fk|public.DiscountCode.DiscountCode_categoryId_ProductCategory_id_fkey",
+        "e|fk|public.DiscountCode.DiscountCode_categoryId_ProductCategory_id_fkey",
+        "n|con|public.DiscountCode.DiscountCode_categoryId_ProductCategory_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.DiscountCode",
+        "n|sch|public",
+        "n|tbl|public.ProductCategory",
+        "n|sch|public",
+        "n|col|public.DiscountCode.categoryId",
+        "n|col|public.ProductCategory.id",
+        "e|uniqueness|public.ProductCategory.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "EcommerceOpenHours"
+      ],
+      "writes": [
+        "s|fk|public.EcommerceOpenHours.EcommerceOpenHours_workspaceId_Workspace_id_fkey",
+        "n|fk|public.EcommerceOpenHours.EcommerceOpenHours_workspaceId_Workspace_id_fkey",
+        "e|fk|public.EcommerceOpenHours.EcommerceOpenHours_workspaceId_Workspace_id_fkey",
+        "n|con|public.EcommerceOpenHours.EcommerceOpenHours_workspaceId_Workspace_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.EcommerceOpenHours",
+        "n|sch|public",
+        "n|tbl|public.Workspace",
+        "n|sch|public",
+        "n|col|public.EcommerceOpenHours.workspaceId",
+        "n|col|public.Workspace.id",
+        "e|uniqueness|public.Workspace.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "EcommerceOrderCounter"
+      ],
+      "writes": [
+        "s|fk|public.EcommerceOrderCounter.EcommerceOrderCounter_workspaceId_Workspace_id_fkey",
+        "n|fk|public.EcommerceOrderCounter.EcommerceOrderCounter_workspaceId_Workspace_id_fkey",
+        "e|fk|public.EcommerceOrderCounter.EcommerceOrderCounter_workspaceId_Workspace_id_fkey",
+        "n|con|public.EcommerceOrderCounter.EcommerceOrderCounter_workspaceId_Workspace_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.EcommerceOrderCounter",
+        "n|sch|public",
+        "n|tbl|public.Workspace",
+        "n|sch|public",
+        "n|col|public.EcommerceOrderCounter.workspaceId",
+        "n|col|public.Workspace.id",
+        "e|uniqueness|public.Workspace.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "EcommerceSettings"
+      ],
+      "writes": [
+        "s|fk|public.EcommerceSettings.EcommerceSettings_workspaceId_Workspace_id_fkey",
+        "n|fk|public.EcommerceSettings.EcommerceSettings_workspaceId_Workspace_id_fkey",
+        "e|fk|public.EcommerceSettings.EcommerceSettings_workspaceId_Workspace_id_fkey",
+        "n|con|public.EcommerceSettings.EcommerceSettings_workspaceId_Workspace_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.EcommerceSettings",
+        "n|sch|public",
+        "n|tbl|public.Workspace",
+        "n|sch|public",
+        "n|col|public.EcommerceSettings.workspaceId",
+        "n|col|public.Workspace.id",
+        "e|uniqueness|public.Workspace.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "EcommerceSettings"
+      ],
+      "writes": [
+        "s|fk|public.EcommerceSettings.EcommerceSettings_openHoursId_EcommerceOpenHours_id_fkey",
+        "n|fk|public.EcommerceSettings.EcommerceSettings_openHoursId_EcommerceOpenHours_id_fkey",
+        "e|fk|public.EcommerceSettings.EcommerceSettings_openHoursId_EcommerceOpenHours_id_fkey",
+        "n|con|public.EcommerceSettings.EcommerceSettings_openHoursId_EcommerceOpenHours_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.EcommerceSettings",
+        "n|sch|public",
+        "n|tbl|public.EcommerceOpenHours",
+        "n|sch|public",
+        "n|col|public.EcommerceSettings.openHoursId",
+        "n|col|public.EcommerceOpenHours.id",
+        "e|uniqueness|public.EcommerceOpenHours.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "EcommerceSettings"
+      ],
+      "writes": [
+        "s|fk|public.EcommerceSettings.EcommerceSettings_abandonedCartFlowId_Flow_id_fkey",
+        "n|fk|public.EcommerceSettings.EcommerceSettings_abandonedCartFlowId_Flow_id_fkey",
+        "e|fk|public.EcommerceSettings.EcommerceSettings_abandonedCartFlowId_Flow_id_fkey",
+        "n|con|public.EcommerceSettings.EcommerceSettings_abandonedCartFlowId_Flow_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.EcommerceSettings",
+        "n|sch|public",
+        "n|tbl|public.Flow",
+        "n|sch|public",
+        "n|col|public.EcommerceSettings.abandonedCartFlowId",
+        "n|col|public.Flow.id",
+        "e|uniqueness|public.Flow.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "EcommerceSettings"
+      ],
+      "writes": [
+        "s|fk|public.EcommerceSettings.EcommerceSettings_checkoutFlowId_Flow_id_fkey",
+        "n|fk|public.EcommerceSettings.EcommerceSettings_checkoutFlowId_Flow_id_fkey",
+        "e|fk|public.EcommerceSettings.EcommerceSettings_checkoutFlowId_Flow_id_fkey",
+        "n|con|public.EcommerceSettings.EcommerceSettings_checkoutFlowId_Flow_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.EcommerceSettings",
+        "n|sch|public",
+        "n|tbl|public.Flow",
+        "n|sch|public",
+        "n|col|public.EcommerceSettings.checkoutFlowId",
+        "n|col|public.Flow.id",
+        "e|uniqueness|public.Flow.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "EcommerceSettings"
+      ],
+      "writes": [
+        "s|fk|public.EcommerceSettings.EcommerceSettings_orderConfirmationFlowId_Flow_id_fkey",
+        "n|fk|public.EcommerceSettings.EcommerceSettings_orderConfirmationFlowId_Flow_id_fkey",
+        "e|fk|public.EcommerceSettings.EcommerceSettings_orderConfirmationFlowId_Flow_id_fkey",
+        "n|con|public.EcommerceSettings.EcommerceSettings_orderConfirmationFlowId_Flow_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.EcommerceSettings",
+        "n|sch|public",
+        "n|tbl|public.Flow",
+        "n|sch|public",
+        "n|col|public.EcommerceSettings.orderConfirmationFlowId",
+        "n|col|public.Flow.id",
+        "e|uniqueness|public.Flow.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "DiscountCodeRedemption"
+      ],
+      "writes": [
+        "s|fk|public.DiscountCodeRedemption.DiscountCodeRedemption_workspaceId_Workspace_id_fkey",
+        "n|fk|public.DiscountCodeRedemption.DiscountCodeRedemption_workspaceId_Workspace_id_fkey",
+        "e|fk|public.DiscountCodeRedemption.DiscountCodeRedemption_workspaceId_Workspace_id_fkey",
+        "n|con|public.DiscountCodeRedemption.DiscountCodeRedemption_workspaceId_Workspace_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.DiscountCodeRedemption",
+        "n|sch|public",
+        "n|tbl|public.Workspace",
+        "n|sch|public",
+        "n|col|public.DiscountCodeRedemption.workspaceId",
+        "n|col|public.Workspace.id",
+        "e|uniqueness|public.Workspace.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "DiscountCodeRedemption"
+      ],
+      "writes": [
+        "s|fk|public.DiscountCodeRedemption.DiscountCodeRedemption_discountCodeId_DiscountCode_id_fkey",
+        "n|fk|public.DiscountCodeRedemption.DiscountCodeRedemption_discountCodeId_DiscountCode_id_fkey",
+        "e|fk|public.DiscountCodeRedemption.DiscountCodeRedemption_discountCodeId_DiscountCode_id_fkey",
+        "n|con|public.DiscountCodeRedemption.DiscountCodeRedemption_discountCodeId_DiscountCode_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.DiscountCodeRedemption",
+        "n|sch|public",
+        "n|tbl|public.DiscountCode",
+        "n|sch|public",
+        "n|col|public.DiscountCodeRedemption.discountCodeId",
+        "n|col|public.DiscountCode.id",
+        "e|uniqueness|public.DiscountCode.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "DiscountCodeRedemption"
+      ],
+      "writes": [
+        "s|fk|public.DiscountCodeRedemption.DiscountCodeRedemption_orderId_Order_id_fkey",
+        "n|fk|public.DiscountCodeRedemption.DiscountCodeRedemption_orderId_Order_id_fkey",
+        "e|fk|public.DiscountCodeRedemption.DiscountCodeRedemption_orderId_Order_id_fkey",
+        "n|con|public.DiscountCodeRedemption.DiscountCodeRedemption_orderId_Order_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.DiscountCodeRedemption",
+        "n|sch|public",
+        "n|tbl|public.Order",
+        "n|sch|public",
+        "n|col|public.DiscountCodeRedemption.orderId",
+        "n|col|public.Order.id",
+        "e|uniqueness|public.Order.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "DiscountCodeRedemption"
+      ],
+      "writes": [
+        "s|fk|public.DiscountCodeRedemption.DiscountCodeRedemption_contactId_Contact_id_fkey",
+        "n|fk|public.DiscountCodeRedemption.DiscountCodeRedemption_contactId_Contact_id_fkey",
+        "e|fk|public.DiscountCodeRedemption.DiscountCodeRedemption_contactId_Contact_id_fkey",
+        "n|con|public.DiscountCodeRedemption.DiscountCodeRedemption_contactId_Contact_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.DiscountCodeRedemption",
+        "n|sch|public",
+        "n|tbl|public.Contact",
+        "n|sch|public",
+        "n|col|public.DiscountCodeRedemption.contactId",
+        "n|col|public.Contact.id",
+        "e|uniqueness|public.Contact.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "OrderItem"
+      ],
+      "writes": [
+        "s|fk|public.OrderItem.OrderItem_orderId_Order_id_fkey",
+        "n|fk|public.OrderItem.OrderItem_orderId_Order_id_fkey",
+        "e|fk|public.OrderItem.OrderItem_orderId_Order_id_fkey",
+        "n|con|public.OrderItem.OrderItem_orderId_Order_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.OrderItem",
+        "n|sch|public",
+        "n|tbl|public.Order",
+        "n|sch|public",
+        "n|col|public.OrderItem.orderId",
+        "n|col|public.Order.id",
+        "e|uniqueness|public.Order.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "OrderItem"
+      ],
+      "writes": [
+        "s|fk|public.OrderItem.OrderItem_workspaceId_Workspace_id_fkey",
+        "n|fk|public.OrderItem.OrderItem_workspaceId_Workspace_id_fkey",
+        "e|fk|public.OrderItem.OrderItem_workspaceId_Workspace_id_fkey",
+        "n|con|public.OrderItem.OrderItem_workspaceId_Workspace_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.OrderItem",
+        "n|sch|public",
+        "n|tbl|public.Workspace",
+        "n|sch|public",
+        "n|col|public.OrderItem.workspaceId",
+        "n|col|public.Workspace.id",
+        "e|uniqueness|public.Workspace.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "OrderItem"
+      ],
+      "writes": [
+        "s|fk|public.OrderItem.OrderItem_productId_Product_id_fkey",
+        "n|fk|public.OrderItem.OrderItem_productId_Product_id_fkey",
+        "e|fk|public.OrderItem.OrderItem_productId_Product_id_fkey",
+        "n|con|public.OrderItem.OrderItem_productId_Product_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.OrderItem",
+        "n|sch|public",
+        "n|tbl|public.Product",
+        "n|sch|public",
+        "n|col|public.OrderItem.productId",
+        "n|col|public.Product.id",
+        "e|uniqueness|public.Product.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "OrderItem"
+      ],
+      "writes": [
+        "s|fk|public.OrderItem.OrderItem_variantId_ProductVariant_id_fkey",
+        "n|fk|public.OrderItem.OrderItem_variantId_ProductVariant_id_fkey",
+        "e|fk|public.OrderItem.OrderItem_variantId_ProductVariant_id_fkey",
+        "n|con|public.OrderItem.OrderItem_variantId_ProductVariant_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.OrderItem",
+        "n|sch|public",
+        "n|tbl|public.ProductVariant",
+        "n|sch|public",
+        "n|col|public.OrderItem.variantId",
+        "n|col|public.ProductVariant.id",
+        "e|uniqueness|public.ProductVariant.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "OrderItem"
+      ],
+      "writes": [
+        "s|fk|public.OrderItem.OrderItem_vendorId_Vendor_id_fkey",
+        "n|fk|public.OrderItem.OrderItem_vendorId_Vendor_id_fkey",
+        "e|fk|public.OrderItem.OrderItem_vendorId_Vendor_id_fkey",
+        "n|con|public.OrderItem.OrderItem_vendorId_Vendor_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.OrderItem",
+        "n|sch|public",
+        "n|tbl|public.Vendor",
+        "n|sch|public",
+        "n|col|public.OrderItem.vendorId",
+        "n|col|public.Vendor.id",
+        "e|uniqueness|public.Vendor.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "OrderItem"
+      ],
+      "writes": [
+        "s|fk|public.OrderItem.OrderItem_categoryId_ProductCategory_id_fkey",
+        "n|fk|public.OrderItem.OrderItem_categoryId_ProductCategory_id_fkey",
+        "e|fk|public.OrderItem.OrderItem_categoryId_ProductCategory_id_fkey",
+        "n|con|public.OrderItem.OrderItem_categoryId_ProductCategory_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.OrderItem",
+        "n|sch|public",
+        "n|tbl|public.ProductCategory",
+        "n|sch|public",
+        "n|col|public.OrderItem.categoryId",
+        "n|col|public.ProductCategory.id",
+        "e|uniqueness|public.ProductCategory.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "Order"
+      ],
+      "writes": [
+        "s|fk|public.Order.Order_workspaceId_Workspace_id_fkey",
+        "n|fk|public.Order.Order_workspaceId_Workspace_id_fkey",
+        "e|fk|public.Order.Order_workspaceId_Workspace_id_fkey",
+        "n|con|public.Order.Order_workspaceId_Workspace_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.Order",
+        "n|sch|public",
+        "n|tbl|public.Workspace",
+        "n|sch|public",
+        "n|col|public.Order.workspaceId",
+        "n|col|public.Workspace.id",
+        "e|uniqueness|public.Workspace.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "Order"
+      ],
+      "writes": [
+        "s|fk|public.Order.Order_contactId_Contact_id_fkey",
+        "n|fk|public.Order.Order_contactId_Contact_id_fkey",
+        "e|fk|public.Order.Order_contactId_Contact_id_fkey",
+        "n|con|public.Order.Order_contactId_Contact_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.Order",
+        "n|sch|public",
+        "n|tbl|public.Contact",
+        "n|sch|public",
+        "n|col|public.Order.contactId",
+        "n|col|public.Contact.id",
+        "e|uniqueness|public.Contact.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "Order"
+      ],
+      "writes": [
+        "s|fk|public.Order.Order_contactInboxId_ContactInbox_id_fkey",
+        "n|fk|public.Order.Order_contactInboxId_ContactInbox_id_fkey",
+        "e|fk|public.Order.Order_contactInboxId_ContactInbox_id_fkey",
+        "n|con|public.Order.Order_contactInboxId_ContactInbox_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.Order",
+        "n|sch|public",
+        "n|tbl|public.ContactInbox",
+        "n|sch|public",
+        "n|col|public.Order.contactInboxId",
+        "n|col|public.ContactInbox.id",
+        "e|uniqueness|public.ContactInbox.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "Order"
+      ],
+      "writes": [
+        "s|fk|public.Order.Order_inboxId_Inbox_id_fkey",
+        "n|fk|public.Order.Order_inboxId_Inbox_id_fkey",
+        "e|fk|public.Order.Order_inboxId_Inbox_id_fkey",
+        "n|con|public.Order.Order_inboxId_Inbox_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.Order",
+        "n|sch|public",
+        "n|tbl|public.Inbox",
+        "n|sch|public",
+        "n|col|public.Order.inboxId",
+        "n|col|public.Inbox.id",
+        "e|uniqueness|public.Inbox.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "Order"
+      ],
+      "writes": [
+        "s|fk|public.Order.Order_conversationId_Conversation_id_fkey",
+        "n|fk|public.Order.Order_conversationId_Conversation_id_fkey",
+        "e|fk|public.Order.Order_conversationId_Conversation_id_fkey",
+        "n|con|public.Order.Order_conversationId_Conversation_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.Order",
+        "n|sch|public",
+        "n|tbl|public.Conversation",
+        "n|sch|public",
+        "n|col|public.Order.conversationId",
+        "n|col|public.Conversation.id",
+        "e|uniqueness|public.Conversation.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "Order"
+      ],
+      "writes": [
+        "s|fk|public.Order.Order_discountCodeId_DiscountCode_id_fkey",
+        "n|fk|public.Order.Order_discountCodeId_DiscountCode_id_fkey",
+        "e|fk|public.Order.Order_discountCodeId_DiscountCode_id_fkey",
+        "n|con|public.Order.Order_discountCodeId_DiscountCode_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.Order",
+        "n|sch|public",
+        "n|tbl|public.DiscountCode",
+        "n|sch|public",
+        "n|col|public.Order.discountCodeId",
+        "n|col|public.DiscountCode.id",
+        "e|uniqueness|public.DiscountCode.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "OrderStatusHistory"
+      ],
+      "writes": [
+        "s|fk|public.OrderStatusHistory.OrderStatusHistory_orderId_Order_id_fkey",
+        "n|fk|public.OrderStatusHistory.OrderStatusHistory_orderId_Order_id_fkey",
+        "e|fk|public.OrderStatusHistory.OrderStatusHistory_orderId_Order_id_fkey",
+        "n|con|public.OrderStatusHistory.OrderStatusHistory_orderId_Order_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.OrderStatusHistory",
+        "n|sch|public",
+        "n|tbl|public.Order",
+        "n|sch|public",
+        "n|col|public.OrderStatusHistory.orderId",
+        "n|col|public.Order.id",
+        "e|uniqueness|public.Order.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "OrderStatusHistory"
+      ],
+      "writes": [
+        "s|fk|public.OrderStatusHistory.OrderStatusHistory_workspaceId_Workspace_id_fkey",
+        "n|fk|public.OrderStatusHistory.OrderStatusHistory_workspaceId_Workspace_id_fkey",
+        "e|fk|public.OrderStatusHistory.OrderStatusHistory_workspaceId_Workspace_id_fkey",
+        "n|con|public.OrderStatusHistory.OrderStatusHistory_workspaceId_Workspace_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.OrderStatusHistory",
+        "n|sch|public",
+        "n|tbl|public.Workspace",
+        "n|sch|public",
+        "n|col|public.OrderStatusHistory.workspaceId",
+        "n|col|public.Workspace.id",
+        "e|uniqueness|public.Workspace.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "OrderStatusHistory"
+      ],
+      "writes": [
+        "s|fk|public.OrderStatusHistory.OrderStatusHistory_actorUserId_User_id_fkey",
+        "n|fk|public.OrderStatusHistory.OrderStatusHistory_actorUserId_User_id_fkey",
+        "e|fk|public.OrderStatusHistory.OrderStatusHistory_actorUserId_User_id_fkey",
+        "n|con|public.OrderStatusHistory.OrderStatusHistory_actorUserId_User_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.OrderStatusHistory",
+        "n|sch|public",
+        "n|tbl|public.User",
+        "n|sch|public",
+        "n|col|public.OrderStatusHistory.actorUserId",
+        "n|col|public.User.id",
+        "e|uniqueness|public.User.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "Product"
+      ],
+      "writes": [
+        "s|fk|public.Product.Product_vendorId_Vendor_id_fkey",
+        "n|fk|public.Product.Product_vendorId_Vendor_id_fkey",
+        "e|fk|public.Product.Product_vendorId_Vendor_id_fkey",
+        "n|con|public.Product.Product_vendorId_Vendor_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.Product",
+        "n|sch|public",
+        "n|tbl|public.Vendor",
+        "n|sch|public",
+        "n|col|public.Product.vendorId",
+        "n|col|public.Vendor.id",
+        "e|uniqueness|public.Vendor.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "Vendor"
+      ],
+      "writes": [
+        "s|fk|public.Vendor.Vendor_workspaceId_Workspace_id_fkey",
+        "n|fk|public.Vendor.Vendor_workspaceId_Workspace_id_fkey",
+        "e|fk|public.Vendor.Vendor_workspaceId_Workspace_id_fkey",
+        "n|con|public.Vendor.Vendor_workspaceId_Workspace_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.Vendor",
+        "n|sch|public",
+        "n|tbl|public.Workspace",
+        "n|sch|public",
+        "n|col|public.Vendor.workspaceId",
+        "n|col|public.Workspace.id",
+        "e|uniqueness|public.Workspace.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "Vendor"
+      ],
+      "writes": [
+        "s|fk|public.Vendor.Vendor_openHoursId_EcommerceOpenHours_id_fkey",
+        "n|fk|public.Vendor.Vendor_openHoursId_EcommerceOpenHours_id_fkey",
+        "e|fk|public.Vendor.Vendor_openHoursId_EcommerceOpenHours_id_fkey",
+        "n|con|public.Vendor.Vendor_openHoursId_EcommerceOpenHours_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.Vendor",
+        "n|sch|public",
+        "n|tbl|public.EcommerceOpenHours",
+        "n|sch|public",
+        "n|col|public.Vendor.openHoursId",
+        "n|col|public.EcommerceOpenHours.id",
+        "e|uniqueness|public.EcommerceOpenHours.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "Vendor"
+      ],
+      "writes": [
+        "s|fk|public.Vendor.Vendor_categoryId_ProductCategory_id_fkey",
+        "n|fk|public.Vendor.Vendor_categoryId_ProductCategory_id_fkey",
+        "e|fk|public.Vendor.Vendor_categoryId_ProductCategory_id_fkey",
+        "n|con|public.Vendor.Vendor_categoryId_ProductCategory_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.Vendor",
+        "n|sch|public",
+        "n|tbl|public.ProductCategory",
+        "n|sch|public",
+        "n|col|public.Vendor.categoryId",
+        "n|col|public.ProductCategory.id",
+        "e|uniqueness|public.ProductCategory.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "Vendor"
+      ],
+      "writes": [
+        "s|fk|public.Vendor.Vendor_subcategoryId_ProductCategory_id_fkey",
+        "n|fk|public.Vendor.Vendor_subcategoryId_ProductCategory_id_fkey",
+        "e|fk|public.Vendor.Vendor_subcategoryId_ProductCategory_id_fkey",
+        "n|con|public.Vendor.Vendor_subcategoryId_ProductCategory_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.Vendor",
+        "n|sch|public",
+        "n|tbl|public.ProductCategory",
+        "n|sch|public",
+        "n|col|public.Vendor.subcategoryId",
+        "n|col|public.ProductCategory.id",
+        "e|uniqueness|public.ProductCategory.id"
+      ]
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "AnalyticsEmailTopic"
+      ],
+      "writes": [
+        "s|fk|public.AnalyticsEmailTopic.AnalyticsEmailTopic_topicId_EmailTopic_id_fkey",
+        "n|fk|public.AnalyticsEmailTopic.AnalyticsEmailTopic_topicId_EmailTopic_id_fkey",
+        "e|fk|public.AnalyticsEmailTopic.AnalyticsEmailTopic_topicId_EmailTopic_id_fkey",
+        "n|con|public.AnalyticsEmailTopic.AnalyticsEmailTopic_topicId_EmailTopic_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.AnalyticsEmailTopic",
+        "n|sch|public",
+        "n|tbl|public.EmailTopic",
+        "n|sch|public",
+        "n|col|public.AnalyticsEmailTopic.topicId",
+        "n|col|public.EmailTopic.id",
+        "e|uniqueness|public.EmailTopic.id"
+      ],
+      "sqlHash": "2aac7e9d201c7149"
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "contactActivityReferenceType"
+      ],
+      "writes": [
+        "s|enum|public.contactActivityReferenceType",
+        "n|enum|public.contactActivityReferenceType",
+        "e|enum|public.contactActivityReferenceType",
+        "n|type|public.contactActivityReferenceType"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "contactActivityType"
+      ],
+      "writes": [
+        "s|enum|public.contactActivityType",
+        "n|enum|public.contactActivityType",
+        "e|enum|public.contactActivityType",
+        "n|type|public.contactActivityType"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "Cart",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "DiscountCode",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "EcommerceOpenHours",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "EcommerceOrderCounter",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "EcommerceSettings",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "DiscountCodeRedemption",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "OrderItem",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "Order",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "OrderStatusHistory",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "Vendor",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "discountAppliesTo",
+        "values": [
+          "entireOrder",
+          "category",
+          "products"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "discountEligibility",
+        "values": [
+          "everyone",
+          "specificCustomers"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "discountMinimumType",
+        "values": [
+          "none",
+          "amount",
+          "quantity"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "discountType",
+        "values": [
+          "percentage",
+          "fixedAmount",
+          "freeShipping"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "checkoutMode",
+        "values": [
+          "default",
+          "externalLink",
+          "flow",
+          "productPage"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "currencyPosition",
+        "values": [
+          "left",
+          "leftSpace",
+          "right",
+          "rightSpace"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "orderConfirmationMode",
+        "values": [
+          "default",
+          "flow",
+          "none"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "productImageSize",
+        "values": [
+          "bigSquare",
+          "mediumRectangle"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "shippingMode",
+        "values": [
+          "none",
+          "delivery",
+          "pickup",
+          "deliveryAndPickup"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "webshopProductView",
+        "values": [
+          "list",
+          "listWithoutImage",
+          "card",
+          "cardSquare",
+          "image",
+          "imageSquare"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "orderActorType",
+        "values": [
+          "user",
+          "apiToken",
+          "system",
+          "contact"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "orderSource",
+        "values": [
+          "webshop",
+          "api",
+          "manual"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "orderStatus",
+        "values": [
+          "pending",
+          "accepted",
+          "shipped",
+          "concluded",
+          "cancelled"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "paymentMethod",
+        "values": [
+          "cod"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "paymentStatus",
+        "values": [
+          "unpaid",
+          "paid",
+          "refunded"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "shippingType",
+        "values": [
+          "delivery",
+          "pickup"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Attachment",
+        "name": "keepOriginal",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Cart",
+        "name": "id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Cart",
+        "name": "createdAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Cart",
+        "name": "updatedAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Cart",
+        "name": "workspaceId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Cart",
+        "name": "contactId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Cart",
+        "name": "contactInboxId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Cart",
+        "name": "items",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Cart",
+        "name": "discountCode",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Cart",
+        "name": "lastActivityAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Cart",
+        "name": "abandonedNotifiedAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCode",
+        "name": "id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCode",
+        "name": "createdAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCode",
+        "name": "updatedAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCode",
+        "name": "workspaceId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCode",
+        "name": "code",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCode",
+        "name": "autoApply",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCode",
+        "name": "discountType",
+        "type": "discountType",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCode",
+        "name": "discountValue",
+        "type": "numeric(19,4)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'0'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCode",
+        "name": "appliesTo",
+        "type": "discountAppliesTo",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'entireOrder'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCode",
+        "name": "categoryId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCode",
+        "name": "productIds",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCode",
+        "name": "minimumType",
+        "type": "discountMinimumType",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'none'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCode",
+        "name": "minimumValue",
+        "type": "numeric(19,4)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'0'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCode",
+        "name": "usageLimit",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCode",
+        "name": "usedCount",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCode",
+        "name": "oncePerCustomer",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCode",
+        "name": "eligibility",
+        "type": "discountEligibility",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'everyone'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCode",
+        "name": "customerFilter",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCode",
+        "name": "startsAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCode",
+        "name": "endsAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCode",
+        "name": "isActive",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceOpenHours",
+        "name": "id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceOpenHours",
+        "name": "createdAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceOpenHours",
+        "name": "updatedAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceOpenHours",
+        "name": "workspaceId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceOpenHours",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceOpenHours",
+        "name": "ranges",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceOrderCounter",
+        "name": "workspaceId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceOrderCounter",
+        "name": "lastNumber",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "createdAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "updatedAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "workspaceId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "orderingAvailable",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "webshopProductView",
+        "type": "webshopProductView",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "openHoursId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "searchProducts",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "facebookPixelId",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "abandonedCartDelayMinutes",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "abandonedCartFlowId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "productButtons",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "productImageSize",
+        "type": "productImageSize",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "allowRateOrders",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "notifyOnCartStatusChange",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "paymentMethods",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "currency",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "currencyPosition",
+        "type": "currencyPosition",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "currencySymbol",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "serviceFeePercent",
+        "type": "numeric(19,4)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "shippingType",
+        "type": "shippingMode",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "storeAddress",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "shippingCountries",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "defaultShippingCountry",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "deliveryCost",
+        "type": "numeric(19,4)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "checkoutMode",
+        "type": "checkoutMode",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "checkoutLink",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "checkoutFlowId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "minimumOrderValue",
+        "type": "numeric(19,4)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "orderConfirmationMode",
+        "type": "orderConfirmationMode",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'default'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "orderConfirmationFlowId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "requireName",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "requireEmail",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "requirePhone",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "requireState",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "requireZip",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCodeRedemption",
+        "name": "id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCodeRedemption",
+        "name": "createdAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCodeRedemption",
+        "name": "updatedAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCodeRedemption",
+        "name": "workspaceId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCodeRedemption",
+        "name": "discountCodeId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCodeRedemption",
+        "name": "orderId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCodeRedemption",
+        "name": "contactId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCodeRedemption",
+        "name": "amount",
+        "type": "numeric(19,4)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "createdAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "updatedAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "orderId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "workspaceId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "productId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "variantId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "vendorId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "categoryId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "variantLabel",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "combination",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "sku",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "retailerId",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "imageUrl",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "vendorName",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "unitPrice",
+        "type": "numeric(19,4)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "quantity",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "stockTaken",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "discountPercent",
+        "type": "numeric(19,4)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "taxPercent",
+        "type": "numeric(19,4)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "discountTotal",
+        "type": "numeric(19,4)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "taxTotal",
+        "type": "numeric(19,4)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "lineTotal",
+        "type": "numeric(19,4)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "createdAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "updatedAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "workspaceId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "number",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "contactId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "contactInboxId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "inboxId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "conversationId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "channel",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "source",
+        "type": "orderSource",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "status",
+        "type": "orderStatus",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'pending'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "paymentMethod",
+        "type": "paymentMethod",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'cod'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "paymentStatus",
+        "type": "paymentStatus",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'unpaid'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "currency",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "subtotal",
+        "type": "numeric(19,4)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "discountTotal",
+        "type": "numeric(19,4)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "shippingTotal",
+        "type": "numeric(19,4)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "serviceFeeTotal",
+        "type": "numeric(19,4)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "taxTotal",
+        "type": "numeric(19,4)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "couponDiscount",
+        "type": "numeric(19,4)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'0'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "total",
+        "type": "numeric(19,4)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "discountCodeId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "discountCode",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "customerName",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "customerEmail",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "customerPhone",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "shippingType",
+        "type": "shippingType",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "shippingAddress",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "note",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "rating",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "ratingComment",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "acceptedAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "shippedAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "concludedAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "cancelledAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "cancelReason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderStatusHistory",
+        "name": "id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderStatusHistory",
+        "name": "createdAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderStatusHistory",
+        "name": "updatedAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderStatusHistory",
+        "name": "orderId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderStatusHistory",
+        "name": "workspaceId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderStatusHistory",
+        "name": "fromStatus",
+        "type": "orderStatus",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderStatusHistory",
+        "name": "toStatus",
+        "type": "orderStatus",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderStatusHistory",
+        "name": "actorType",
+        "type": "orderActorType",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderStatusHistory",
+        "name": "actorUserId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderStatusHistory",
+        "name": "note",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Product",
+        "name": "vendorId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ProductCategory",
+        "name": "imageUrl",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ProductCategory",
+        "name": "isVisible",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Vendor",
+        "name": "id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Vendor",
+        "name": "createdAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Vendor",
+        "name": "updatedAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Vendor",
+        "name": "workspaceId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Vendor",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Vendor",
+        "name": "shortDescription",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Vendor",
+        "name": "phone",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Vendor",
+        "name": "storeAddress",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Vendor",
+        "name": "imageUrl",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Vendor",
+        "name": "isActive",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Vendor",
+        "name": "discountPercent",
+        "type": "numeric(19,4)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'0'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Vendor",
+        "name": "minimumOrderValue",
+        "type": "numeric(19,4)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'0'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Vendor",
+        "name": "openHoursId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Vendor",
+        "name": "categoryId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Vendor",
+        "name": "subcategoryId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Vendor",
+        "name": "rank",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "10",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Cart",
+        "name": "Cart_workspaceId_contactId_key",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspaceId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "contactId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Cart",
+        "name": "Cart_contactId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "contactId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Cart",
+        "name": "Cart_contactInboxId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "contactInboxId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Cart",
+        "name": "Cart_abandoned_scan_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "lastActivityAt",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"abandonedNotifiedAt\" IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCode",
+        "name": "DiscountCode_workspaceId_code_key",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspaceId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "lower(\"code\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCode",
+        "name": "DiscountCode_categoryId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "categoryId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceOpenHours",
+        "name": "EcommerceOpenHours_workspaceId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspaceId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "EcommerceSettings_workspaceId_key",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspaceId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "EcommerceSettings_openHoursId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "openHoursId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "EcommerceSettings_abandonedCartFlowId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "abandonedCartFlowId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "EcommerceSettings_checkoutFlowId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "checkoutFlowId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "EcommerceSettings_orderConfirmationFlowId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "orderConfirmationFlowId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "AuditLog",
+        "name": "AuditLog_createdAt_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "createdAt",
+            "isExpression": false,
+            "asc": false,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": false,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCodeRedemption",
+        "name": "DiscountCodeRedemption_orderId_key",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "orderId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCodeRedemption",
+        "name": "DiscountCodeRedemption_discountCodeId_contactId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "discountCodeId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "contactId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCodeRedemption",
+        "name": "DiscountCodeRedemption_contactId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "contactId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "OrderItem_orderId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "orderId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "OrderItem_workspaceId_productId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspaceId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "productId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "OrderItem_workspaceId_vendorId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspaceId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "vendorId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "OrderItem_variantId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "variantId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "OrderItem_categoryId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "categoryId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "Order_workspaceId_number_key",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspaceId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "number",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "Order_workspaceId_createdAt_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspaceId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "createdAt",
+            "isExpression": false,
+            "asc": false,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "Order_workspaceId_status_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspaceId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "Order_contactId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "contactId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "Order_contactInboxId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "contactInboxId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "Order_inboxId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "inboxId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "Order_conversationId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "conversationId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "Order_discountCodeId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "discountCodeId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderStatusHistory",
+        "name": "OrderStatusHistory_orderId_createdAt_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "orderId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "createdAt",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderStatusHistory",
+        "name": "OrderStatusHistory_workspaceId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspaceId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderStatusHistory",
+        "name": "OrderStatusHistory_actorUserId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "actorUserId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Product",
+        "name": "Product_vendorId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "vendorId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Vendor",
+        "name": "Vendor_workspaceId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspaceId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Vendor",
+        "name": "Vendor_openHoursId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "openHoursId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Vendor",
+        "name": "Vendor_categoryId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "categoryId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Vendor",
+        "name": "Vendor_subcategoryId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "subcategoryId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Vendor",
+        "name": "Vendor_workspaceId_name_key",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspaceId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "lower(\"name\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Cart",
+        "name": "Cart_workspaceId_Workspace_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspaceId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "Workspace",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Cart",
+        "name": "Cart_contactId_Contact_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "contactId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "Contact",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Cart",
+        "name": "Cart_contactInboxId_ContactInbox_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "contactInboxId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "ContactInbox",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCode",
+        "name": "DiscountCode_workspaceId_Workspace_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspaceId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "Workspace",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCode",
+        "name": "DiscountCode_categoryId_ProductCategory_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "categoryId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "ProductCategory",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceOpenHours",
+        "name": "EcommerceOpenHours_workspaceId_Workspace_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspaceId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "Workspace",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceOrderCounter",
+        "name": "EcommerceOrderCounter_workspaceId_Workspace_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspaceId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "Workspace",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "EcommerceSettings_workspaceId_Workspace_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspaceId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "Workspace",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "EcommerceSettings_openHoursId_EcommerceOpenHours_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "openHoursId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "EcommerceOpenHours",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "EcommerceSettings_abandonedCartFlowId_Flow_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "abandonedCartFlowId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "Flow",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "EcommerceSettings_checkoutFlowId_Flow_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "checkoutFlowId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "Flow",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "EcommerceSettings_orderConfirmationFlowId_Flow_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "orderConfirmationFlowId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "Flow",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCodeRedemption",
+        "name": "DiscountCodeRedemption_workspaceId_Workspace_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspaceId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "Workspace",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCodeRedemption",
+        "name": "DiscountCodeRedemption_discountCodeId_DiscountCode_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "discountCodeId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "DiscountCode",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCodeRedemption",
+        "name": "DiscountCodeRedemption_orderId_Order_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "orderId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "Order",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCodeRedemption",
+        "name": "DiscountCodeRedemption_contactId_Contact_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "contactId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "Contact",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "OrderItem_orderId_Order_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "orderId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "Order",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "OrderItem_workspaceId_Workspace_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspaceId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "Workspace",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "OrderItem_productId_Product_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "productId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "Product",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "OrderItem_variantId_ProductVariant_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "variantId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "ProductVariant",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "OrderItem_vendorId_Vendor_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "vendorId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "Vendor",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "OrderItem_categoryId_ProductCategory_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "categoryId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "ProductCategory",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "Order_workspaceId_Workspace_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspaceId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "Workspace",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "Order_contactId_Contact_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "contactId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "Contact",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "Order_contactInboxId_ContactInbox_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "contactInboxId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "ContactInbox",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "Order_inboxId_Inbox_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "inboxId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "Inbox",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "Order_conversationId_Conversation_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "conversationId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "Conversation",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "Order_discountCodeId_DiscountCode_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "discountCodeId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "DiscountCode",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderStatusHistory",
+        "name": "OrderStatusHistory_orderId_Order_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "orderId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "Order",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderStatusHistory",
+        "name": "OrderStatusHistory_workspaceId_Workspace_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspaceId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "Workspace",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderStatusHistory",
+        "name": "OrderStatusHistory_actorUserId_User_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "actorUserId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "User",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Product",
+        "name": "Product_vendorId_Vendor_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "vendorId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "Vendor",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Vendor",
+        "name": "Vendor_workspaceId_Workspace_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspaceId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "Workspace",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Vendor",
+        "name": "Vendor_openHoursId_EcommerceOpenHours_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "openHoursId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "EcommerceOpenHours",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Vendor",
+        "name": "Vendor_categoryId_ProductCategory_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "categoryId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "ProductCategory",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Vendor",
+        "name": "Vendor_subcategoryId_ProductCategory_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "subcategoryId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "ProductCategory",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Cart",
+        "name": "Cart_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCode",
+        "name": "DiscountCode_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceOpenHours",
+        "name": "EcommerceOpenHours_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceOrderCounter",
+        "name": "EcommerceOrderCounter_pkey",
+        "columns": [
+          "workspaceId"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "EcommerceSettings_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCodeRedemption",
+        "name": "DiscountCodeRedemption_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderItem",
+        "name": "OrderItem_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "Order_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderStatusHistory",
+        "name": "OrderStatusHistory_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Vendor",
+        "name": "Vendor_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DiscountCode",
+        "name": "DiscountCode_usedCount_check",
+        "value": "\"usedCount\" >= 0 AND (\"usageLimit\" IS NULL OR \"usedCount\" <= \"usageLimit\")",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "EcommerceSettings",
+        "name": "EcommerceSettings_serviceFeePercent_check",
+        "value": "\"serviceFeePercent\" >= 0 AND \"serviceFeePercent\" <= 100",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Vendor",
+        "name": "Vendor_discountPercent_check",
+        "value": "\"discountPercent\" >= 0 AND \"discountPercent\" <= 100",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"ContactActivity\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"ContactKeywordMessage\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"ContactState\"]"
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"contactActivityReferenceType\"]"
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"contactActivityType\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"Product\",\"vendor\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"AnalyticsEmailTopic\",\"topicReferenceId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ContactActivity\",\"workspaceId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ContactActivity\",\"contactId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ContactActivity\",\"activityType\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ContactActivity\",\"referenceType\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ContactActivity\",\"parentReferenceId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ContactActivity\",\"referenceId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ContactActivity\",\"firstOccurredAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ContactKeywordMessage\",\"workspaceId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ContactKeywordMessage\",\"contactId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ContactKeywordMessage\",\"messageId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ContactKeywordMessage\",\"automatedResponseId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ContactKeywordMessage\",\"text\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ContactKeywordMessage\",\"normalizedText\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ContactKeywordMessage\",\"occurredAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ContactState\",\"workspaceId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ContactState\",\"contactId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ContactState\",\"lastDeliveredAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ContactInbox\",\"lastStoryId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"FacebookLeadAdsLead\",\"formId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"FacebookLeadAdsLead\",\"formName\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"FacebookLeadAdsLead\",\"adgroupId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"ContactActivity_reference_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"ContactKeywordMessage_text_trgm_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"ContactKeywordMessage_text_prefix_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"ContactState_lastDeliveredAt_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"FacebookLeadAdsLead_contactId_createdAt_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"QuestionnaireSubmission_workspaceId_contactId_completedAt_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"InboxTeamMember_userId_inboxTeamId_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"ContactActivity\",\"ContactActivity_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"ContactKeywordMessage\",\"ContactKeywordMessage_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"ContactState\",\"ContactState_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"ContactActivity\",\"ContactActivity_allowed_pair_check\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"AnalyticsEmailTopic\",\"topicId\"]",
+      "set": {
+        "notNull": true
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"AnalyticsEmailTopic\",\"AnalyticsEmailTopic_topicId_EmailTopic_id_fkey\"]",
+      "set": {
+        "onDelete": "CASCADE"
+      }
+    }
+  ]
+}

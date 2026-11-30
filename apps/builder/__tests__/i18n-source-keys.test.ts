@@ -245,5 +245,10 @@ test("the scan actually reached the source tree", () => {
   // Template-literal keys are unverifiable by construction. Capping the count
   // (roughly 90 today) keeps that escape hatch from quietly swallowing the
   // check wholesale — raise the ceiling deliberately, with a reason.
-  expect(dynamicKeys).toBeLessThan(200)
+  // 210: the payment request form and card key their labels by method/field.
+  // 230: the Posts area keys its labels by enum value (post type, sort, content
+  // type, account status and reason, counters).
+  // 265: Wesal One's own screens (plans, billing, marketing pages) key a few
+  // labels by plan slug, payment method and section.
+  expect(dynamicKeys).toBeLessThan(265)
 })

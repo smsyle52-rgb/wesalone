@@ -1,0 +1,123 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "52a0e4c2-4632-49fa-9b3f-8cfc72f316a2",
+  "prevIds": [
+    "a5e2d897-7dee-4b12-93f9-e55757a19539"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "FacebookLeadAdsLead",
+        "FacebookLeadAdsLead_contactId_createdAt_idx"
+      ],
+      "writes": [
+        "s|idx|public.FacebookLeadAdsLead_contactId_createdAt_idx",
+        "n|idx|public.FacebookLeadAdsLead_contactId_createdAt_idx",
+        "e|idx|public.FacebookLeadAdsLead_contactId_createdAt_idx",
+        "n|rel|public.FacebookLeadAdsLead_contactId_createdAt_idx"
+      ],
+      "reads": [
+        "n|tbl|public.FacebookLeadAdsLead",
+        "n|sch|public",
+        "n|col|public.FacebookLeadAdsLead.contactId",
+        "n|col|public.FacebookLeadAdsLead.createdAt"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "QuestionnaireSubmission",
+        "QuestionnaireSubmission_workspaceId_contactId_completedAt_idx"
+      ],
+      "writes": [
+        "s|idx|public.QuestionnaireSubmission_workspaceId_contactId_completedAt_idx",
+        "n|idx|public.QuestionnaireSubmission_workspaceId_contactId_completedAt_idx",
+        "e|idx|public.QuestionnaireSubmission_workspaceId_contactId_completedAt_idx",
+        "n|rel|public.QuestionnaireSubmission_workspaceId_contactId_completedAt_idx"
+      ],
+      "reads": [
+        "n|tbl|public.QuestionnaireSubmission",
+        "n|sch|public",
+        "n|col|public.QuestionnaireSubmission.workspaceId",
+        "n|col|public.QuestionnaireSubmission.contactId",
+        "n|col|public.QuestionnaireSubmission.completedAt"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "FacebookLeadAdsLead",
+        "name": "FacebookLeadAdsLead_contactId_createdAt_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "contactId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "createdAt",
+            "isExpression": false,
+            "asc": false,
+            "nullsFirst": true,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "QuestionnaireSubmission",
+        "name": "QuestionnaireSubmission_workspaceId_contactId_completedAt_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspaceId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "contactId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "completedAt",
+            "isExpression": false,
+            "asc": false,
+            "nullsFirst": true,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

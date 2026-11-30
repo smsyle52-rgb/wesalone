@@ -147,7 +147,7 @@ export function getColumns({
     {
       id: "action",
       size: 10,
-      header: t("fields.actions.label"),
+      header: t("actions.actions"),
       cell: ({ row }) => (
         <DropdownMenu>
           <DropdownMenuTrigger

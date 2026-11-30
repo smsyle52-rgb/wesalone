@@ -4,12 +4,15 @@ import {
   helpTexts,
   processStreamingText,
   systemFunctionNames,
+  toFinalStepTextStream,
   toolPrefixes,
+  toStepSeparatedTextStream,
 } from "@chatbotx.io/ai"
 import {
   type AIProviderInstance,
   aiContextService,
   appendAIAgentActionToolProtocol,
+  appendCustomerInputGuard,
   appendFabricationGuard,
   appendHandoffPolicy,
   appendKnowledgeBaseGuard,
@@ -51,7 +54,7 @@ import {
   IntegrationJobAction,
   integrationQueue,
 } from "@chatbotx.io/worker-config"
-import { type ModelMessage, stepCountIs, streamText, type ToolSet } from "ai"
+import { isStepCount, type ModelMessage, streamText, type ToolSet } from "ai"
 import { normalizeError } from "universal-error-normalizer"
 import { env } from "../../../env"
 import {
@@ -67,11 +70,18 @@ import { logger } from "../../../lib/logger"
 import { handoffExecutorService } from "../../../trigger/services/handoff-executor.service"
 import { sendMessageAndWait } from "../../utils/message"
 import { buildAIAgentActionsPrompt } from "../ai-agent-actions/prompt"
-import { createAIAgentActionsTool } from "../ai-agent-actions/tool-executor"
+import {
+  createAIAgentActionsTool,
+  resolveActionValueFieldNames,
+} from "../ai-agent-actions/tool-executor"
+import {
+  type AgentToolStats,
+  createAgentToolStatsCollector,
+} from "../shared/agent-tool-stats"
 import { logProviderAttempt } from "../shared/provider-attempt-logger"
 import { reserveUsageOrUnmetered } from "../shared/reserve-usage"
 import { createMcpTokenResolver } from "../shared/resolve-mcp-token"
-import { describeAdReferral } from "./ad-context"
+import { resolveAdContextPrompt } from "./ad-context"
 import { triggerDefaultReplyFlow } from "./default-reply"
 import { handlePointsExhausted } from "./points-exhausted"
 import { handleRichAIReply } from "./rich-reply"
@@ -127,19 +137,9 @@ export type ReplyByAIExecutionResult = {
   provider: ReplyAIProvider
   modelId: string
   usedFallbackText: boolean
-  toolStats: {
+  toolStats: AgentToolStats & {
     actionToolAvailable: boolean
     actionToolCalled: boolean
-    steps: number
-    toolCallsCount: number
-    toolResultsCount: number
-    toolErrorsCount: number
-    toolNames: string[]
-    finishReasons: Array<{
-      stepNumber: number
-      finishReason: string
-      rawFinishReason?: string
-    }>
   }
 }
 
@@ -452,16 +452,17 @@ export async function generateAIReplyText(
 
       const result = await streamText({
         model: modelConfig.model,
-        system: guardedSystemPrompt,
+        instructions: guardedSystemPrompt,
         messages: modelMessages,
         maxOutputTokens: aiAgent.maxOutputTokens,
         temperature: aiAgent.temperature,
         tools: {},
         toolChoice: "none",
-        stopWhen: stepCountIs(1),
+        stopWhen: isStepCount(1),
         timeout: {
           totalMs: aiTimeouts.aiTotal,
           stepMs: aiTimeouts.aiStep,
+          firstChunkMs: aiTimeouts.aiFirstChunk,
           chunkMs: aiTimeouts.aiChunk,
         },
         abortSignal: controller.signal,
@@ -473,7 +474,9 @@ export async function generateAIReplyText(
       })
 
       const { fullText } = await processStreamingText(
-        result.textStream,
+        // Not `textStream`: it drops error parts, and the SDK swallows the
+        // `onError` rethrow, so a failed call would read as an empty reply.
+        toStepSeparatedTextStream(result.stream),
         async () => {
           // generate-only: never send
         },
@@ -550,6 +553,7 @@ function createReplyToolset(options: {
   providerInfo: ReplyModelProviderInfo
   providerInstance?: AIProviderInstance
   actionRules?: AIAgentActionRule[]
+  actionFieldNames?: ReadonlyMap<string, string>
   executedRuleIds: Set<string>
   trackingContextRef: TrackingContextRef
 }) {
@@ -693,6 +697,7 @@ function createReplyToolset(options: {
         ? {
             apply_ai_agent_actions: createAIAgentActionsTool({
               rules: options.actionRules,
+              fieldNames: options.actionFieldNames,
               executedRuleIds: options.executedRuleIds,
               context: {
                 workspaceId: conversation.workspaceId,
@@ -1061,6 +1066,22 @@ async function runAIReply(
         "[ai-agent-actions] action tool disabled",
       )
     }
+    const actionFieldNames = actionRules?.length
+      ? await resolveActionValueFieldNames({
+          rules: actionRules,
+          workspaceId: conversation.workspaceId,
+        }).catch((error) => {
+          logger.warn(
+            {
+              err: normalizeError(error),
+              workspaceId: conversation.workspaceId,
+              conversationId: conversation.id,
+            },
+            "[ai-agent-actions] custom field names unavailable",
+          )
+          return new Map<string, string>()
+        })
+      : undefined
     const toolset = await createReplyToolset({
       abortSignal,
       directSendTracker,
@@ -1071,6 +1092,7 @@ async function runAIReply(
       providerInstance: modelConfig.providerInstance,
       trackingContextRef,
       actionRules: actionRules?.length ? actionRules : undefined,
+      actionFieldNames,
       executedRuleIds,
     })
     const tools = toolset.tools
@@ -1087,9 +1109,19 @@ async function runAIReply(
           variables,
         })
       : ""
-    const completePrompt = props.summary
+    const promptWithSummary = props.summary
       ? `Conversation Context: ${props.summary}\n\n${promptBase}`
       : promptBase
+    // A customer who just clicked a paid ad gets that ad prioritised for vague
+    // messages. It goes after the workspace prompt and before every guard, so
+    // the guards still have the last word.
+    const adContextPrompt = await resolveAdContextPrompt({
+      contactInbox: props.contactInbox,
+      conversation,
+    })
+    const completePrompt = adContextPrompt
+      ? [promptWithSummary, adContextPrompt].filter(Boolean).join("\n\n")
+      : promptWithSummary
 
     const richModeEnabled =
       aiAgent.isRichResponse && Boolean(props.triggerMessageId)
@@ -1113,18 +1145,20 @@ async function runAIReply(
       promptWithActions,
       Boolean(actionRules?.length),
     )
-    const guardedPrompt = appendUnavailableWebSearchPolicy(
-      appendHandoffPolicy(
-        appendKnowledgeBaseGuard(
-          appendFabricationGuard(
-            appendToolOutputGuard(promptWithActionProtocol),
+    const guardedPrompt = appendCustomerInputGuard(
+      appendUnavailableWebSearchPolicy(
+        appendHandoffPolicy(
+          appendKnowledgeBaseGuard(
+            appendFabricationGuard(
+              appendToolOutputGuard(promptWithActionProtocol),
+              tools,
+            ),
             tools,
           ),
           tools,
         ),
-        tools,
+        toolset.webSearchOmitReason,
       ),
-      toolset.webSearchOmitReason,
     )
     const replyPrompt = richModeEnabled
       ? appendRichResponseFormat(guardedPrompt)
@@ -1135,33 +1169,29 @@ async function runAIReply(
       replyPrompt,
       props.voiceReply ? AI_VOICE_REPLY_INSTRUCTION : null,
       props.voiceChoice ? AI_VOICE_CHOICE_INSTRUCTION : null,
-      describeAdReferral(props.contactInbox.referral),
     ]
       .filter(Boolean)
       .join("\n\n")
 
-    const toolNamesSet = new Set<string>()
+    const toolStatsCollector = createAgentToolStatsCollector({
+      conversationId: conversation.id,
+      logPrefix: "automated-response",
+      modelId: selectedModelId,
+      provider,
+      workspaceId: conversation.workspaceId,
+    })
     /**
      * How many times the model has searched the knowledge base this turn.
      *
-     * `stepCountIs(5)` is the whole budget, and step 0 is forced into a search.
-     * With nothing stopping it the model keeps searching — observed on
+     * The step budget is small and step 0 is forced into a search. With
+     * nothing stopping it the model keeps searching — observed on
      * production: six searches in fifteen seconds, three of them with an empty
      * query returning nothing — until the budget is gone, no text is ever
      * produced, and the customer gets "لم أتمكن من إنشاء رد كامل الآن".
      * Fifteen customers hit that in one day.
      */
     let knowledgeSearchCount = 0
-    const finishReasons: Array<{
-      stepNumber: number
-      finishReason: string
-      rawFinishReason?: string
-    }> = []
-    let stepCount = 0
-    let toolCallsCount = 0
     let webSearchesCount = 0
-    let toolResultsCount = 0
-    let toolErrorsCount = 0
 
     const runtimeTools: ToolSet = tools
     const hasTools = Object.keys(runtimeTools).length > 0
@@ -1187,7 +1217,7 @@ async function runAIReply(
     firstOutputDeadline = deadline
     const result = await streamText({
       model: modelConfig.model,
-      system: systemPrompt,
+      instructions: systemPrompt,
       messages: modelMessages,
       maxOutputTokens: aiAgent.maxOutputTokens,
       temperature: aiAgent.temperature,
@@ -1207,7 +1237,7 @@ async function runAIReply(
         // require the next step to turn that result into the customer-facing
         // answer instead of letting the model spend the remaining step budget
         // repeating tools and falling through to the generic reply.
-        if (toolNamesSet.has(systemFunctionNames.imageReader)) {
+        if (toolStatsCollector.hasToolName(systemFunctionNames.imageReader)) {
           return { activeTools: [], toolChoice: "none" }
         }
         // The last step has to produce the answer. Leaving tools available here
@@ -1226,71 +1256,28 @@ async function runAIReply(
         }
         return
       },
-      stopWhen: stepCountIs(MAX_REPLY_STEPS),
+      stopWhen: isStepCount(MAX_REPLY_STEPS),
       maxRetries: replyModelMaxRetries(providerInfo),
       timeout: {
         totalMs: aiTimeouts.aiTotal,
         stepMs: aiTimeouts.aiStep,
+        firstChunkMs: aiTimeouts.aiFirstChunk,
         chunkMs: aiTimeouts.aiChunk,
       },
-      onStepFinish: ({
-        stepNumber,
-        finishReason,
-        rawFinishReason,
-        toolCalls,
-        toolResults,
-      }) => {
-        stepCount = Math.max(stepCount, stepNumber + 1)
-        finishReasons.push({
-          stepNumber,
-          finishReason,
-          rawFinishReason,
-        })
-
-        toolCallsCount += toolCalls.length
-        for (const call of toolCalls) {
-          if (call?.toolName) {
-            toolNamesSet.add(call.toolName)
-            if (call.toolName === KNOWLEDGE_SEARCH_TOOL) {
-              knowledgeSearchCount += 1
-            }
-            if (call.toolName === systemFunctionNames.webSearch) {
-              webSearchesCount += 1
-            }
+      onStepEnd: (step) => {
+        toolStatsCollector.onStepEnd(step)
+        // Wesal One: per-turn budgets and point metering need these counts.
+        for (const call of step.toolCalls) {
+          if (call?.toolName === KNOWLEDGE_SEARCH_TOOL) {
+            knowledgeSearchCount += 1
           }
-        }
-
-        toolResultsCount += toolResults.length
-        for (const toolResult of toolResults) {
-          if (isToolResultError(toolResult)) {
-            toolErrorsCount += 1
+          if (call?.toolName === systemFunctionNames.webSearch) {
+            webSearchesCount += 1
           }
         }
       },
-      experimental_onToolCallFinish: ({
-        toolCall,
-        durationMs,
-        success,
-        error,
-      }) => {
-        if (!success) {
-          const normalizedError = normalizeError(error)
-          logger.warn(
-            {
-              provider,
-              modelId: selectedModelId,
-              conversationId: conversation.id,
-              workspaceId: conversation.workspaceId,
-              toolName: toolCall?.toolName,
-              toolCallId: toolCall?.toolCallId,
-              durationMs,
-              err: normalizedError,
-              errorMessage: normalizedError.message,
-            },
-            "[automated-response] tool execution failed",
-          )
-        }
-      },
+      onToolExecutionEnd: toolStatsCollector.onToolExecutionEnd,
+      // The first-output deadline already follows the caller's abortSignal.
       abortSignal: deadline.signal,
       // Any text, reasoning or tool-call chunk means the model is answering.
       onChunk: () => deadline.clear(),
@@ -1304,19 +1291,13 @@ async function runAIReply(
     })
 
     let streamFailed = false
-    const buildToolStats = () => {
-      const toolNames = Array.from(toolNamesSet).slice(0, 10)
-      return {
-        actionToolAvailable: Boolean(actionRules?.length),
-        actionToolCalled: toolNamesSet.has("apply_ai_agent_actions"),
-        steps: stepCount,
-        toolCallsCount,
-        toolResultsCount,
-        toolErrorsCount,
-        toolNames,
-        finishReasons: finishReasons.slice(0, 10),
-      }
-    }
+    const buildToolStats = () => ({
+      actionToolAvailable: Boolean(actionRules?.length),
+      actionToolCalled: toolStatsCollector.hasToolName(
+        "apply_ai_agent_actions",
+      ),
+      ...toolStatsCollector.toToolStats(),
+    })
 
     const logActionToolSelection = () => {
       const toolStats = buildToolStats()
@@ -1407,7 +1388,9 @@ async function runAIReply(
     if (richModeEnabled) {
       const richResult = await handleRichAIReply({
         props,
-        textStream: result.textStream,
+        // Rich mode parses one JSON document: drop prose written before a tool
+        // call (`textStream` would glue it to the JSON and fail the parse).
+        textStream: toFinalStepTextStream(result.stream),
         directSendTracker,
         provider,
         modelId: selectedModelId,
@@ -1432,7 +1415,7 @@ async function runAIReply(
     // agent's choice (voice or text) is known.
     const heldParts: string[] = []
     const { messageCount, fullText } = await processStreamingText(
-      result.textStream,
+      toStepSeparatedTextStream(result.stream),
       async (_segment, parts) => {
         // A voice reply is sent whole once the stream ends (below).
         if (directSendTracker.sent || props.voiceReply) {
@@ -1587,7 +1570,9 @@ async function runAIReply(
     // effect already ran, where a second model could repeat it.
     if (
       streamFailed &&
-      !SIDE_EFFECT_TOOLS.some((toolName) => toolNamesSet.has(toolName))
+      !SIDE_EFFECT_TOOLS.some((toolName) =>
+        toolStatsCollector.hasToolName(toolName),
+      )
     ) {
       await settleUsage()
       return null
@@ -1596,7 +1581,7 @@ async function runAIReply(
     // Last resort: tools ran but no assistant text was produced. Do NOT leak
     // raw tool outputs; hand over to the workspace's default reply flow if it
     // has one, otherwise stay silent.
-    if (toolCallsCount > 0 || toolResultsCount > 0) {
+    if (toolStatsCollector.hasToolActivity()) {
       await settleUsage()
       const defaultReplyResult = await triggerDefaultReplyFlow({
         workspaceId: conversation.workspaceId,
@@ -1723,12 +1708,4 @@ function appendUnavailableWebSearchPolicy(
 
 function appendRichResponseFormat(systemPrompt: string): string {
   return `${systemPrompt}\n\n${helpTexts.richResponseFormat}`.trim()
-}
-
-function isToolResultError(value: unknown): boolean {
-  if (!value || typeof value !== "object" || !("isError" in value)) {
-    return false
-  }
-
-  return value.isError === true
 }

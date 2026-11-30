@@ -13,4 +13,4 @@
 -- Safe inside the migration transaction: PostgreSQL 12+ allows ADD VALUE there
 -- as long as the new label is not USED in the same transaction, and nothing
 -- below uses it.
-ALTER TYPE "orderStatus" ADD VALUE IF NOT EXISTS 'confirmed' AFTER 'draft';
+ALTER TYPE "wesal_legacy"."orderStatus" ADD VALUE IF NOT EXISTS 'confirmed' AFTER 'draft';

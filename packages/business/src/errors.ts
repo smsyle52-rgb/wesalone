@@ -1,6 +1,7 @@
 import type {
   BroadcastPlanLimitData,
   BroadcastPlanLimitReason,
+  CHANNEL_POST_SHARE_REFUSED_CODE,
   IMAGES_NOT_SUPPORTED_ON_CHANNEL_CODE,
   ImagesNotSupportedOnChannelReason,
   PRODUCT_MESSAGE_UNRESOLVABLE_CODE,
@@ -8,6 +9,7 @@ import type {
   RestrictedBroadcastPlanPolicy,
 } from "@chatbotx.io/database/partials"
 import { SdkException } from "@chatbotx.io/sdk"
+import type { ChannelPostShareRefusalReason } from "@chatbotx.io/utils/channel-post"
 import { DrizzleQueryError } from "drizzle-orm"
 
 /**
@@ -183,6 +185,19 @@ export class ChatbotXException extends Error {
   }
 }
 
+/** A field operation the calculator rejected; `reason` is machine-readable. */
+export const invalidFieldOperationException = (
+  reason: string,
+): ChatbotXException => {
+  const exception = new ChatbotXException(
+    `This operation cannot be applied to the field (${reason}).`,
+    "invalidFieldOperation",
+    400,
+  )
+  exception.data = { reason }
+  return exception
+}
+
 /**
  * A bounded workspace purge reached its per-run limit while rows still
  * remain. The scheduled worker treats this as an expected, resumable state:
@@ -208,6 +223,28 @@ export const workspaceDeletionStartedException = () =>
     "Workspace deletion is already in progress",
     "workspaceDeletionStarted",
     409,
+  )
+
+/**
+ * A count ran past its statement timeout. The caller can narrow the filter or
+ * ask for `countMode: "bounded"`, which stops at a fixed cap.
+ */
+export const countTimeoutException = () =>
+  new ChatbotXException(
+    'Counting took too long. Narrow the filter, or use countMode "bounded" for a capped count.',
+    "countTimeout",
+    503,
+  )
+
+/**
+ * A report ran past its statement timeout. The caller can narrow the date
+ * range or the channel and try again.
+ */
+export const reportTimeoutException = () =>
+  new ChatbotXException(
+    "The report took too long. Narrow the date range or the channel.",
+    "reportTimeout",
+    503,
   )
 
 /** The request field a broadcast validation failure points at. */
@@ -240,6 +277,24 @@ export class BroadcastValidationException extends ChatbotXException {
 
 export const notFoundException = (message: string) =>
   new ChatbotXException(message, "notFound", 404)
+
+/** A manual send past the channel's messaging window: nothing was queued. */
+export const messagingWindowClosedException = (channel: string) =>
+  new ChatbotXException(
+    `The ${channel} messaging window is closed: the contact must message first to reopen it.`,
+    "messagingWindowClosed",
+    409,
+  )
+
+export const conflictException = (message: string, code: string) =>
+  new ChatbotXException(message, code, 409)
+
+/** A tenant's sub-account may not reuse the email of that tenant's own owner (the owner already signs in on the platform with it). */
+export const tenantOwnerEmailReservedException = () =>
+  conflictException(
+    "This email belongs to the tenant owner and cannot be used for a sub-account",
+    "tenantOwnerEmailReserved",
+  )
 
 /**
  * A field-scoped validation failure raised from inside a service. The
@@ -598,6 +653,31 @@ export class ProductMessageUnresolvableError extends ChatbotXException {
       reason,
       ...(productIds ? { productIds: productIds.join(",") } : {}),
     }
+  }
+}
+
+const channelPostShareRefusedCode: typeof CHANNEL_POST_SHARE_REFUSED_CODE =
+  "channelPostShareRefused"
+
+/**
+ * The post cannot be sent into this conversation. Permanent for this send (the
+ * post, the inbox or the channel has to change), so it is not worth retrying.
+ * `reason` is one of the typed refusals the composer, the API and a flow run
+ * all report.
+ */
+export class ChannelPostShareRefusedError extends ChatbotXException {
+  readonly reason: ChannelPostShareRefusalReason
+
+  constructor(reason: ChannelPostShareRefusalReason) {
+    // The reason rides in the message too: the inbox composer only receives the
+    // message (not `data`), and the agent there needs to know what to fix.
+    super(
+      `The post cannot be sent: ${reason}`,
+      channelPostShareRefusedCode,
+      422,
+    )
+    this.reason = reason
+    this.data = { reason }
   }
 }
 

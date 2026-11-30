@@ -1,3 +1,4 @@
+import { accessTokenMatches } from "@chatbotx.io/database/auth-cas"
 import {
   and,
   type DatabaseClient,
@@ -25,6 +26,9 @@ import { connectionStateService } from "../connection/state-service"
 import { notFoundException } from "../errors"
 import { flowService } from "../flow/service"
 import { logger } from "../logger"
+import { assertReferencable } from "../template/installed-resource.service"
+import { withTemplateLockedTransaction } from "../template/template-resource-locks"
+import { referencedParentsOf } from "../template/uninstall-references"
 import { isWorkspaceAdminMember } from "../workspace-member/predicates"
 import { workspaceMemberService } from "../workspace-member/service"
 
@@ -62,14 +66,26 @@ class MessengerIntegrationService extends BaseService {
     auth: Record<string, unknown>
     name?: string
     userInfo?: IntegrationUserInfo
+    /**
+     * Stamps the row with this time instead of now: a reconnect fan-out writes
+     * the authorization generation, so a newer reconnect is never mistaken for
+     * an older one that happened to write later.
+     */
+    updatedAt?: Date
+    /**
+     * Compare-and-set for the refresh cron: write only while the stored access
+     * token is still this one. Returns `false` when a reconnect got there first.
+     */
+    expectedAccessToken?: string
     tx?: DatabaseClient
-  }): Promise<void> {
+  }): Promise<boolean> {
     const client = props.tx ?? db
     const [row] = await client
       .update(integrationMessengerModel)
       .set({
         auth: props.auth,
         tokenRefreshError: null,
+        ...(props.updatedAt ? { updatedAt: props.updatedAt } : {}),
         ...(props.name ? { name: props.name } : {}),
         ...(props.userInfo ? { userInfo: props.userInfo } : {}),
       })
@@ -77,10 +93,19 @@ class MessengerIntegrationService extends BaseService {
         and(
           eq(integrationMessengerModel.id, props.id),
           eq(integrationMessengerModel.workspaceId, props.workspaceId),
+          props.expectedAccessToken
+            ? accessTokenMatches(
+                integrationMessengerModel.auth,
+                props.expectedAccessToken,
+              )
+            : undefined,
         ),
       )
       .returning({ pageId: integrationMessengerModel.pageId })
     if (!row) {
+      if (props.expectedAccessToken) {
+        return false
+      }
       throw notFoundException("Messenger integration not found")
     }
     await recordRefreshedAuth({
@@ -90,6 +115,7 @@ class MessengerIntegrationService extends BaseService {
       auth: props.auth as AuthValue,
       tx: props.tx,
     })
+    return true
   }
 
   /**
@@ -157,7 +183,10 @@ class MessengerIntegrationService extends BaseService {
           eq(integrationMessengerModel.workspaceId, props.workspaceId),
         ),
       )
-      .returning({ pageId: integrationMessengerModel.pageId })
+      .returning({
+        pageId: integrationMessengerModel.pageId,
+        inboxId: integrationMessengerModel.inboxId,
+      })
 
     if (!row) {
       logger.warn(
@@ -172,6 +201,7 @@ class MessengerIntegrationService extends BaseService {
         provider: "messenger",
         identifier: row.pageId,
         workspaceId: props.workspaceId,
+        inboxId: row.inboxId,
         reason: "token_revoked",
       })
       return
@@ -270,10 +300,33 @@ class MessengerIntegrationService extends BaseService {
   }
 
   async updateProfileFields(
-    props: { id: string },
+    props: { id: string; workspaceId: string },
     data: Record<string, unknown>,
     tx: DatabaseClient,
   ) {
+    // Every flow the settings point at (welcome flow, menu buttons, ice
+    // breakers): their tpl-res locks are held until the reference commits, so
+    // an uninstall that tombstoned one is seen (write refused) or sees it.
+    const flowIds = new Set<string>()
+    if (typeof data.welcomeFlowId === "string") {
+      flowIds.add(data.welcomeFlowId)
+    }
+    for (const parent of referencedParentsOf({
+      persistentMenus: data.persistentMenus,
+      conversationStarters: data.conversationStarters,
+    })) {
+      if (parent.kind === "flow") {
+        flowIds.add(parent.resourceId)
+      }
+    }
+    await assertReferencable({
+      workspaceId: props.workspaceId,
+      parents: [...flowIds].map((resourceId) => ({
+        kind: "flow" as const,
+        resourceId,
+      })),
+      tx,
+    })
     await tx
       .update(integrationMessengerModel)
       .set(data)
@@ -340,10 +393,19 @@ class MessengerIntegrationService extends BaseService {
         throw notFoundException("Handover flow not found")
       }
     }
-    const row = await integrationMessengerRepository.updateHandoverResumeFlow({
-      id,
-      workspaceId,
-      handoverResumeFlowId,
+    // The flow's lock is held until the reference commits (see WhatsApp).
+    const row = await withTemplateLockedTransaction(async (tx) => {
+      if (handoverResumeFlowId) {
+        await assertReferencable({
+          workspaceId,
+          parents: [{ kind: "flow", resourceId: handoverResumeFlowId }],
+          tx,
+        })
+      }
+      return await integrationMessengerRepository.updateHandoverResumeFlow(
+        { id, workspaceId, handoverResumeFlowId },
+        tx,
+      )
     })
     if (!row) {
       throw notFoundException("Messenger integration not found")

@@ -27,6 +27,9 @@ import {
 } from "lucide-react"
 import type { useTranslations } from "next-intl"
 import type { Dispatch, SetStateAction } from "react"
+import { UNKNOWN_VALUE_PLACEHOLDER } from "@/features/contacts/lib/scoped-identity-rows"
+import { LockBadge } from "@/features/templates/components/lock-badge"
+import { UndeletableGuard } from "@/features/templates/components/lock-context"
 
 type TagWithContacts = TagModel & {
   contactsCount?: number
@@ -79,8 +82,9 @@ export function getTagColumns({
         <Tooltip>
           <TooltipTrigger
             render={
-              <div className="inline-block max-w-[300px] truncate">
-                {row.original.name}
+              <div className="flex max-w-[300px] items-center">
+                <span className="truncate">{row.original.name}</span>
+                <LockBadge resourceId={row.original.id} />
               </div>
             }
           />
@@ -99,6 +103,30 @@ export function getTagColumns({
       enableSorting: true,
     },
     {
+      id: "color",
+      accessorKey: "color",
+      header: t("tagColor.label"),
+      cell: ({ row }) =>
+        row.original.color ? (
+          <span
+            aria-label={row.original.color}
+            className="inline-block size-5 rounded-full border border-border"
+            role="img"
+            style={{ backgroundColor: row.original.color }}
+            title={row.original.color}
+          />
+        ) : (
+          <span aria-hidden className="text-muted-foreground">
+            {UNKNOWN_VALUE_PLACEHOLDER}
+          </span>
+        ),
+      size: 60,
+      meta: {
+        label: t("tagColor.label"),
+      },
+      enableSorting: false,
+    },
+    {
       id: "contacts",
       accessorKey: "contacts",
       header: ({ column }) => (
@@ -112,11 +140,13 @@ export function getTagColumns({
       meta: {
         label: t("fields.contacts.label"),
       },
+      // The count is computed per page row, not a sortable column.
+      enableSorting: false,
       enableHiding: false,
     },
     {
       id: "actions",
-      header: t("fields.actions.label"),
+      header: t("actions.actions"),
       cell: ({ row }) => (
         <DropdownMenu>
           <DropdownMenuTrigger
@@ -148,13 +178,18 @@ export function getTagColumns({
               <FingerprintIcon />
               {t("actions.getID")}
             </DropdownMenuItem>
-            <DropdownMenuItem
-              className="text-destructive"
-              onClick={() => setRowAction({ row, variant: "delete" })}
-            >
-              <Trash2Icon className="text-destructive" />
-              {t("actions.delete")}
-            </DropdownMenuItem>
+            <UndeletableGuard resourceId={row.original.id}>
+              {(disabled) => (
+                <DropdownMenuItem
+                  className="text-destructive"
+                  disabled={disabled}
+                  onClick={() => setRowAction({ row, variant: "delete" })}
+                >
+                  <Trash2Icon className="text-destructive" />
+                  {t("actions.delete")}
+                </DropdownMenuItem>
+              )}
+            </UndeletableGuard>
           </DropdownMenuContent>
         </DropdownMenu>
       ),

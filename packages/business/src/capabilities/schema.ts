@@ -1,8 +1,14 @@
 import {
+  buttonStyles,
+  buttonTypes,
   productMessageConditions,
   sendProductsDisplays,
   waTemplateParamsSchema,
 } from "@chatbotx.io/flow-config"
+import {
+  channelPostContentTypes,
+  channelPostShareModes,
+} from "@chatbotx.io/utils/channel-post"
 import { z } from "zod"
 
 const productMessageConditionSchema = z.enum(productMessageConditions)
@@ -33,8 +39,35 @@ const capabilitiesChannelPolicySchema = z.object({
   policyVersion: z.number(),
   unsupportedSteps: z.array(z.string()),
   noButtonSteps: z.array(z.string()),
+  nativeButtonTypes: z
+    .array(buttonTypes)
+    .describe(
+      "Button types this channel renders as its own control (`callPhoneNumber` dials on tap, `copyText` copies its text on tap). A button type not listed is sent as a reply button.",
+    ),
+  buttonStyles: z
+    .object({
+      options: z
+        .array(buttonStyles)
+        .describe("Values a button's `style` may take on this channel."),
+      default: buttonStyles.describe(
+        "Style of a button whose `style` is omitted.",
+      ),
+    })
+    .nullable()
+    .describe(
+      "Button styles this channel renders on step and card buttons (set a button's `style`), or null when it has none and ignores `style`. A style never blocks publish.",
+    ),
   limits: z.object({
-    buttonCount: z.number(),
+    buttonCount: z
+      .number()
+      .describe(
+        "Most buttons on one text or media step (on channels that share slots, counting the node's quick replies on a text step).",
+      ),
+    cardButtonCount: z
+      .number()
+      .describe(
+        "Most buttons on one card: a `sendCard` step and each card of a `sendCarousel`.",
+      ),
     buttonLabel: z.number(),
     cardTitle: z.number().optional(),
     text: z.number(),
@@ -51,6 +84,21 @@ const capabilitiesChannelPolicySchema = z.object({
     .optional()
     .describe(
       "Present only on channels that can send products with the `sendProducts` step.",
+    ),
+  channelPostShare: z
+    .object({
+      mode: z
+        .enum(channelPostShareModes)
+        .describe(
+          "`nativeMedia`: the platform's own post card. `textLink`: a text with the post's name and link.",
+        ),
+      contentTypes: z
+        .array(channelPostContentTypes)
+        .describe("The post kinds this channel can send."),
+    })
+    .optional()
+    .describe(
+      "Present only on channels that can send one of the business's posts (the `sendChannelPost` step, and `channelPost` on `messages.create`). Pick ids from `channelPostManagement.list` with `shareableOnly=true`.",
     ),
 })
 

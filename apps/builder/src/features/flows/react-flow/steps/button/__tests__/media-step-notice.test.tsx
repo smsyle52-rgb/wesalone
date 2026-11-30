@@ -72,7 +72,8 @@ const noticeText = () =>
 
 describe("MediaStepNotice", () => {
   test("warns that the whole step is skipped on a channel that cannot send it", () => {
-    render(<Harness channel="whatsapp" stepType="sendVideo" />)
+    // Not WhatsApp: Wesal One lets WhatsApp flows send video.
+    render(<Harness channel="zalo" stepType="sendVideo" />)
 
     expect(noticeText()).toBe(STEP_TEXT)
   })

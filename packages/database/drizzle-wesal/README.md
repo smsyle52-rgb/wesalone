@@ -51,3 +51,16 @@ Six further Wesal migrations (commerce orders, platform subscription payment,
 platform AI setting, Cloud SQL compat, point wallet/grant/ledger, point
 top-ups) also live in `../drizzle/` because they were applied to production
 before this split existed. Leave them there.
+
+## Upstream-folder exception: `20261023162207_wesal_legacy_commerce_aside`
+
+This one Wesal migration sits in `../drizzle/` on purpose. Upstream's
+`20261023162208_ecommerce` creates its own `"Order"`, `"OrderItem"`,
+`"orderStatus"` and `"paymentStatus"`, which collide with Wesal One's July
+commerce tables; this folder runs after `../drizzle/`, too late to move them.
+The migration moves Wesal's commerce tables and enums into the `wesal_legacy`
+schema one second before upstream's, and is a no-op on a database without
+them. For the same reason the two Wesal order migrations here
+(`20260909055000_add_order_number`, `20260909061500_add_order_confirmed_status`)
+target `"wesal_legacy"` — already applied in production, so the edit only
+matters on a fresh database.

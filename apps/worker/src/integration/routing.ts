@@ -39,6 +39,8 @@ export async function resolveIncomingTextRouting(props: {
   // Automated AI responses accept text and supported attachments.
   hasAttachment: boolean
   hasText: boolean
+  // …except an image/video/audio, which may still match a Keyword condition.
+  hasKeywordMedia?: boolean
   isConversationActive: (conversation: ConversationModel) => Promise<boolean>
 }): Promise<IncomingRoutingDecision> {
   if (!props.hasActionableInput) {
@@ -60,7 +62,7 @@ export async function resolveIncomingTextRouting(props: {
     return { type: "challenge", conversation, challenge }
   }
 
-  if (!(props.hasText || props.hasAttachment)) {
+  if (!(props.hasText || props.hasAttachment || props.hasKeywordMedia)) {
     return { type: "none" }
   }
 

@@ -1,14 +1,19 @@
+import { isInvalidApiKeyError } from "@chatbotx.io/ai"
+import type { EmbeddingProvider } from "@chatbotx.io/ai/server"
 import { usageMeteringService } from "@chatbotx.io/business"
+import { logProviderError } from "@chatbotx.io/business/error-log"
 import { db, eq, findOrFail } from "@chatbotx.io/database/client"
 import { aiEmbeddingStatuses } from "@chatbotx.io/database/partials"
 import { aiEmbeddingModel } from "@chatbotx.io/database/schema"
 import type { AIJobProcessPendingEmbedding } from "@chatbotx.io/worker-config"
 import { embed } from "ai"
+import { UnrecoverableError } from "bullmq"
 import {
   embeddingModelKey,
   getEmbeddingProviderOptions,
   resolveEmbeddingModel,
 } from "../../ai-agent/lib/embedding-model"
+import { aiErrorLogProvider } from "../../integration/handlers/shared/ai-error-log-provider"
 import { logger } from "../../lib/logger"
 
 export async function processPendingEmbedding(
@@ -21,14 +26,20 @@ export async function processPendingEmbedding(
     },
     message: "AI embedding not found",
   })
+  // A reindex that starts while chunks are still pending enqueues them again;
+  // the duplicate job has nothing left to do.
+  if (aiEmbedding.status === aiEmbeddingStatuses.enum.success) {
+    return
+  }
   if (aiEmbedding.status !== "pending" && aiEmbedding.status !== "processing") {
     throw new Error("AI embedding is processing or already processed")
   }
 
+  let provider: EmbeddingProvider | undefined
   try {
-    const { model: embeddingModel, provider } = await resolveEmbeddingModel(
-      aiEmbedding.workspaceId,
-    )
+    const resolved = await resolveEmbeddingModel(aiEmbedding.workspaceId)
+    provider = resolved.provider
+    const embeddingModel = resolved.model
     const reservation = await usageMeteringService.reserve({
       workspaceId: aiEmbedding.workspaceId,
       operationId: `embedding-document:${aiEmbedding.id}:${embeddingModelKey(embeddingModel)}`,
@@ -49,8 +60,8 @@ export async function processPendingEmbedding(
       await usageMeteringService.settleUnits(
         reservation,
         "embedding_document",
-        usage.tokens,
-        { tokens: usage.tokens },
+        usage?.tokens ?? 0,
+        { tokens: usage?.tokens ?? 0 },
       )
 
       await db
@@ -66,6 +77,21 @@ export async function processPendingEmbedding(
       throw error
     }
   } catch (error) {
+    if (provider && provider !== "platform" && isInvalidApiKeyError(error)) {
+      // Every retry would be rejected the same way. Surface it on the
+      // workspace's Error Logs, then fail without retrying: the worker's
+      // `failed` hook logs the job and marks the chunk `error`, which a
+      // reindex puts back to `pending` once the key is fixed.
+      await logProviderError({
+        provider: aiErrorLogProvider(provider),
+        workspaceId: aiEmbedding.workspaceId,
+        error,
+      })
+      throw new UnrecoverableError(
+        `Embedding provider rejected the API key: ${error.message}`,
+      )
+    }
+
     logger.error(
       error,
       `processPendingEmbedding item failed for embeddingId: ${aiEmbedding.id}`,

@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from "react"
 import type { FieldPath, FieldValues } from "react-hook-form"
+import { cn } from "../../lib/utils"
 import { Input } from "../ui/input"
 import { FormFieldWrapper } from "./field-wrapper"
 
@@ -40,7 +41,30 @@ export function InputField<T extends FieldValues>({
       name={name}
       required={required}
     >
-      {(field) => <Input {...props} {...field} value={field.value ?? ""} />}
+      {(field) => {
+        const input = (
+          <Input
+            {...props}
+            {...field}
+            className={cn(icon ? "ps-9" : undefined, className)}
+            value={field.value ?? ""}
+          />
+        )
+        if (!icon) {
+          return input
+        }
+        return (
+          <div className="relative">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 start-3 flex items-center text-muted-foreground [&_svg]:size-4"
+            >
+              {icon}
+            </span>
+            {input}
+          </div>
+        )
+      }}
     </FormFieldWrapper>
   )
 }

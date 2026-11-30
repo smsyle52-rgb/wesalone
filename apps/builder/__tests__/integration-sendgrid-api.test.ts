@@ -15,6 +15,12 @@ const { MockSendGridApiError, mockRunAction } = vi.hoisted(() => {
 })
 
 // ---- mock: database client -----------------------------------------------
+vi.mock("@/lib/tenant/request-tenant", () => ({
+  resolveRequestTenantId: async () => "root-tenant",
+  canOpenWorkspaceOnHost: () => true,
+  filterWorkspacesForHost: <T>(items: T[]) => items,
+}))
+
 vi.mock("@chatbotx.io/database/client", () => ({
   db: {
     query: {
@@ -67,6 +73,12 @@ vi.mock("@chatbotx.io/worker-config", () => ({
     coexistMessengerSync: "coexistMessengerSync",
     coexistInstagramSync: "coexistInstagramSync",
   },
+  NotificationJobAction: {
+    notifyPostFailed: "notifyPostFailed",
+    notifyPostNeedsReview: "notifyPostNeedsReview",
+  },
+  // Referenced at module scope by packages/business's channel-post export-options.
+  exportChannelPostCommentsDedupes: ["kindDefault", "byValue", "none"],
   PURGE_WORKSPACES_INTERVAL_MINUTES: 30,
 }))
 

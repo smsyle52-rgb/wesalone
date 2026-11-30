@@ -1,18 +1,22 @@
-import type {
-  ChannelType,
-  ConversationBotCategory,
-  ConversationStatus,
+import {
+  type ChannelType,
+  type ConversationBotCategory,
+  type ConversationStatus,
+  RECENT_PARTICIPANT_LIMIT,
 } from "@chatbotx.io/database/partials"
+import type { MessageTranslationUpdatedData } from "@chatbotx.io/realtime-protocol"
 import { resolveMessagingWindowOpenedAt } from "@chatbotx.io/sdk"
 import { createStore } from "zustand/vanilla"
 import type { ContactFilterRequest } from "@/features/contact-filter/schema"
 import type { GetContactResponse } from "@/features/contacts/schema/query"
-import type { ContactResource } from "@/features/contacts/schema/resource"
+import { mergeParticipantReply } from "@/features/conversations/lib/merge-participant-reply"
 import {
   type PostDetails,
   supportsPostDetails,
 } from "@/features/conversations/schema/query"
 import type {
+  ConversationContactResource,
+  ConversationParticipantResource,
   ConversationResource,
   ListConversationItemResource,
   ListConversationsResponse,
@@ -22,10 +26,23 @@ import {
   parseThreadControlEvent,
   type ThreadControlSnapshotPatch,
 } from "@/features/conversations/utils/thread-control"
+import {
+  createSendQueue,
+  isSendQueueIdle,
+  type SendQueue,
+  type SendResultSignal,
+  settleSend,
+} from "@/features/messages/lib/send-queue"
+import type { CreateMessageWithRoutingBypassRequest } from "@/features/messages/schema/mutation"
 import type {
   MessageResource,
   MessageResourceWithRelations,
 } from "@/features/messages/schema/resource"
+import {
+  readConversationTranslation,
+  withConversationTranslation,
+} from "@/features/translation/lib/conversation-translation"
+import type { MessageTranslationResource } from "@/features/translation/schema/resource"
 import { logger } from "@/lib/log"
 import { client } from "@/lib/orpc/orpc"
 // 50 rather than 20: a busy inbox holds thousands of conversations, and with
@@ -172,6 +189,10 @@ export type ChatState = {
   nextCursorMessage: string | null
   isLoadMoreMessage: boolean
   hasNextMessagePage: boolean
+  // Exact row count added by the latest accepted older-page response.
+  lastPrependedCount: number
+  // Bumped with lastPrependedCount so equal-sized prepends remain observable.
+  prependSeq: number
   // Which conversation the loaded message page belongs to, so loadInitialMessages can skip a server-seeded page.
   messagesConversationId: string | null
   // The initially active conversation's server-resolved contact, used as initialData to skip a client fetch.
@@ -185,6 +206,10 @@ export type ChatState = {
 
   // active facebook post (for comment conversations)
   activePost: PostDetails | null
+
+  // Per-conversation composer send queue. Deliberately outside the message
+  // thread state: switching conversations must not lose queued messages.
+  sendQueues: Record<string, SendQueue<CreateMessageWithRoutingBypassRequest>>
 }
 // `messages`/`nextCursorMessage`/`hasNextMessagePage`/`messagesConversationId`
 // must be seeded together or not at all: a `messages` seed without its
@@ -276,6 +301,27 @@ export type ChatActions = {
     agentLastReadAt: Date,
   ) => void
   /**
+   * Applies one member's reply to a loaded conversation's `recentParticipants`
+   * preview (the row avatars). Idempotent: a duplicate or older reply changes
+   * nothing, so a re-delivered realtime event is harmless.
+   */
+  applyConversationParticipantReply: (
+    conversationId: string,
+    reply: ConversationParticipantResource,
+  ) => void
+  /** A loaded message by id (the open conversation's), or `undefined`. */
+  findLoadedMessage: (
+    messageId: string,
+  ) => MessageResourceWithRelations | undefined
+  /**
+   * Replaces a loaded conversation's `recentParticipants` preview with the
+   * server's answer (after a counted reply failed or was removed).
+   */
+  replaceConversationRecentParticipants: (
+    conversationId: string,
+    participants: readonly ConversationParticipantResource[],
+  ) => void
+  /**
    * Replaces the routing (thread control) fields of one contact inbox of a
    * loaded conversation. Shared by the take/release/pass action result and the
    * `contactInboxThreadControlUpdated` realtime event; a snapshot older than
@@ -295,12 +341,33 @@ export type ChatActions = {
   // Message actions
   appendMessage: (message: MessageResourceWithRelations) => void
   markMessagesDeleted: (messageIds: string[]) => void
+  // Drops messages the server removed for good (a failed automated or API
+  // send) — unlike `markMessagesDeleted`, no "deleted" placeholder is left.
+  removeMessages: (messageIds: string[]) => void
   markMessagesRestored: (messageIds: string[]) => void
   markMessageFailed: (
     messageId: string,
     clientId: string | undefined,
     error: string | null,
   ) => void
+  // Applies a change to one conversation's composer send queue.
+  updateSendQueue: (
+    conversationId: string,
+    update: (
+      queue: SendQueue<CreateMessageWithRoutingBypassRequest>,
+    ) => SendQueue<CreateMessageWithRoutingBypassRequest>,
+  ) => void
+  // Applies a change to every conversation's queue. A private reply is queued
+  // under the comment's conversation but stored (and resent) under the DM's, so
+  // the queue a resend must unlock is not always the message's own.
+  updateAllSendQueues: (
+    update: (
+      queue: SendQueue<CreateMessageWithRoutingBypassRequest>,
+      conversationId: string,
+    ) => SendQueue<CreateMessageWithRoutingBypassRequest>,
+  ) => void
+  // Feeds the channel's answer for a message into every send queue.
+  settleSendResult: (signal: SendResultSignal) => void
   assignMessageCommentId: (messageId: string, commentId: string) => void
   updateMessageContentAttributes: (
     messageId: string,
@@ -310,6 +377,28 @@ export type ChatActions = {
     messageId: string,
     attributes: { liked: boolean; hidden: boolean },
   ) => void
+  /**
+   * Inbox translation results pushed by `messageTranslationUpdated`: sets or
+   * (`removed`) drops each loaded message's translation, and records a
+   * conversation language that was just set or changed.
+   */
+  applyMessageTranslations: (
+    conversationId: string,
+    items: MessageTranslationUpdatedData["items"],
+    conversationLanguage?: string,
+    /** An agent's choice for the conversation: `false` off, `true` on, `null` cleared. */
+    conversationEnabledOverride?: boolean | null,
+  ) => void
+  /**
+   * The translation the server returned for a message this tab just sent. Looked
+   * up by `clientId` as well, because the realtime `messageCreated` may already
+   * have swapped the optimistic row for the real one (or not yet).
+   */
+  attachSentTranslation: (props: {
+    messageId?: string
+    clientId?: string
+    translation: MessageTranslationResource
+  }) => void
   updateMessageText: (
     messageId: string,
     newText: string,
@@ -334,7 +423,10 @@ export type ChatActions = {
   loadActivePost: (workspaceId: string) => Promise<void>
 
   // Contact actions
-  updateContact: (contactId: string, data: Partial<ContactResource>) => void
+  updateContact: (
+    contactId: string,
+    data: Partial<ConversationContactResource>,
+  ) => void
 }
 
 export type ChatStore = ChatState & ChatActions
@@ -401,6 +493,105 @@ const replaceMessageById = (
   const nextMessages = [...messages]
   nextMessages[messageIndex] = update(messages[messageIndex])
   return { messages: nextMessages }
+}
+
+// The message the conversation list shows as a conversation's latest.
+type ConversationPreviewMessage =
+  ListConversationsResponse["data"][number]["messages"][number]
+
+// Returns a `set` patch with `patch` applied to every conversation whose list
+// preview is one of `messageIds`, or `null` when none is so the caller can hand
+// back the untouched state. The open timeline (`state.messages`) is a separate
+// copy of the same message, so an edit or an unsend has to reach both.
+const patchConversationPreviews = (
+  conversations: ListConversationsResponse["data"],
+  messageIds: ReadonlySet<string>,
+  patch: (preview: ConversationPreviewMessage) => ConversationPreviewMessage,
+): { conversations: ListConversationsResponse["data"] } | null => {
+  let changed = false
+  const nextConversations = conversations.map((conversation) => {
+    const [preview] = conversation.messages
+    if (!(preview && messageIds.has(preview.id))) {
+      return conversation
+    }
+    changed = true
+    return { ...conversation, messages: [patch(preview)] }
+  })
+  return changed ? { conversations: nextConversations } : null
+}
+
+// After messages are removed for good, a conversation whose list preview was
+// one of them shows the last message still in the open timeline instead. Only
+// the open conversation has its timeline loaded; any other keeps its preview
+// until the list is next fetched.
+const replaceRemovedConversationPreviews = (props: {
+  conversations: ListConversationsResponse["data"]
+  activeConversationId: string | null | undefined
+  messages: MessageResourceWithRelations[]
+  removedIds: ReadonlySet<string>
+}): { conversations: ListConversationsResponse["data"] } | null => {
+  const { conversations, activeConversationId, messages, removedIds } = props
+  let changed = false
+  const nextConversations = conversations.map((conversation) => {
+    const [preview] = conversation.messages
+    if (
+      !(
+        preview &&
+        removedIds.has(preview.id) &&
+        conversation.id === activeConversationId
+      )
+    ) {
+      return conversation
+    }
+    const replacement = messages.findLast(
+      (message) => message.conversationId === conversation.id,
+    )
+    if (!replacement) {
+      return conversation
+    }
+    changed = true
+    return { ...conversation, messages: [replacement] }
+  })
+  return changed ? { conversations: nextConversations } : null
+}
+
+const prependOlderMessages = (
+  currentMessages: MessageResourceWithRelations[],
+  olderPage: MessageResourceWithRelations[],
+): {
+  messages: MessageResourceWithRelations[]
+  prependedCount: number
+} => {
+  const messageIds = new Set<string>()
+  const clientIds = new Set<string>()
+  for (const message of currentMessages) {
+    messageIds.add(message.id)
+    if (message.clientId) {
+      clientIds.add(message.clientId)
+    }
+  }
+  const prependedMessages: MessageResourceWithRelations[] = []
+
+  for (const message of olderPage) {
+    if (
+      messageIds.has(message.id) ||
+      (message.clientId !== null &&
+        message.clientId !== undefined &&
+        clientIds.has(message.clientId))
+    ) {
+      continue
+    }
+    prependedMessages.push(message)
+    messageIds.add(message.id)
+    if (message.clientId) {
+      clientIds.add(message.clientId)
+    }
+  }
+
+  return {
+    messages: [...prependedMessages, ...currentMessages],
+    prependedCount: prependedMessages.length,
+  }
 }
 
 /**
@@ -481,6 +672,8 @@ type MessageThreadState = Pick<
   | "nextCursorMessage"
   | "isLoadMoreMessage"
   | "hasNextMessagePage"
+  | "lastPrependedCount"
+  | "prependSeq"
   | "messagesConversationId"
   | "seededContact"
   | "replyToMessage"
@@ -497,6 +690,8 @@ const messageThreadDefaults = (): MessageThreadState => ({
   nextCursorMessage: null,
   isLoadMoreMessage: false,
   hasNextMessagePage: true,
+  lastPrependedCount: 0,
+  prependSeq: 0,
   messagesConversationId: null,
   seededContact: null,
   replyToMessage: null,
@@ -531,6 +726,15 @@ const warnIfActiveConversationUnlisted = (
   }
 }
 
+/** Drops queues with nothing left to do, so the map holds only live conversations. */
+const pruneIdleSendQueues = (
+  queues: ChatState["sendQueues"],
+  now: number,
+): ChatState["sendQueues"] =>
+  Object.fromEntries(
+    Object.entries(queues).filter(([, queue]) => !isSendQueueIdle(queue, now)),
+  )
+
 export const createChatStore = (initialState: ChatStoreInitialState = {}) => {
   warnIfActiveConversationUnlisted(initialState)
 
@@ -538,6 +742,9 @@ export const createChatStore = (initialState: ChatStoreInitialState = {}) => {
   // a call that just finished waiting tell whether a newer call superseded it.
   // A closure variable rather than store state since it's only read/written
   // inside openConversation and never rendered.
+  // A request can outlive a conversation switch. Only the most recently
+  // started one may commit its result or release the shared loading guard.
+  let latestLoadMoreRequestId = 0
   let pendingOpenConversationId: string | null = null
   let lastConversationHeadRefreshAt = Number.NEGATIVE_INFINITY
   let conversationHeadRefreshInFlight: Promise<void> | null = null
@@ -563,6 +770,7 @@ export const createChatStore = (initialState: ChatStoreInitialState = {}) => {
       ...conversationListDefaults(),
       filters: {},
       ...messageThreadDefaults(),
+      sendQueues: {},
 
       ...restInitialState,
       ...messagesSeed,
@@ -904,6 +1112,41 @@ export const createChatStore = (initialState: ChatStoreInitialState = {}) => {
         })
       },
 
+      findLoadedMessage: (messageId) =>
+        get().messages.find((message) => message.id === messageId),
+
+      replaceConversationRecentParticipants: (conversationId, participants) => {
+        get().updateConversation(conversationId, {
+          recentParticipants: participants.slice(0, RECENT_PARTICIPANT_LIMIT),
+        })
+      },
+
+      applyConversationParticipantReply: (conversationId, reply) => {
+        set((state) => {
+          const index = state.conversations.findIndex(
+            (conversation) => conversation.id === conversationId,
+          )
+          const conversation = state.conversations[index]
+          if (!conversation) {
+            return state
+          }
+          const recentParticipants = mergeParticipantReply(
+            conversation.recentParticipants,
+            reply,
+            RECENT_PARTICIPANT_LIMIT,
+          )
+          if (recentParticipants === conversation.recentParticipants) {
+            return state
+          }
+          const conversations = [...state.conversations]
+          conversations[index] = {
+            ...conversation,
+            recentParticipants: [...recentParticipants],
+          }
+          return { conversations }
+        })
+      },
+
       applyAgentLastReadAt: (conversationIds, agentLastReadAt) => {
         if (Number.isNaN(agentLastReadAt.getTime())) {
           return
@@ -1040,6 +1283,95 @@ export const createChatStore = (initialState: ChatStoreInitialState = {}) => {
         }))
       },
 
+      applyMessageTranslations: (
+        conversationId,
+        items,
+        conversationLanguage,
+        conversationEnabledOverride,
+      ) => {
+        if (items.length > 0) {
+          const byMessageId = new Map(
+            items.map((item) => [item.messageId, item]),
+          )
+          set((state) => {
+            let changed = false
+            const messages = state.messages.map((message) => {
+              const item = byMessageId.get(message.id)
+              if (!item || message.conversationId !== conversationId) {
+                return message
+              }
+              changed = true
+              if (item.removed) {
+                return { ...message, translation: undefined }
+              }
+              return {
+                ...message,
+                translation: {
+                  direction:
+                    message.messageType === "outgoing"
+                      ? ("outbound" as const)
+                      : ("inbound" as const),
+                  status: item.status,
+                  displayText: item.displayText ?? null,
+                  sourceLanguage: item.sourceLanguage ?? null,
+                  targetLanguage:
+                    item.targetLanguage ??
+                    message.translation?.targetLanguage ??
+                    "",
+                  failureCode: null,
+                },
+              }
+            })
+            return changed ? { messages } : state
+          })
+        }
+
+        if (conversationLanguage || conversationEnabledOverride !== undefined) {
+          const conversation = get().conversations.find(
+            (candidate) => candidate.id === conversationId,
+          )
+          if (conversation) {
+            const current = readConversationTranslation(conversation)
+            const enabledOverride =
+              conversationEnabledOverride === undefined
+                ? current.enabledOverride
+                : conversationEnabledOverride
+            const language = conversationLanguage ?? current.language
+            // A language pushed by the server keeps its source (or is the
+            // detected one); an on/off change keeps both as they were.
+            const languageSource = conversationLanguage
+              ? (current.languageSource ?? "auto")
+              : current.languageSource
+            get().updateConversation(conversationId, {
+              additionalAttributes: withConversationTranslation(
+                conversation.additionalAttributes,
+                {
+                  ...(enabledOverride === null ? {} : { enabledOverride }),
+                  ...(language ? { language } : {}),
+                  ...(languageSource ? { languageSource } : {}),
+                },
+              ),
+            })
+          }
+        }
+      },
+
+      attachSentTranslation: ({ messageId, clientId, translation }) => {
+        set((state) => {
+          const index = state.messages.findIndex(
+            (message) =>
+              (messageId !== undefined && message.id === messageId) ||
+              (clientId !== undefined && message.clientId === clientId),
+          )
+          if (index === -1) {
+            return state
+          }
+          const messages = [...state.messages]
+          messages[index] = { ...messages[index], translation }
+          return { messages }
+        })
+      },
+
       // Merges a contentAttributes patch pushed via messageContentUpdated (e.g. a
       // transcript arriving after the recording message) — a full replace, not a
       // deep merge, matching how the worker always sends the entity's complete
@@ -1068,6 +1400,37 @@ export const createChatStore = (initialState: ChatStoreInitialState = {}) => {
           })
           return changed ? { messages } : state
         })
+        set(
+          (state) =>
+            patchConversationPreviews(
+              state.conversations,
+              idSet,
+              (preview) => ({ ...preview, deletedAt: now }),
+            ) ?? state,
+        )
+      },
+
+      removeMessages: (messageIds: string[]) => {
+        const idSet = new Set(messageIds)
+        set((state) => {
+          const messages = state.messages.filter(
+            (message) => !idSet.has(message.id),
+          )
+          const messagesChanged = messages.length !== state.messages.length
+          const previewPatch = replaceRemovedConversationPreviews({
+            conversations: state.conversations,
+            activeConversationId: state.activeConversationId,
+            messages,
+            removedIds: idSet,
+          })
+          if (!(messagesChanged || previewPatch)) {
+            return state
+          }
+          return {
+            ...(messagesChanged ? { messages } : {}),
+            ...(previewPatch ?? {}),
+          }
+        })
       },
 
       markMessagesRestored: (messageIds: string[]) => {
@@ -1077,6 +1440,14 @@ export const createChatStore = (initialState: ChatStoreInitialState = {}) => {
             idSet.has(message.id) ? { ...message, deletedAt: null } : message,
           ),
         }))
+        set(
+          (state) =>
+            patchConversationPreviews(
+              state.conversations,
+              idSet,
+              (preview) => ({ ...preview, deletedAt: null }),
+            ) ?? state,
+        )
       },
 
       markMessageFailed: (
@@ -1102,6 +1473,56 @@ export const createChatStore = (initialState: ChatStoreInitialState = {}) => {
         })
       },
 
+      updateSendQueue: (conversationId, update) => {
+        set((state) => ({
+          sendQueues: pruneIdleSendQueues(
+            {
+              ...state.sendQueues,
+              [conversationId]: update(
+                state.sendQueues[conversationId] ??
+                  createSendQueue<CreateMessageWithRoutingBypassRequest>(),
+              ),
+            },
+            Date.now(),
+          ),
+        }))
+      },
+
+      updateAllSendQueues: (update) => {
+        set((state) => {
+          let changed = false
+          const sendQueues: ChatState["sendQueues"] = {}
+          for (const [conversationId, queue] of Object.entries(
+            state.sendQueues,
+          )) {
+            const next = update(queue, conversationId)
+            changed ||= next !== queue
+            sendQueues[conversationId] = next
+          }
+          return changed
+            ? { sendQueues: pruneIdleSendQueues(sendQueues, Date.now()) }
+            : state
+        })
+      },
+
+      settleSendResult: (signal) => {
+        const now = Date.now()
+        set((state) => {
+          let changed = false
+          const sendQueues: ChatState["sendQueues"] = {}
+          for (const [conversationId, queue] of Object.entries(
+            state.sendQueues,
+          )) {
+            const settled = settleSend(queue, signal, now)
+            changed ||= settled !== queue
+            sendQueues[conversationId] = settled
+          }
+          return changed
+            ? { sendQueues: pruneIdleSendQueues(sendQueues, now) }
+            : state
+        })
+      },
+
       assignMessageCommentId: (messageId, commentId) => {
         set(
           (state) =>
@@ -1116,7 +1537,9 @@ export const createChatStore = (initialState: ChatStoreInitialState = {}) => {
         set(
           (state) =>
             replaceMessageById(state.messages, messageId, (message) => {
-              const base = { ...message, text: newText }
+              // A new text makes the old translation wrong: drop it here; the
+              // worker also deletes its row, and the inbox asks again.
+              const base = { ...message, text: newText, translation: undefined }
               if (!attachmentUpdate) {
                 return base
               }
@@ -1165,6 +1588,14 @@ export const createChatStore = (initialState: ChatStoreInitialState = {}) => {
               }
             }) ?? state,
         )
+        set(
+          (state) =>
+            patchConversationPreviews(
+              state.conversations,
+              new Set([messageId]),
+              (preview) => ({ ...preview, text: newText }),
+            ) ?? state,
+        )
       },
 
       loadMoreMessages: async (workspaceId: string, perPage: number) => {
@@ -1173,7 +1604,12 @@ export const createChatStore = (initialState: ChatStoreInitialState = {}) => {
           return
         }
 
-        const { nextCursorMessage, messages, activeConversationId } = get()
+        const {
+          nextCursorMessage,
+          activeConversationId: requestedConversationId,
+        } = get()
+        const requestId = latestLoadMoreRequestId + 1
+        latestLoadMoreRequestId = requestId
         set({ isLoadMoreMessage: true })
 
         try {
@@ -1182,23 +1618,40 @@ export const createChatStore = (initialState: ChatStoreInitialState = {}) => {
               workspaceId,
               perPage,
               cursor: nextCursorMessage ?? "",
-              conversationId: activeConversationId ?? undefined,
+              conversationId: requestedConversationId ?? undefined,
             })
-          set({
-            messages: [...data.reverse(), ...messages],
-            nextCursorMessage: nextCursor,
-            hasNextMessagePage: nextCursor !== null,
-            isLoadMoreMessage: false,
-            messagesConversationId: activeConversationId,
+          const olderPage = [...data].reverse()
+          set((state) => {
+            if (requestId !== latestLoadMoreRequestId) {
+              return state
+            }
+            if (state.activeConversationId !== requestedConversationId) {
+              return { isLoadMoreMessage: false }
+            }
+
+            const { messages, prependedCount } = prependOlderMessages(
+              state.messages,
+              olderPage,
+            )
+            return {
+              messages,
+              nextCursorMessage: nextCursor,
+              hasNextMessagePage: nextCursor !== null,
+              isLoadMoreMessage: false,
+              lastPrependedCount: prependedCount,
+              prependSeq: state.prependSeq + 1,
+              messagesConversationId: requestedConversationId,
+            }
           })
         } catch (error) {
-          // Reset the in-flight flag or the `isLoadMoreMessage` guard above
-          // would block every later scroll-up load for this store instance.
-          set({ isLoadMoreMessage: false })
+          // A request superseded by another conversation's load cannot release
+          // that request's loading guard.
+          if (requestId === latestLoadMoreRequestId) {
+            set({ isLoadMoreMessage: false })
+          }
           throw error
         }
       },
-
       loadInitialMessages: async (workspaceId: string, perPage: number) => {
         const {
           activeConversationId,
@@ -1393,7 +1846,10 @@ export const createChatStore = (initialState: ChatStoreInitialState = {}) => {
               messageIndexByClientId = new Map()
               for (const [index, currentMessage] of messages.entries()) {
                 messageIndexById.set(currentMessage.id, index)
-                if (currentMessage.clientId) {
+                if (
+                  currentMessage.clientId &&
+                  currentMessage.contactInboxId === ""
+                ) {
                   messageIndexByClientId.set(currentMessage.clientId, index)
                 }
               }
@@ -1411,6 +1867,7 @@ export const createChatStore = (initialState: ChatStoreInitialState = {}) => {
               }
               messageIndexById.delete(currentMessage.id)
               messageIndexById.set(message.id, matchingClientMessageIndex)
+              messageIndexByClientId.delete(message.clientId ?? "")
               continue
             }
             if (messageIndexById.has(message.id)) {
@@ -1428,7 +1885,10 @@ export const createChatStore = (initialState: ChatStoreInitialState = {}) => {
             for (let index = targetIndex; index < messages.length; index += 1) {
               const currentMessage = messages[index]
               messageIndexById.set(currentMessage.id, index)
-              if (currentMessage.clientId) {
+              if (
+                currentMessage.clientId &&
+                currentMessage.contactInboxId === ""
+              ) {
                 messageIndexByClientId.set(currentMessage.clientId, index)
               }
             }
@@ -1493,7 +1953,10 @@ export const createChatStore = (initialState: ChatStoreInitialState = {}) => {
         }
       },
 
-      updateContact: (contactId: string, data: Partial<ContactResource>) => {
+      updateContact: (
+        contactId: string,
+        data: Partial<ConversationContactResource>,
+      ) => {
         const { conversations } = get()
         const hasMatch = conversations.some((c) => c.contactId === contactId)
         if (!hasMatch) {

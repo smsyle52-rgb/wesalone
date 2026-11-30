@@ -19,6 +19,7 @@ import { connectionStateService } from "../connection/state-service"
 import { ChatbotXException } from "../errors"
 import { inboxService } from "../inbox/service"
 import { assertPublicUrl } from "../net/ssrf-guard"
+import { dispatchStagedInstalls } from "../template/installation-dispatch"
 import type { WorkspaceQuotaConsumption } from "../workspace/quota-consumption"
 import {
   generateApiChannelToken,
@@ -148,6 +149,10 @@ class IntegrationApiService extends BaseService {
         }),
     )
 
+    if (result.workspaceCreated) {
+      await dispatchStagedInstalls(result.workspaceId)
+    }
+
     // Sanctioned exception: `connect()` is reachable from `authActionClient`
     // (create-api.action.ts), which never puts `workspaceId` into the ALS
     // actor, so `this.audit()` would no-op. That session caller passes its
@@ -218,15 +223,19 @@ class IntegrationApiService extends BaseService {
   }
 
   async disconnect(input: DisconnectIntegrationApiInput): Promise<void> {
-    await db.transaction(async (tx) => {
-      await integrationApiRepository.deleteById(input.id, tx)
-      await connectionStateService.disconnectInbox({
-        inboxId: input.inboxId,
-        ownerId: input.ownerId,
-        workspaceId: input.workspaceId,
-        tx,
-      })
-    })
+    await connectionStateService.runDisconnectInTransaction(
+      {},
+      async (tx, pendingRelease) => {
+        await integrationApiRepository.deleteById(input.id, tx)
+        await connectionStateService.disconnectInbox({
+          inboxId: input.inboxId,
+          ownerId: input.ownerId,
+          workspaceId: input.workspaceId,
+          tx,
+          pendingRelease,
+        })
+      },
+    )
 
     await this.audit("delete", `revoked an API key (#${input.id})`)
   }

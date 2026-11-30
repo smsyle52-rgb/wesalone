@@ -1,4 +1,5 @@
 export {
+  EmbeddingProviderNotConfiguredError,
   embeddingModelKey,
   getEmbeddingProviderOptions,
   resolveEmbeddingModel,

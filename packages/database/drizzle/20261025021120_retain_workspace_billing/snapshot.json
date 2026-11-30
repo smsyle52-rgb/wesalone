@@ -1,0 +1,2359 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9cb9d9e1-e1a1-42c4-b7bd-8099d81756c4",
+  "prevIds": [
+    "2e489004-42f1-4a07-83d3-c6cd07aa47ca"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "WorkspaceBotMessageUsage"
+      ],
+      "writes": [
+        "s|tbl|public.WorkspaceBotMessageUsage",
+        "n|tbl|public.WorkspaceBotMessageUsage",
+        "e|tbl|public.WorkspaceBotMessageUsage",
+        "n|rel|public.WorkspaceBotMessageUsage",
+        "n|type|public.WorkspaceBotMessageUsage",
+        "n|rel|public.WorkspaceBotMessageUsage_pkey",
+        "n|rel|public.WorkspaceBotMessageUsage_workspaceId_periodStart_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "WorkspaceDeletionRecord"
+      ],
+      "writes": [
+        "s|tbl|public.WorkspaceDeletionRecord",
+        "n|tbl|public.WorkspaceDeletionRecord",
+        "e|tbl|public.WorkspaceDeletionRecord",
+        "n|rel|public.WorkspaceDeletionRecord",
+        "n|type|public.WorkspaceDeletionRecord",
+        "n|rel|public.WorkspaceDeletionRecord_pkey",
+        "n|rel|public.WorkspaceDeletionRecord_workspaceId_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "WorkspaceMac"
+      ],
+      "writes": [
+        "s|fk|public.WorkspaceMac.WorkspaceMac_workspaceId_Workspace_id_fkey",
+        "n|fk|public.WorkspaceMac.WorkspaceMac_workspaceId_Workspace_id_fkey",
+        "e|fk|public.WorkspaceMac.WorkspaceMac_workspaceId_Workspace_id_fkey",
+        "n|con|public.WorkspaceMac.WorkspaceMac_workspaceId_Workspace_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.WorkspaceMac",
+        "n|sch|public",
+        "e|col|public.WorkspaceMac.workspaceId"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "Workspace",
+        "deletionRequestedById"
+      ],
+      "writes": [
+        "s|col|public.Workspace.deletionRequestedById",
+        "n|col|public.Workspace.deletionRequestedById",
+        "e|col|public.Workspace.deletionRequestedById"
+      ],
+      "reads": [
+        "n|tbl|public.Workspace",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "Workspace",
+        "deletionRequestedAt"
+      ],
+      "writes": [
+        "s|col|public.Workspace.deletionRequestedAt",
+        "n|col|public.Workspace.deletionRequestedAt",
+        "e|col|public.Workspace.deletionRequestedAt"
+      ],
+      "reads": [
+        "n|tbl|public.Workspace",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "WorkspaceMac",
+        "ownerId"
+      ],
+      "writes": [
+        "s|col|public.WorkspaceMac.ownerId",
+        "n|col|public.WorkspaceMac.ownerId",
+        "e|col|public.WorkspaceMac.ownerId"
+      ],
+      "reads": [
+        "n|tbl|public.WorkspaceMac",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "WorkspaceMac",
+        "tenantId"
+      ],
+      "writes": [
+        "s|col|public.WorkspaceMac.tenantId",
+        "n|col|public.WorkspaceMac.tenantId",
+        "e|col|public.WorkspaceMac.tenantId"
+      ],
+      "reads": [
+        "n|tbl|public.WorkspaceMac",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "AIAgent",
+        "AIAgent_workspaceId_idx"
+      ],
+      "writes": [
+        "s|idx|public.AIAgent_workspaceId_idx",
+        "n|idx|public.AIAgent_workspaceId_idx",
+        "e|idx|public.AIAgent_workspaceId_idx",
+        "n|rel|public.AIAgent_workspaceId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.AIAgent",
+        "n|sch|public",
+        "n|col|public.AIAgent.workspaceId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "AIConversationEmbedding",
+        "AIConversationEmbedding_lookup_idx"
+      ],
+      "writes": [
+        "s|idx|public.AIConversationEmbedding_lookup_idx",
+        "n|idx|public.AIConversationEmbedding_lookup_idx",
+        "e|idx|public.AIConversationEmbedding_lookup_idx",
+        "n|rel|public.AIConversationEmbedding_lookup_idx"
+      ],
+      "reads": [
+        "n|tbl|public.AIConversationEmbedding",
+        "n|sch|public",
+        "n|col|public.AIConversationEmbedding.workspaceId",
+        "n|col|public.AIConversationEmbedding.conversationId",
+        "n|col|public.AIConversationEmbedding.sourceId",
+        "n|col|public.AIConversationEmbedding.status"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "AIEmbedding",
+        "AIEmbedding_aiFileId_idx"
+      ],
+      "writes": [
+        "s|idx|public.AIEmbedding_aiFileId_idx",
+        "n|idx|public.AIEmbedding_aiFileId_idx",
+        "e|idx|public.AIEmbedding_aiFileId_idx",
+        "n|rel|public.AIEmbedding_aiFileId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.AIEmbedding",
+        "n|sch|public",
+        "n|col|public.AIEmbedding.aiFileId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "AIFile",
+        "AIFile_workspaceId_idx"
+      ],
+      "writes": [
+        "s|idx|public.AIFile_workspaceId_idx",
+        "n|idx|public.AIFile_workspaceId_idx",
+        "e|idx|public.AIFile_workspaceId_idx",
+        "n|rel|public.AIFile_workspaceId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.AIFile",
+        "n|sch|public",
+        "n|col|public.AIFile.workspaceId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "AnalyticsEmailTopic",
+        "AnalyticsEmailTopic_contactId_idx"
+      ],
+      "writes": [
+        "s|idx|public.AnalyticsEmailTopic_contactId_idx",
+        "n|idx|public.AnalyticsEmailTopic_contactId_idx",
+        "e|idx|public.AnalyticsEmailTopic_contactId_idx",
+        "n|rel|public.AnalyticsEmailTopic_contactId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.AnalyticsEmailTopic",
+        "n|sch|public",
+        "n|col|public.AnalyticsEmailTopic.contactId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "AnalyticsEmailTopic",
+        "AnalyticsEmailTopic_conversationId_idx"
+      ],
+      "writes": [
+        "s|idx|public.AnalyticsEmailTopic_conversationId_idx",
+        "n|idx|public.AnalyticsEmailTopic_conversationId_idx",
+        "e|idx|public.AnalyticsEmailTopic_conversationId_idx",
+        "n|rel|public.AnalyticsEmailTopic_conversationId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.AnalyticsEmailTopic",
+        "n|sch|public",
+        "n|col|public.AnalyticsEmailTopic.conversationId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "AnalyticsEmailTopic",
+        "AnalyticsEmailTopic_contactInboxId_idx"
+      ],
+      "writes": [
+        "s|idx|public.AnalyticsEmailTopic_contactInboxId_idx",
+        "n|idx|public.AnalyticsEmailTopic_contactInboxId_idx",
+        "e|idx|public.AnalyticsEmailTopic_contactInboxId_idx",
+        "n|rel|public.AnalyticsEmailTopic_contactInboxId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.AnalyticsEmailTopic",
+        "n|sch|public",
+        "n|col|public.AnalyticsEmailTopic.contactInboxId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "CommentAutomationReply",
+        "CommentAutomationReply_workspaceId_idx"
+      ],
+      "writes": [
+        "s|idx|public.CommentAutomationReply_workspaceId_idx",
+        "n|idx|public.CommentAutomationReply_workspaceId_idx",
+        "e|idx|public.CommentAutomationReply_workspaceId_idx",
+        "n|rel|public.CommentAutomationReply_workspaceId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.CommentAutomationReply",
+        "n|sch|public",
+        "n|col|public.CommentAutomationReply.workspaceId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ContactOnBroadcast",
+        "ContactOnBroadcast_conversationId_idx"
+      ],
+      "writes": [
+        "s|idx|public.ContactOnBroadcast_conversationId_idx",
+        "n|idx|public.ContactOnBroadcast_conversationId_idx",
+        "e|idx|public.ContactOnBroadcast_conversationId_idx",
+        "n|rel|public.ContactOnBroadcast_conversationId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.ContactOnBroadcast",
+        "n|sch|public",
+        "n|col|public.ContactOnBroadcast.conversationId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ContactToTag",
+        "ContactToTag_tagId_idx"
+      ],
+      "writes": [
+        "s|idx|public.ContactToTag_tagId_idx",
+        "n|idx|public.ContactToTag_tagId_idx",
+        "e|idx|public.ContactToTag_tagId_idx",
+        "n|rel|public.ContactToTag_tagId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.ContactToTag",
+        "n|sch|public",
+        "n|col|public.ContactToTag.tagId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "FacebookLeadAdsLead",
+        "FacebookLeadAdsLead_contactId_idx"
+      ],
+      "writes": [
+        "s|idx|public.FacebookLeadAdsLead_contactId_idx",
+        "n|idx|public.FacebookLeadAdsLead_contactId_idx",
+        "e|idx|public.FacebookLeadAdsLead_contactId_idx",
+        "n|rel|public.FacebookLeadAdsLead_contactId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.FacebookLeadAdsLead",
+        "n|sch|public",
+        "n|col|public.FacebookLeadAdsLead.contactId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "Flow",
+        "Flow_workspaceId_idx"
+      ],
+      "writes": [
+        "s|idx|public.Flow_workspaceId_idx",
+        "n|idx|public.Flow_workspaceId_idx",
+        "e|idx|public.Flow_workspaceId_idx",
+        "n|rel|public.Flow_workspaceId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.Flow",
+        "n|sch|public",
+        "n|col|public.Flow.workspaceId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "FlowRun",
+        "FlowRun_workspaceId_idx"
+      ],
+      "writes": [
+        "s|idx|public.FlowRun_workspaceId_idx",
+        "n|idx|public.FlowRun_workspaceId_idx",
+        "e|idx|public.FlowRun_workspaceId_idx",
+        "n|rel|public.FlowRun_workspaceId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.FlowRun",
+        "n|sch|public",
+        "n|col|public.FlowRun.workspaceId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "FlowRun",
+        "FlowRun_flowId_idx"
+      ],
+      "writes": [
+        "s|idx|public.FlowRun_flowId_idx",
+        "n|idx|public.FlowRun_flowId_idx",
+        "e|idx|public.FlowRun_flowId_idx",
+        "n|rel|public.FlowRun_flowId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.FlowRun",
+        "n|sch|public",
+        "n|col|public.FlowRun.flowId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "FlowRun",
+        "FlowRun_flowVersionId_idx"
+      ],
+      "writes": [
+        "s|idx|public.FlowRun_flowVersionId_idx",
+        "n|idx|public.FlowRun_flowVersionId_idx",
+        "e|idx|public.FlowRun_flowVersionId_idx",
+        "n|rel|public.FlowRun_flowVersionId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.FlowRun",
+        "n|sch|public",
+        "n|col|public.FlowRun.flowVersionId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "FlowVersion",
+        "FlowVersion_workspaceId_idx"
+      ],
+      "writes": [
+        "s|idx|public.FlowVersion_workspaceId_idx",
+        "n|idx|public.FlowVersion_workspaceId_idx",
+        "e|idx|public.FlowVersion_workspaceId_idx",
+        "n|rel|public.FlowVersion_workspaceId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.FlowVersion",
+        "n|sch|public",
+        "n|col|public.FlowVersion.workspaceId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "FlowVersion",
+        "FlowVersion_flowId_idx"
+      ],
+      "writes": [
+        "s|idx|public.FlowVersion_flowId_idx",
+        "n|idx|public.FlowVersion_flowId_idx",
+        "e|idx|public.FlowVersion_flowId_idx",
+        "n|rel|public.FlowVersion_flowId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.FlowVersion",
+        "n|sch|public",
+        "n|col|public.FlowVersion.flowId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "InboxTeam",
+        "InboxTeam_workspaceId_idx"
+      ],
+      "writes": [
+        "s|idx|public.InboxTeam_workspaceId_idx",
+        "n|idx|public.InboxTeam_workspaceId_idx",
+        "e|idx|public.InboxTeam_workspaceId_idx",
+        "n|rel|public.InboxTeam_workspaceId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.InboxTeam",
+        "n|sch|public",
+        "n|col|public.InboxTeam.workspaceId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "LeaderboardAuditLog",
+        "LeaderboardAuditLog_workspaceId_idx"
+      ],
+      "writes": [
+        "s|idx|public.LeaderboardAuditLog_workspaceId_idx",
+        "n|idx|public.LeaderboardAuditLog_workspaceId_idx",
+        "e|idx|public.LeaderboardAuditLog_workspaceId_idx",
+        "n|rel|public.LeaderboardAuditLog_workspaceId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.LeaderboardAuditLog",
+        "n|sch|public",
+        "n|col|public.LeaderboardAuditLog.workspaceId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "LeaderboardParticipant",
+        "LeaderboardParticipant_workspaceId_idx"
+      ],
+      "writes": [
+        "s|idx|public.LeaderboardParticipant_workspaceId_idx",
+        "n|idx|public.LeaderboardParticipant_workspaceId_idx",
+        "e|idx|public.LeaderboardParticipant_workspaceId_idx",
+        "n|rel|public.LeaderboardParticipant_workspaceId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.LeaderboardParticipant",
+        "n|sch|public",
+        "n|col|public.LeaderboardParticipant.workspaceId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "LeaderboardParticipant",
+        "LeaderboardParticipant_referrerContactId_idx"
+      ],
+      "writes": [
+        "s|idx|public.LeaderboardParticipant_referrerContactId_idx",
+        "n|idx|public.LeaderboardParticipant_referrerContactId_idx",
+        "e|idx|public.LeaderboardParticipant_referrerContactId_idx",
+        "n|rel|public.LeaderboardParticipant_referrerContactId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.LeaderboardParticipant",
+        "n|sch|public",
+        "n|col|public.LeaderboardParticipant.referrerContactId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "MiniAppUpload",
+        "MiniAppUpload_contactId_idx"
+      ],
+      "writes": [
+        "s|idx|public.MiniAppUpload_contactId_idx",
+        "n|idx|public.MiniAppUpload_contactId_idx",
+        "e|idx|public.MiniAppUpload_contactId_idx",
+        "n|rel|public.MiniAppUpload_contactId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.MiniAppUpload",
+        "n|sch|public",
+        "n|col|public.MiniAppUpload.contactId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "MinigameContact",
+        "MinigameContact_referrerContactId_idx"
+      ],
+      "writes": [
+        "s|idx|public.MinigameContact_referrerContactId_idx",
+        "n|idx|public.MinigameContact_referrerContactId_idx",
+        "e|idx|public.MinigameContact_referrerContactId_idx",
+        "n|rel|public.MinigameContact_referrerContactId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.MinigameContact",
+        "n|sch|public",
+        "n|col|public.MinigameContact.referrerContactId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "MinigameContact",
+        "MinigameContact_contactInboxId_idx"
+      ],
+      "writes": [
+        "s|idx|public.MinigameContact_contactInboxId_idx",
+        "n|idx|public.MinigameContact_contactInboxId_idx",
+        "e|idx|public.MinigameContact_contactInboxId_idx",
+        "n|rel|public.MinigameContact_contactInboxId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.MinigameContact",
+        "n|sch|public",
+        "n|col|public.MinigameContact.contactInboxId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "QuestionnaireSubmission",
+        "QuestionnaireSubmission_contactId_idx"
+      ],
+      "writes": [
+        "s|idx|public.QuestionnaireSubmission_contactId_idx",
+        "n|idx|public.QuestionnaireSubmission_contactId_idx",
+        "e|idx|public.QuestionnaireSubmission_contactId_idx",
+        "n|rel|public.QuestionnaireSubmission_contactId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.QuestionnaireSubmission",
+        "n|sch|public",
+        "n|col|public.QuestionnaireSubmission.contactId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "QuestionnaireSubmission",
+        "QuestionnaireSubmission_conversationId_idx"
+      ],
+      "writes": [
+        "s|idx|public.QuestionnaireSubmission_conversationId_idx",
+        "n|idx|public.QuestionnaireSubmission_conversationId_idx",
+        "e|idx|public.QuestionnaireSubmission_conversationId_idx",
+        "n|rel|public.QuestionnaireSubmission_conversationId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.QuestionnaireSubmission",
+        "n|sch|public",
+        "n|col|public.QuestionnaireSubmission.conversationId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "QuestionnaireSubmission",
+        "QuestionnaireSubmission_currentQuestionId_idx"
+      ],
+      "writes": [
+        "s|idx|public.QuestionnaireSubmission_currentQuestionId_idx",
+        "n|idx|public.QuestionnaireSubmission_currentQuestionId_idx",
+        "e|idx|public.QuestionnaireSubmission_currentQuestionId_idx",
+        "n|rel|public.QuestionnaireSubmission_currentQuestionId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.QuestionnaireSubmission",
+        "n|sch|public",
+        "n|col|public.QuestionnaireSubmission.currentQuestionId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "SavedReply",
+        "SavedReply_workspaceId_idx"
+      ],
+      "writes": [
+        "s|idx|public.SavedReply_workspaceId_idx",
+        "n|idx|public.SavedReply_workspaceId_idx",
+        "e|idx|public.SavedReply_workspaceId_idx",
+        "n|rel|public.SavedReply_workspaceId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.SavedReply",
+        "n|sch|public",
+        "n|col|public.SavedReply.workspaceId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "SavedReplyImage",
+        "SavedReplyImage_workspaceId_idx"
+      ],
+      "writes": [
+        "s|idx|public.SavedReplyImage_workspaceId_idx",
+        "n|idx|public.SavedReplyImage_workspaceId_idx",
+        "e|idx|public.SavedReplyImage_workspaceId_idx",
+        "n|rel|public.SavedReplyImage_workspaceId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.SavedReplyImage",
+        "n|sch|public",
+        "n|col|public.SavedReplyImage.workspaceId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "SequenceDispatch",
+        "SequenceDispatch_sequenceId_idx"
+      ],
+      "writes": [
+        "s|idx|public.SequenceDispatch_sequenceId_idx",
+        "n|idx|public.SequenceDispatch_sequenceId_idx",
+        "e|idx|public.SequenceDispatch_sequenceId_idx",
+        "n|rel|public.SequenceDispatch_sequenceId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.SequenceDispatch",
+        "n|sch|public",
+        "n|col|public.SequenceDispatch.sequenceId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "SequenceDispatch",
+        "SequenceDispatch_stepId_idx"
+      ],
+      "writes": [
+        "s|idx|public.SequenceDispatch_stepId_idx",
+        "n|idx|public.SequenceDispatch_stepId_idx",
+        "e|idx|public.SequenceDispatch_stepId_idx",
+        "n|rel|public.SequenceDispatch_stepId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.SequenceDispatch",
+        "n|sch|public",
+        "n|col|public.SequenceDispatch.stepId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "WorkspaceBotMessageUsage",
+        "WorkspaceBotMessageUsage_ownerId_periodStart_idx"
+      ],
+      "writes": [
+        "s|idx|public.WorkspaceBotMessageUsage_ownerId_periodStart_idx",
+        "n|idx|public.WorkspaceBotMessageUsage_ownerId_periodStart_idx",
+        "e|idx|public.WorkspaceBotMessageUsage_ownerId_periodStart_idx",
+        "n|rel|public.WorkspaceBotMessageUsage_ownerId_periodStart_idx"
+      ],
+      "reads": [
+        "n|tbl|public.WorkspaceBotMessageUsage",
+        "n|sch|public",
+        "n|col|public.WorkspaceBotMessageUsage.ownerId",
+        "n|col|public.WorkspaceBotMessageUsage.periodStart"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "WorkspaceBotMessageUsage",
+        "WorkspaceBotMessageUsage_tenantId_periodStart_idx"
+      ],
+      "writes": [
+        "s|idx|public.WorkspaceBotMessageUsage_tenantId_periodStart_idx",
+        "n|idx|public.WorkspaceBotMessageUsage_tenantId_periodStart_idx",
+        "e|idx|public.WorkspaceBotMessageUsage_tenantId_periodStart_idx",
+        "n|rel|public.WorkspaceBotMessageUsage_tenantId_periodStart_idx"
+      ],
+      "reads": [
+        "n|tbl|public.WorkspaceBotMessageUsage",
+        "n|sch|public",
+        "n|col|public.WorkspaceBotMessageUsage.tenantId",
+        "n|col|public.WorkspaceBotMessageUsage.periodStart"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "WorkspaceDeletionRecord",
+        "WorkspaceDeletionRecord_ownerEmail_idx"
+      ],
+      "writes": [
+        "s|idx|public.WorkspaceDeletionRecord_ownerEmail_idx",
+        "n|idx|public.WorkspaceDeletionRecord_ownerEmail_idx",
+        "e|idx|public.WorkspaceDeletionRecord_ownerEmail_idx",
+        "n|rel|public.WorkspaceDeletionRecord_ownerEmail_idx"
+      ],
+      "reads": [
+        "n|tbl|public.WorkspaceDeletionRecord",
+        "n|sch|public",
+        "n|col|public.WorkspaceDeletionRecord.ownerEmail"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "WorkspaceMac",
+        "WorkspaceMac_ownerId_periodStart_idx"
+      ],
+      "writes": [
+        "s|idx|public.WorkspaceMac_ownerId_periodStart_idx",
+        "n|idx|public.WorkspaceMac_ownerId_periodStart_idx",
+        "e|idx|public.WorkspaceMac_ownerId_periodStart_idx",
+        "n|rel|public.WorkspaceMac_ownerId_periodStart_idx"
+      ],
+      "reads": [
+        "n|tbl|public.WorkspaceMac",
+        "n|sch|public",
+        "n|col|public.WorkspaceMac.ownerId",
+        "n|col|public.WorkspaceMac.periodStart"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "WorkspaceMac",
+        "WorkspaceMac_tenantId_periodStart_idx"
+      ],
+      "writes": [
+        "s|idx|public.WorkspaceMac_tenantId_periodStart_idx",
+        "n|idx|public.WorkspaceMac_tenantId_periodStart_idx",
+        "e|idx|public.WorkspaceMac_tenantId_periodStart_idx",
+        "n|rel|public.WorkspaceMac_tenantId_periodStart_idx"
+      ],
+      "reads": [
+        "n|tbl|public.WorkspaceMac",
+        "n|sch|public",
+        "n|col|public.WorkspaceMac.tenantId",
+        "n|col|public.WorkspaceMac.periodStart"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "WorkspaceBotMessageUsage"
+      ],
+      "writes": [
+        "s|fk|public.WorkspaceBotMessageUsage.WorkspaceBotMessageUsage_ownerId_User_id_fkey",
+        "n|fk|public.WorkspaceBotMessageUsage.WorkspaceBotMessageUsage_ownerId_User_id_fkey",
+        "e|fk|public.WorkspaceBotMessageUsage.WorkspaceBotMessageUsage_ownerId_User_id_fkey",
+        "n|con|public.WorkspaceBotMessageUsage.WorkspaceBotMessageUsage_ownerId_User_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.WorkspaceBotMessageUsage",
+        "n|sch|public",
+        "n|tbl|public.User",
+        "n|sch|public",
+        "n|col|public.WorkspaceBotMessageUsage.ownerId",
+        "n|col|public.User.id",
+        "e|uniqueness|public.User.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "WorkspaceMac"
+      ],
+      "writes": [
+        "s|fk|public.WorkspaceMac.WorkspaceMac_ownerId_User_id_fkey",
+        "n|fk|public.WorkspaceMac.WorkspaceMac_ownerId_User_id_fkey",
+        "e|fk|public.WorkspaceMac.WorkspaceMac_ownerId_User_id_fkey",
+        "n|con|public.WorkspaceMac.WorkspaceMac_ownerId_User_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.WorkspaceMac",
+        "n|sch|public",
+        "n|tbl|public.User",
+        "n|sch|public",
+        "n|col|public.WorkspaceMac.ownerId",
+        "n|col|public.User.id",
+        "e|uniqueness|public.User.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "WorkspaceBotMessageUsage",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "WorkspaceDeletionRecord",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Workspace",
+        "name": "deletionRequestedById",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Workspace",
+        "name": "deletionRequestedAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceBotMessageUsage",
+        "name": "id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceBotMessageUsage",
+        "name": "createdAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceBotMessageUsage",
+        "name": "updatedAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceBotMessageUsage",
+        "name": "workspaceId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceBotMessageUsage",
+        "name": "ownerId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceBotMessageUsage",
+        "name": "tenantId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceBotMessageUsage",
+        "name": "periodStart",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceBotMessageUsage",
+        "name": "periodEnd",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceBotMessageUsage",
+        "name": "count",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceDeletionRecord",
+        "name": "id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceDeletionRecord",
+        "name": "createdAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceDeletionRecord",
+        "name": "updatedAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceDeletionRecord",
+        "name": "workspaceId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceDeletionRecord",
+        "name": "workspaceName",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceDeletionRecord",
+        "name": "ownerId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceDeletionRecord",
+        "name": "ownerEmail",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceDeletionRecord",
+        "name": "tenantId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceDeletionRecord",
+        "name": "deletionRequestedById",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceDeletionRecord",
+        "name": "deletionRequestedByEmail",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceDeletionRecord",
+        "name": "deletionRequestedAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceDeletionRecord",
+        "name": "scheduledDeletionAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceDeletionRecord",
+        "name": "purgedAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceDeletionRecord",
+        "name": "usageSnapshot",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceDeletionRecord",
+        "name": "details",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceMac",
+        "name": "ownerId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceMac",
+        "name": "tenantId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "AIAgent",
+        "name": "AIAgent_workspaceId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspaceId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "AIConversationEmbedding",
+        "name": "AIConversationEmbedding_lookup_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspaceId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "conversationId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "sourceId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "AIEmbedding",
+        "name": "AIEmbedding_aiFileId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "aiFileId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "AIFile",
+        "name": "AIFile_workspaceId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspaceId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "AnalyticsEmailTopic",
+        "name": "AnalyticsEmailTopic_contactId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "contactId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"contactId\" IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "AnalyticsEmailTopic",
+        "name": "AnalyticsEmailTopic_conversationId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "conversationId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"conversationId\" IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "AnalyticsEmailTopic",
+        "name": "AnalyticsEmailTopic_contactInboxId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "contactInboxId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"contactInboxId\" IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "CommentAutomationReply",
+        "name": "CommentAutomationReply_workspaceId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspaceId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ContactOnBroadcast",
+        "name": "ContactOnBroadcast_conversationId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "conversationId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ContactToTag",
+        "name": "ContactToTag_tagId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "tagId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "FacebookLeadAdsLead",
+        "name": "FacebookLeadAdsLead_contactId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "contactId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"contactId\" IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Flow",
+        "name": "Flow_workspaceId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspaceId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "FlowRun",
+        "name": "FlowRun_workspaceId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspaceId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "FlowRun",
+        "name": "FlowRun_flowId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "flowId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "FlowRun",
+        "name": "FlowRun_flowVersionId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "flowVersionId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "FlowVersion",
+        "name": "FlowVersion_workspaceId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspaceId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "FlowVersion",
+        "name": "FlowVersion_flowId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "flowId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "InboxTeam",
+        "name": "InboxTeam_workspaceId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspaceId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "LeaderboardAuditLog",
+        "name": "LeaderboardAuditLog_workspaceId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspaceId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "LeaderboardParticipant",
+        "name": "LeaderboardParticipant_workspaceId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspaceId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "LeaderboardParticipant",
+        "name": "LeaderboardParticipant_referrerContactId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "referrerContactId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"referrerContactId\" IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "MiniAppUpload",
+        "name": "MiniAppUpload_contactId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "contactId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"contactId\" IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "MinigameContact",
+        "name": "MinigameContact_referrerContactId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "referrerContactId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"referrerContactId\" IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "MinigameContact",
+        "name": "MinigameContact_contactInboxId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "contactInboxId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"contactInboxId\" IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "QuestionnaireSubmission",
+        "name": "QuestionnaireSubmission_contactId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "contactId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "QuestionnaireSubmission",
+        "name": "QuestionnaireSubmission_conversationId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "conversationId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"conversationId\" IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "QuestionnaireSubmission",
+        "name": "QuestionnaireSubmission_currentQuestionId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "currentQuestionId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"currentQuestionId\" IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "SavedReply",
+        "name": "SavedReply_workspaceId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspaceId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "SavedReplyImage",
+        "name": "SavedReplyImage_workspaceId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspaceId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "SequenceDispatch",
+        "name": "SequenceDispatch_sequenceId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "sequenceId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "SequenceDispatch",
+        "name": "SequenceDispatch_stepId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "stepId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceBotMessageUsage",
+        "name": "WorkspaceBotMessageUsage_ownerId_periodStart_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "ownerId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "periodStart",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceBotMessageUsage",
+        "name": "WorkspaceBotMessageUsage_tenantId_periodStart_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "tenantId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "periodStart",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceDeletionRecord",
+        "name": "WorkspaceDeletionRecord_ownerEmail_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "ownerEmail",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceMac",
+        "name": "WorkspaceMac_ownerId_periodStart_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "ownerId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "periodStart",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceMac",
+        "name": "WorkspaceMac_tenantId_periodStart_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "tenantId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "periodStart",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceBotMessageUsage",
+        "name": "WorkspaceBotMessageUsage_ownerId_User_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "ownerId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "User",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceMac",
+        "name": "WorkspaceMac_ownerId_User_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "ownerId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "User",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceBotMessageUsage",
+        "name": "WorkspaceBotMessageUsage_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceDeletionRecord",
+        "name": "WorkspaceDeletionRecord_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceBotMessageUsage",
+        "name": "WorkspaceBotMessageUsage_workspaceId_periodStart_key",
+        "nameExplicit": true,
+        "columns": [
+          "workspaceId",
+          "periodStart"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "WorkspaceDeletionRecord",
+        "name": "WorkspaceDeletionRecord_workspaceId_key",
+        "nameExplicit": true,
+        "columns": [
+          "workspaceId"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"WorkspaceMac\",\"WorkspaceMac_workspaceId_Workspace_id_fkey\"]"
+    }
+  ]
+}

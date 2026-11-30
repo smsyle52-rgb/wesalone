@@ -1,4 +1,4 @@
-import { getChannelFlowPolicy } from "@chatbotx.io/flow-config"
+import { getChannelFlowPolicy, stepSupport } from "@chatbotx.io/flow-config"
 import { Button } from "@chatbotx.io/ui/components/ui/button"
 import { channelTypes } from "@chatbotx.io/utils/channel"
 import { WorkflowIcon } from "lucide-react"
@@ -8,7 +8,9 @@ import { SelectFlowDialog } from "@/features/flows/components/select-flow-dialog
 import SavedReplyManage from "@/features/saved-replies/saved-reply-manage"
 import type { SavedReplyResource } from "@/features/saved-replies/schema/resource"
 import { useChatStore } from "../../chat/store/chat-store-provider"
+import { CreateAppointmentDialogTrigger } from "./create-appointment-trigger"
 import EmojiPicker from "./emoji-picker"
+import { SendChannelPostDialogTrigger } from "./send-channel-post-trigger"
 import { SendProductsDialogTrigger } from "./send-products-trigger"
 
 type InputMenuProps = {
@@ -65,6 +67,15 @@ export const InputMenu = ({
   const canSendProducts =
     channel.success &&
     Boolean(getChannelFlowPolicy(channel.data)?.productMessages)
+  // Same for posts: the channel's policy says whether it can send one.
+  const canSendChannelPost =
+    channel.success &&
+    Boolean(getChannelFlowPolicy(channel.data)?.channelPostShare)
+  // The booking link travels in a URL button, not in the text: a channel that
+  // cannot send text with buttons would deliver the prompt without the link.
+  const canSendBookingLink =
+    channel.success &&
+    getChannelFlowPolicy(channel.data)?.steps.sendText === stepSupport.full
 
   return (
     <>
@@ -79,6 +90,18 @@ export const InputMenu = ({
         <SendProductsDialogTrigger
           bypassThreadControlLock={bypassThreadControlLock}
           channel={channel.data}
+          inboxId={contactInbox.inboxId}
+        />
+      )}
+      {!activePost && canSendChannelPost && contactInbox && (
+        <SendChannelPostDialogTrigger
+          bypassThreadControlLock={bypassThreadControlLock}
+          inboxId={contactInbox.inboxId}
+        />
+      )}
+      {!activePost && canSendBookingLink && contactInbox && (
+        <CreateAppointmentDialogTrigger
+          bypassThreadControlLock={bypassThreadControlLock}
           inboxId={contactInbox.inboxId}
         />
       )}

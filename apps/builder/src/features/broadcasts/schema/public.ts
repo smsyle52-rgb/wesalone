@@ -14,6 +14,10 @@ import { zodBigintAsString } from "@chatbotx.io/utils"
 import { recurrenceRuleSchema } from "@chatbotx.io/utils/recurrence"
 import { z } from "zod"
 import { strictContactFilter } from "@/features/contacts/schema/public/crud"
+import {
+  countModeRequestShape,
+  countResultShape,
+} from "@/features/contacts/schema/query"
 import { publicListRequest } from "@/lib/public-api/list"
 import {
   broadcastRunDateSchema,
@@ -32,7 +36,7 @@ export const publicListBroadcastContactsRequest = z.object({
     "Broadcast id. Get it from `broadcasts.list`.",
   ),
   eventType: broadcastEventType.describe(
-    "Event to filter recipients by: `message:sent`, `message:delivered`, `message:seen`, `message:failed` or `flow:clicked`. `message:received` and `flow:ref` are accepted but not tracked per recipient, so they return the same list as `message:delivered`.",
+    "Event to filter recipients by: `message:sent`, `message:delivered`, `message:seen`, `message:failed` or `flow:clicked`, or `contactInfo:phoneCaptured` / `contactInfo:emailCaptured` for the contacts who left a phone number / an email after the broadcast (newest first; `occurredAt` is when they sent it). `message:received` and `flow:ref` are accepted but not tracked per recipient, so they return the same list as `message:delivered`.",
   ),
   page: publicListRequest.shape.page,
   perPage: publicListRequest.shape.perPage,
@@ -178,6 +182,7 @@ export const previewBroadcastAudiencePublicRequest = z
       .max(50)
       .optional()
       .describe("Rows per page, 1-50. Defaults to 20."),
+    countMode: countModeRequestShape.countMode,
   })
   .refine(isAudienceRangeOrdered, {
     path: ["audienceRangeEnd"],
@@ -188,8 +193,9 @@ export const previewBroadcastAudiencePublicResponse = z.object({
   total: z
     .number()
     .describe(
-      "Size of the whole audience (the audience window applied), not just this page. A contact on several channels counts once per channel.",
+      "Size of the whole audience (the audience window applied), not just this page. A contact on several channels counts once per channel. A lower bound when `totalCountCapped` is true.",
     ),
+  ...countResultShape,
   data: z.array(
     z.object({
       contactId: z.string().describe("Contact id."),
@@ -356,7 +362,7 @@ export const listBroadcastRunGroupsPublicRequest = z.object({
 const runStatsResource = z
   .record(z.string(), z.number())
   .describe(
-    "Recipient counts by event: `message:sent`, `message:delivered`, `message:seen`, `flow:clicked`, `message:failed`.",
+    "Recipient counts by event: `message:sent`, `message:delivered`, `message:seen`, `flow:clicked`, `message:failed`, `contactInfo:phoneCaptured`, `contactInfo:emailCaptured`.",
   )
 
 export const listBroadcastRunGroupsPublicResponse = z.object({

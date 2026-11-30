@@ -1,0 +1,64 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e8077a7b-4fab-4c23-9af0-ad87c34468b8",
+  "prevIds": [
+    "52a0e4c2-4632-49fa-9b3f-8cfc72f316a2"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "InboxTeamMember",
+        "InboxTeamMember_userId_inboxTeamId_idx"
+      ],
+      "writes": [
+        "s|idx|public.InboxTeamMember_userId_inboxTeamId_idx",
+        "n|idx|public.InboxTeamMember_userId_inboxTeamId_idx",
+        "e|idx|public.InboxTeamMember_userId_inboxTeamId_idx",
+        "n|rel|public.InboxTeamMember_userId_inboxTeamId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.InboxTeamMember",
+        "n|sch|public",
+        "n|col|public.InboxTeamMember.userId",
+        "n|col|public.InboxTeamMember.inboxTeamId"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "InboxTeamMember",
+        "name": "InboxTeamMember_userId_inboxTeamId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "userId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "inboxTeamId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

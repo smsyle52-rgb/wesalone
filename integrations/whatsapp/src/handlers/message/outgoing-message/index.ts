@@ -14,6 +14,7 @@ import {
   type WhatsappOptionListStepSchema,
 } from "@chatbotx.io/flow-config"
 import {
+  assertManualSendWindowOpen,
   contentTypes,
   getWhatsappCallPermissionRequest,
   isMessageProductEntity,
@@ -45,6 +46,7 @@ import type {
   WhatsappAuthValue,
 } from "../../../schema"
 import { clampText, messageLimits } from "../message-limits"
+import { prepareOutboundMedia } from "./outbound-media"
 import { generateOutgoingMessages as convertFlowStepCarousel } from "./send-carousel"
 import {
   convertFlowStepImage,
@@ -388,6 +390,24 @@ export const handledOutgoingContentEntities = [
   "product_message",
 ] as const satisfies readonly MessageProductEntity["type"][]
 
+type SendMessageData = Parameters<
+  MessageHandlers<WhatsappAuthValue>["sendMessage"]
+>[0]["data"]
+
+function assertWhatsappManualSendWindowOpen(props: {
+  contact: SendMessageData["contact"]
+  sendFrom: SendMessageData["sendFrom"]
+}): void {
+  assertManualSendWindowOpen({
+    channel: "whatsapp",
+    sendFrom: props.sendFrom,
+    lastIncomingMessageAt: props.contact.lastIncomingMessageAt,
+    code: "whatsapp_messaging_window_closed",
+    message:
+      "Cannot send a free-form WhatsApp message more than 24 hours after the contact's last message; send a template instead",
+  })
+}
+
 export const sendMessage: MessageHandlers<WhatsappAuthValue>["sendMessage"] =
   async (props) => {
     const {
@@ -421,6 +441,8 @@ export const sendMessage: MessageHandlers<WhatsappAuthValue>["sendMessage"] =
       }
     }
 
+    // Last-line gate: the window can close while the job waits in the queue.
+    assertWhatsappManualSendWindowOpen({ contact, sendFrom })
     const whatsappClient = getWhatsappClient(ctx.auth)
     const messageIds: string[] = []
     let sentCount = 0
@@ -437,6 +459,7 @@ export const sendMessage: MessageHandlers<WhatsappAuthValue>["sendMessage"] =
           continue
         }
 
+        await prepareOutboundMedia(whatsappMessage, ctx)
         logger.debug(
           {
             phoneId: ctx.auth.metadata.phoneNumber.id,
@@ -510,8 +533,11 @@ export const sendFlowStep: MessageHandlers<WhatsappAuthValue>["sendFlowStep"] =
   async (props) => {
     const {
       ctx,
-      data: { step, contact },
+      data: { step, contact, sendFrom },
     } = props
+    if (step.stepType !== stepTypes.enum.sendWaTemplateMessage) {
+      assertWhatsappManualSendWindowOpen({ contact, sendFrom })
+    }
     const whatsappClient = getWhatsappClient(ctx.auth)
     const messageIds: string[] = []
     let sentCount = 0
@@ -525,6 +551,7 @@ export const sendFlowStep: MessageHandlers<WhatsappAuthValue>["sendFlowStep"] =
           continue
         }
 
+        await prepareOutboundMedia(whatsappMessage, ctx)
         let sendResponse: ServerErrorResponse | ServerSentMessageResponse
 
         if (isRawWhatsappMessage(whatsappMessage) || isBsuidKeyedRecipient) {

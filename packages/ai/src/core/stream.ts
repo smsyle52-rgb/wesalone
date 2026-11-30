@@ -247,6 +247,82 @@ export function processTextForImagesAndLinks(text: string): string[] {
   return getMeaningfulParts(parts)
 }
 
+type StepStreamPart = { type: string; text?: string; error?: unknown }
+
+/**
+ * The AI SDK swallows a throw from `streamText`'s `onError` and only reports a
+ * provider failure as an `error` part. Skipping that part ends the stream with
+ * no text and no exception, so a reply chain never learns its model failed and
+ * never hands the turn to the next one. Rethrow it where the text is read.
+ */
+const throwIfErrorPart = (part: StepStreamPart): void => {
+  if (part.type === "error") {
+    throw part.error instanceof Error
+      ? part.error
+      : new Error(String(part.error ?? "AI stream error"))
+  }
+}
+
+/**
+ * `streamText().textStream` concatenates every step's text with no separator,
+ * so text a model writes before a tool call runs straight into the text it
+ * writes after the tool result ("…the sleeve.I've noted…"). Rebuild the text
+ * stream from `result.stream` with a paragraph break between steps, so
+ * `processStreamingText` treats each step's text as its own segment.
+ */
+export async function* toStepSeparatedTextStream(
+  stream: AsyncIterable<StepStreamPart>,
+): AsyncIterable<string> {
+  let hasText = false
+  let pendingStepBreak = false
+
+  for await (const part of stream) {
+    throwIfErrorPart(part)
+    if (part.type === "start-step") {
+      pendingStepBreak = hasText
+      continue
+    }
+    if (part.type !== "text-delta" || !part.text) {
+      continue
+    }
+    if (pendingStepBreak) {
+      pendingStepBreak = false
+      yield PARAGRAPH_SEPARATOR
+    }
+    hasText = true
+    yield part.text
+  }
+}
+
+/**
+ * Text of the final step only. A model may write prose before a tool call
+ * ("I'll analyze your image…"); `textStream` joins that to the answer written
+ * after the tool result. A caller that needs the answer alone — rich mode
+ * parses it as one JSON document — takes the last step's text and drops the
+ * earlier steps'. The stream is buffered, so the text arrives once the last
+ * step ends.
+ */
+export async function* toFinalStepTextStream(
+  stream: AsyncIterable<StepStreamPart>,
+): AsyncIterable<string> {
+  let finalStepText = ""
+
+  for await (const part of stream) {
+    throwIfErrorPart(part)
+    if (part.type === "start-step") {
+      finalStepText = ""
+      continue
+    }
+    if (part.type === "text-delta" && part.text) {
+      finalStepText += part.text
+    }
+  }
+
+  if (finalStepText) {
+    yield finalStepText
+  }
+}
+
 export async function processStreamingText(
   textStream: AsyncIterable<string>,
   onSegment: (segment: string, parts: string[]) => Promise<void>,

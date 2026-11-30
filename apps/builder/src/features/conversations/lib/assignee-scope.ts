@@ -1,7 +1,7 @@
 import { conversationService, inboxTeamService } from "@chatbotx.io/business"
+import { getAssignedContactsUserId } from "@chatbotx.io/business/contact/permission-scope"
 import { notFoundException } from "@chatbotx.io/business/errors"
 import type { WorkspaceMemberPermissions } from "@chatbotx.io/database/partials"
-import { getAssignedContactsUserId } from "@/features/contacts/permissions"
 import { hasContactsAccess } from "@/lib/auth/permission-routes"
 import {
   buildAssigneeScopeWhere,

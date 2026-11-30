@@ -10,9 +10,18 @@ vi.mock("@/features/response-sla/provider/response-sla-hook", () => ({
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string, values?: { count?: number }) =>
     values?.count === undefined ? key : `${key}:${values.count}`,
-  useFormatter: () => ({ dateTime: (at: Date) => at.toISOString() }),
+  useFormatter: () => ({
+    dateTime: (at: Date) => at.toISOString(),
+    list: (items: string[]) => items.join(", "),
+  }),
+  useLocale: () => "en",
 }))
 
+vi.mock("@/features/translation/hooks/use-translation-settings", () => ({
+  // Translation off for the workspace: the inbox renders exactly as before.
+  useTranslationSettings: () => ({ data: undefined }),
+  useInvalidateTranslation: () => vi.fn(),
+}))
 const executeReadActionMock = vi.fn()
 vi.mock("@/features/conversations/hooks/use-mark-conversation-read", () => ({
   useMarkConversationRead: () => executeReadActionMock,
@@ -41,10 +50,11 @@ vi.mock(
   }),
 )
 
+const selectAdBadgeMock = vi.fn<() => unknown>(() => null)
 vi.mock("@/features/conversations/utils/ad-badge", () => ({
-  selectAdBadge: () => null,
+  selectAdBadge: () => selectAdBadgeMock(),
   selectGoogleAdsBadge: () => null,
-  adBadgeLabelKey: () => "whatsapp.calls.ringingBadge",
+  adBadgeLabelKey: () => "fields.adReferral.ads",
   googleAdsBadgeLabelKey: () => "fields.adReferral.googleAds",
 }))
 
@@ -93,6 +103,7 @@ const makeConversation = (
     lastActivityAt: null,
     assignedUserId: null,
     assignedInboxTeamId: null,
+    recentParticipants: [],
     ...overrides,
   }) as unknown as ListConversationItemResource
 
@@ -113,12 +124,15 @@ const ringingCall2 = {
   contactName: "Grace Hopper",
 }
 
+const SHRINK_CLASS = /(^|\s)shrink(\s|$)/
+
 describe("ConversationItem", () => {
   let container: HTMLDivElement
   let root: Root
   const onSelect = vi.fn()
 
   beforeEach(() => {
+    selectAdBadgeMock.mockReturnValue(null)
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
     vi.clearAllMocks()
     resolveCallPreviewKindMock.mockReturnValue(undefined)
@@ -137,11 +151,13 @@ describe("ConversationItem", () => {
   const render = (
     conversation: ListConversationItemResource,
     assigneeOptionNameByValue = new Map<string, string>(),
+    canViewEmailAndPhone = true,
   ) =>
     act(() => {
       root.render(
         <ConversationItem
           assigneeOptionNameByValue={assigneeOptionNameByValue}
+          canViewEmailAndPhone={canViewEmailAndPhone}
           conversation={conversation}
           onSelect={onSelect}
         />,
@@ -159,6 +175,257 @@ describe("ConversationItem", () => {
       container.querySelector(`[aria-label="whatsapp.calls.reject"]`),
     ).toBeNull()
   })
+  test("shows an avatar for each member who replied, named in its label", async () => {
+    await render(
+      makeConversation({
+        recentParticipants: [
+          {
+            userId: "u1",
+            name: "Hoàng",
+            image: null,
+            lastRepliedAt: new Date("2026-11-20T10:00:00Z"),
+          },
+          {
+            userId: "u2",
+            name: "Hùng",
+            image: null,
+            lastRepliedAt: new Date("2026-11-19T10:00:00Z"),
+          },
+        ],
+      }),
+    )
+
+    const stack = container.querySelector(`[aria-label="joined"]`)
+    expect(stack).not.toBeNull()
+    expect(container.textContent).toContain("Ho")
+    expect(container.textContent).toContain("Hù")
+  })
+
+  describe("contact tag chips", () => {
+    const withTags = (
+      names: string[],
+      tagCount: number,
+      color: string | null = null,
+    ): ListConversationItemResource =>
+      makeConversation({
+        contact: {
+          fullName: "Ada Lovelace",
+          tagCount,
+          tagPreview: names.map((name) => ({ id: `id-${name}`, name, color })),
+        } as unknown as ListConversationItemResource["contact"],
+      })
+
+    test("a contact with no tags shows no chips and no overflow", async () => {
+      await render(withTags([], 0))
+
+      expect(container.textContent).not.toContain("more:")
+    })
+
+    test("a contact with a few tags shows each of them and no +N", async () => {
+      await render(withTags(["alpha", "beta"], 2))
+
+      expect(container.textContent).toContain("alpha")
+      expect(container.textContent).toContain("beta")
+      expect(container.textContent).not.toContain("more:")
+    })
+
+    test("a contact with many tags shows the loaded chips then a count-only +N", async () => {
+      await render(withTags(["alpha", "beta", "gamma"], 12))
+
+      expect(container.textContent).toContain("alpha")
+      expect(container.textContent).toContain("gamma")
+      // `more` receives the hidden count: 12 total - 3 shown.
+      expect(container.textContent).toContain("more:9")
+    })
+
+    test("a colored tag is a pastel pill tinted from its color; an uncolored one is neutral gray", async () => {
+      await render(withTags(["dark"], 1, "#000000"))
+      const darkChip = container.querySelector<HTMLElement>('[title="dark"]')
+      expect(darkChip?.style.backgroundColor).toBe("rgb(217, 217, 217)")
+      expect(darkChip?.style.color).toBe("rgb(0, 0, 0)")
+
+      await render(withTags(["light"], 1, "#FACC15"))
+      const lightChip = container.querySelector<HTMLElement>('[title="light"]')
+      expect(lightChip?.style.backgroundColor).toBe("rgb(254, 247, 220)")
+      // Darkened until readable on that background, not the raw yellow.
+      expect(lightChip?.style.color).not.toBe("rgb(250, 204, 21)")
+
+      await render(withTags(["plain"], 1, null))
+      const plainChip = container.querySelector<HTMLElement>('[title="plain"]')
+      expect(plainChip?.style.backgroundColor).toBe("rgb(243, 244, 246)")
+      expect(plainChip?.style.color).toBe("rgb(55, 65, 81)")
+    })
+
+    test("tags share the ad pill's shape and sit after it on the bottom badge line", async () => {
+      selectAdBadgeMock.mockReturnValue({ channel: "whatsapp", adTitle: null })
+      await render(withTags(["alpha"], 1, "#3B82F6"))
+
+      const tag = container.querySelector<HTMLElement>('[title="alpha"]')
+      const adPill = Array.from(
+        container.querySelectorAll<HTMLElement>("span, div"),
+      )
+        .filter((element) => element.textContent === "fields.adReferral.ads")
+        .at(-1)
+      if (!(tag && adPill)) {
+        throw new Error("the tag and the ad pill should both render")
+      }
+      // One badge line holds both, and the tag comes after the ad pill.
+      const line = tag.closest("div.flex.min-w-0")
+      expect(line?.contains(adPill)).toBe(true)
+      const lineText = line?.textContent ?? ""
+      expect(lineText.indexOf("fields.adReferral.ads")).toBeLessThan(
+        lineText.indexOf("alpha"),
+      )
+      for (const pill of [tag, adPill]) {
+        expect(pill.className).toContain("text-[10px]")
+      }
+      selectAdBadgeMock.mockReturnValue(null)
+    })
+
+    test("many long tags and an ad pill: the +N shows and the badge line cannot reach the right icons", async () => {
+      selectAdBadgeMock.mockReturnValue({ channel: "whatsapp", adTitle: null })
+      await render(
+        withTags(
+          [
+            "A very long tag name one",
+            "A very long tag name two",
+            "A very long tag name three",
+          ],
+          9,
+          "#3B82F6",
+        ),
+      )
+
+      const more = Array.from(container.querySelectorAll<HTMLElement>("span"))
+        .filter((element) => element.textContent?.startsWith("more:"))
+        .at(-1)
+      expect(more?.textContent).toBe("more:6")
+      expect(more?.className).toContain("shrink-0")
+      const tag = container.querySelector<HTMLElement>(
+        '[title="A very long tag name one"]',
+      )
+      expect(tag?.className).toContain("max-w-20")
+      // Overrides the badge base `shrink-0`, so the pill can truncate.
+      expect(tag?.className).toMatch(SHRINK_CLASS)
+      expect(tag?.className).not.toContain("shrink-0")
+      expect(tag?.firstElementChild?.className).toContain("truncate")
+      const line = tag?.closest("div.flex.min-w-0")
+      expect(line?.className).toContain("flex-1")
+      expect(line?.className).toContain("overflow-hidden")
+      // The right-hand icons are a sibling that never shrinks.
+      expect(line?.nextElementSibling?.className).toContain("shrink-0")
+      // The +N is not inside the clipped tag container.
+      expect(tag?.parentElement?.contains(more ?? null)).toBe(false)
+      selectAdBadgeMock.mockReturnValue(null)
+    })
+
+    test("a row held from before previews existed renders without chips", async () => {
+      await render(makeConversation())
+
+      expect(container.textContent).not.toContain("more:")
+    })
+  })
+
+  describe("contact phone and email icons", () => {
+    const withContact = (contact: Record<string, unknown>) =>
+      makeConversation({
+        contact: { fullName: "Ada Lovelace", ...contact },
+      } as Partial<ListConversationItemResource>)
+    const phoneIcon = () =>
+      container.querySelector('[aria-label="fields.phoneNumber.label"]')
+    const emailIcon = () =>
+      container.querySelector('[aria-label="fields.email.label"]')
+
+    test("shows a phone icon for a contact with a saved phone number", async () => {
+      await render(withContact({ phoneNumber: "+84349566551", email: null }))
+
+      expect(phoneIcon()).not.toBeNull()
+      expect(emailIcon()).toBeNull()
+    })
+
+    test("shows an email icon for a contact with a saved email", async () => {
+      await render(withContact({ phoneNumber: null, email: "ada@example.com" }))
+
+      expect(emailIcon()).not.toBeNull()
+      expect(phoneIcon()).toBeNull()
+    })
+
+    test("shows both icons when the contact left both", async () => {
+      await render(
+        withContact({ phoneNumber: "+84349566551", email: "ada@example.com" }),
+      )
+
+      expect(phoneIcon()).not.toBeNull()
+      expect(emailIcon()).not.toBeNull()
+    })
+
+    test.each([
+      ["a numeric webchat guest id", "11700000000000001"],
+      ["a workspace-scoped webchat guest id", "1164:6f9619ff-8b86-d011"],
+      ["an empty string", ""],
+    ])("shows no email icon when the stored email is %s", async (_label, email) => {
+      await render(withContact({ phoneNumber: null, email }))
+
+      expect(emailIcon()).toBeNull()
+    })
+
+    test("shows no icon for a contact with neither", async () => {
+      await render(withContact({ phoneNumber: null, email: null }))
+
+      expect(phoneIcon()).toBeNull()
+      expect(emailIcon()).toBeNull()
+    })
+
+    test("shows neither icon to a member who may not see email and phone", async () => {
+      await render(
+        withContact({ phoneNumber: "+84349566551", email: "ada@example.com" }),
+        new Map<string, string>(),
+        false,
+      )
+
+      expect(phoneIcon()).toBeNull()
+      expect(emailIcon()).toBeNull()
+    })
+
+    test("the value is not written into the row, only into the hover text", async () => {
+      await render(
+        withContact({ phoneNumber: "+84349566551", email: "ada@example.com" }),
+      )
+
+      expect(container.textContent).not.toContain("+84349566551")
+      expect(container.textContent).not.toContain("ada@example.com")
+    })
+  })
+
+  describe("conversation type icon", () => {
+    test("a direct message shows a speech bubble, not an envelope", async () => {
+      await render(makeConversation())
+
+      expect(container.querySelector(".lucide-message-circle")).not.toBeNull()
+      expect(container.querySelector(".lucide-message-square-text")).toBeNull()
+      expect(container.querySelector(".lucide-mail")).toBeNull()
+    })
+
+    test("a comment shows the text-bubble icon", async () => {
+      await render(
+        makeConversation({
+          messages: [{ type: "comment" }],
+        } as unknown as Partial<ListConversationItemResource>),
+      )
+
+      expect(
+        container.querySelector(".lucide-message-square-text"),
+      ).not.toBeNull()
+      expect(container.querySelector(".lucide-message-circle")).toBeNull()
+    })
+  })
+
+  test("shows no participant avatars when nobody replied", async () => {
+    await render(makeConversation({ recentParticipants: [] }))
+
+    expect(container.querySelector(`[aria-label="joined"]`)).toBeNull()
+  })
+
   test("uses cached assignee initials after a realtime relation reset", async () => {
     await render(
       makeConversation({
