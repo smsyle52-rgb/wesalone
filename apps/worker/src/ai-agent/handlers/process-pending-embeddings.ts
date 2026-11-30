@@ -40,9 +40,16 @@ export async function processPendingEmbedding(
     const resolved = await resolveEmbeddingModel(aiEmbedding.workspaceId)
     provider = resolved.provider
     const embeddingModel = resolved.model
+    // The chunk's revision (its updatedAt) is part of the operation: retries of
+    // one pending state share an id and are billed once, but a chunk that was
+    // already embedded with this model and later re-queued (a re-index, a
+    // provider round-trip) is a new operation. Without it the re-queued chunk
+    // fails "already completed" forever, stays `pending`, and retrieval — which
+    // reads only `success` rows — finds nothing in that knowledge base.
+    const revision = aiEmbedding.updatedAt?.getTime() ?? 0
     const reservation = await usageMeteringService.reserve({
       workspaceId: aiEmbedding.workspaceId,
-      operationId: `embedding-document:${aiEmbedding.id}:${embeddingModelKey(embeddingModel)}`,
+      operationId: `embedding-document:${aiEmbedding.id}:${embeddingModelKey(embeddingModel)}:${revision}`,
       category: "embedding_document",
       metadata: { aiEmbeddingId: aiEmbedding.id },
     })

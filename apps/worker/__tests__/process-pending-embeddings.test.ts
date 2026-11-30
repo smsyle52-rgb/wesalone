@@ -111,7 +111,7 @@ describe("processPendingEmbedding", () => {
       expect.objectContaining({
         workspaceId: "workspace-1",
         operationId:
-          "embedding-document:embedding-1:google.vertex.embedding:gemini-embedding-001",
+          "embedding-document:embedding-1:google.vertex.embedding:gemini-embedding-001:0",
         category: "embedding_document",
       }),
     )
