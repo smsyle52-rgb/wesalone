@@ -54,6 +54,7 @@ type ListRow =
 /** A gap longer than this between two messages on the same day gets a centered time marker. */
 const TIME_GAP_MS = 15 * 60 * 1000;
 const NEAR_BOTTOM_THRESHOLD_PX = 120;
+const OLDER_PAGE_COOLDOWN_MS = 800;
 const AUTO_SCROLL_TO_BOTTOM_THRESHOLD = 0.2;
 
 function buildRows(messages: Message[]): ListRow[] {
@@ -127,6 +128,15 @@ export const MessageList = forwardRef<MessageListHandle, MessageListProps>(funct
   // (which would re-fire the effect — and risk a duplicate scroll/counter bump — on every scroll).
   const isNearBottomRef = useRef(true);
   isNearBottomRef.current = isNearBottom;
+
+  // Wesal One: on Android, prepending an older page does not always shift the scroll position
+  // before FlashList re-checks `onStartReached`, so it fired again at once and pulled page after
+  // page — rebuilding every row each time — until the JS thread froze. Wait for the previous page
+  // to settle before asking for the next one.
+  const olderPageSettledAtRef = useRef(0);
+  useEffect(() => {
+    if (!isFetchingNextPage) olderPageSettledAtRef.current = Date.now();
+  }, [isFetchingNextPage]);
 
   const messagesById = useMemo(() => {
     const map = new Map<string, Message>();
@@ -232,9 +242,9 @@ export const MessageList = forwardRef<MessageListHandle, MessageListProps>(funct
         scrollEventThrottle={100}
         onStartReachedThreshold={0.4}
         onStartReached={() => {
-          if (hasNextPage && !isFetchingNextPage) {
-            onLoadOlder();
-          }
+          if (!hasNextPage || isFetchingNextPage) return;
+          if (Date.now() - olderPageSettledAtRef.current < OLDER_PAGE_COOLDOWN_MS) return;
+          onLoadOlder();
         }}
         ListFooterComponent={<TypingIndicator conversationId={conversationId} />}
         initialScrollIndex={rows.length - 1}
