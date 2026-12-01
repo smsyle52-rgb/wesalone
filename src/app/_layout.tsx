@@ -16,6 +16,7 @@ import * as SystemUI from 'expo-system-ui';
 import { useEffect, useState } from 'react';
 import { Alert, I18nManager } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { useTranslation } from 'react-i18next';
 
 import { useAuthBootstrap } from '@/features/auth/use-auth-bootstrap';
@@ -143,35 +144,37 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <QueryClientProvider client={queryClient}>
-        <BottomSheetModalProvider>
-          <ThemeProvider value={getNavigationTheme(scheme)}>
-            <ToastProvider>
-              <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-              {unreachable ? (
-                <EmptyState
-                  icon="triangle-alert"
-                  title={t('common.error')}
-                  description={t('errors.network')}
-                  action={{ label: t('common.retry'), onPress: retryBootstrap }}
-                />
-              ) : (
-                <Stack screenOptions={{ headerShown: false }}>
-                  <Stack.Screen name="camera" options={{ presentation: 'fullScreenModal' }} />
-                  <Stack.Screen
-                    name="image-viewer"
-                    options={{
-                      presentation: 'fullScreenModal',
-                      animation: 'fade',
-                      contentStyle: { backgroundColor: 'transparent' },
-                    }}
+      <KeyboardProvider>
+        <QueryClientProvider client={queryClient}>
+          <BottomSheetModalProvider>
+            <ThemeProvider value={getNavigationTheme(scheme)}>
+              <ToastProvider>
+                <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+                {unreachable ? (
+                  <EmptyState
+                    icon="triangle-alert"
+                    title={t('common.error')}
+                    description={t('errors.network')}
+                    action={{ label: t('common.retry'), onPress: retryBootstrap }}
                   />
-                </Stack>
-              )}
-            </ToastProvider>
-          </ThemeProvider>
-        </BottomSheetModalProvider>
-      </QueryClientProvider>
+                ) : (
+                  <Stack screenOptions={{ headerShown: false }}>
+                    <Stack.Screen name="camera" options={{ presentation: 'fullScreenModal' }} />
+                    <Stack.Screen
+                      name="image-viewer"
+                      options={{
+                        presentation: 'fullScreenModal',
+                        animation: 'fade',
+                        contentStyle: { backgroundColor: 'transparent' },
+                      }}
+                    />
+                  </Stack>
+                )}
+              </ToastProvider>
+            </ThemeProvider>
+          </BottomSheetModalProvider>
+        </QueryClientProvider>
+      </KeyboardProvider>
     </GestureHandlerRootView>
   );
 }

@@ -3,7 +3,8 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type BottomSheet from '@gorhom/bottom-sheet';
-import { KeyboardAvoidingView, Platform, Keyboard } from 'react-native';
+import { Keyboard, Platform } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { flattenPages } from '@/api/pagination';
@@ -221,7 +222,10 @@ export default function ChatScreen() {
       <ConnectionErrorCard />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        // Wesal One: react-native-keyboard-controller's KAV tracks the keyboard frame by frame on
+        // both platforms; RN's built-in KAV does not resize under Android's mandatory edge-to-edge,
+        // which left the composer hidden behind the keyboard.
+        behavior="padding"
       >
         {messagesQuery.isError ? (
           <ErrorBanner
