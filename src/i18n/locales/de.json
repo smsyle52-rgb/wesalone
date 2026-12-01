@@ -51,7 +51,8 @@
     "current": "Aktueller Workspace",
     "switch": "Wechseln",
     "switchConfirmTitle": "Workspace wechseln?",
-    "switchConfirmBody": "Zu {{name}} wechseln? Du verlässt deinen aktuellen Workspace."
+    "switchConfirmBody": "Zu {{name}} wechseln? Du verlässt deinen aktuellen Workspace.",
+    "defaultName": "Arbeitsbereich von {{name}}"
   },
   "inbox": {
     "title": "Posteingang"
@@ -131,6 +132,8 @@
     "send": "Senden",
     "failedToSend": "Senden fehlgeschlagen",
     "failedToSendTapRetry": "Senden fehlgeschlagen. Zum Wiederholen tippen.",
+    "deliveryFailedTapRetry": "Nachricht konnte nicht zugestellt werden. Zum Wiederholen tippen.",
+    "failedToSendReason": "Senden fehlgeschlagen: {{reason}}",
     "retrySend": "Erneut versuchen",
     "noMessages": "Noch keine Nachrichten",
     "edit": "Bearbeiten",
@@ -182,6 +185,19 @@
     "botStatusOff": "Bot aus",
     "windowClosedBanner": "Seit der letzten Nachricht des Kontakts sind mehr als 24 Std. vergangen. Du kannst nur eine Vorlage oder einen Flow senden.",
     "windowRemaining": "Noch {{time}}",
+    "windowClosedBannerMeta": "Seit der letzten Nachricht des Kontakts sind mehr als 7 Tage vergangen. Du kannst nur eine Vorlage oder einen Flow senden.",
+    "windowClosedBannerTiktok": "Seit der letzten Nachricht des Kontakts sind mehr als 48 Stunden vergangen. Du kannst nur einen Flow senden.",
+    "windowHumanAgent": "Menschlicher Agent · noch {{time}}",
+    "windowClosedError": "Das Nachrichtenfenster ist geschlossen. Warte auf die Antwort des Kontakts.",
+    "templateCarousel": "Karussell",
+    "resend": "Erneut senden",
+    "resendFailed": "Die Nachricht konnte nicht erneut gesendet werden. Bitte versuche es erneut.",
+    "failedToSendReasonTapResend": "Senden fehlgeschlagen: {{reason}}. Tippen, um erneut zu senden.",
+    "templateSent": "Vorlage gesendet",
+    "whatsappTemplates": "WhatsApp-Vorlagen",
+    "templateUnsupported": "Diese Vorlage braucht Werte, die die App noch nicht ausfüllen kann.",
+    "noWhatsappTemplates": "Keine genehmigten Vorlagen",
+    "sendWhatsappTemplate": "WhatsApp-Vorlage senden",
     "recordVoiceNote": "Sprachnachricht aufnehmen",
     "sendVoiceNote": "Sprachnachricht senden",
     "cancelVoiceNote": "Aufnahme verwerfen",
@@ -195,6 +211,8 @@
     "empty": "Keine Kontakte",
     "unknown": "Unbekannt",
     "blocked": "Blockiert",
+    "openProfileOn": "{{handle}} auf {{channel}} öffnen",
+    "channels": "Kanäle",
     "email": "E-Mail",
     "phone": "Telefon",
     "locale": "Sprache",
@@ -253,7 +271,12 @@
       "boolean": "Gib true oder false ein",
       "date": "Gib ein Datum im Format YYYY-MM-DD ein",
       "datetime": "Gib Datum und Uhrzeit im Format YYYY-MM-DDTHH:MM ein"
-    }
+    },
+    "addNote": "Notiz hinzufügen",
+    "editNote": "Notiz bearbeiten",
+    "deleteNote": "Notiz löschen",
+    "deleteNoteConfirm": "Diese Notiz wird dauerhaft gelöscht.",
+    "notePlaceholder": "Notiz schreiben…"
   },
   "flows": {
     "title": "Flows",
@@ -277,6 +300,8 @@
     "switchWorkspace": "Workspace wechseln",
     "pushNotifications": "Push-Benachrichtigungen",
     "pushNotificationsDescription": "Erhalten Sie Benachrichtigungen über neue Nachrichten auf diesem Gerät.",
+    "pushRegisterFailed": "Push-Benachrichtigungen konnten nicht aktiviert werden. Bitte versuche es erneut.",
+    "pushUnregisterFailed": "Push-Benachrichtigungen konnten nicht deaktiviert werden. Bitte versuche es erneut.",
     "teams": "Teams",
     "noMembers": "Keine Mitglieder",
     "noTeams": "Keine Teams",
@@ -293,7 +318,17 @@
     "version": "Version {{version}}",
     "legal": "Rechtliches",
     "termsOfService": "Nutzungsbedingungen",
-    "privacyPolicy": "Datenschutzerklärung"
+    "privacyPolicy": "Datenschutzerklärung",
+    "deleteAccount": "Konto löschen",
+    "deleteAccountWarning": "Konto und Daten dauerhaft löschen.",
+    "deleteAccountTitle": "Konto löschen",
+    "deleteAccountBody": "Dein Konto und alle Workspaces, die dir gehören, werden zur Löschung vorgemerkt. Du verlässt Workspaces, in denen du nur Mitglied bist, und wirst auf allen Geräten abgemeldet.",
+    "deleteAccountConfirmLabel": "Gib zur Bestätigung DELETE ein",
+    "deleteAccountSubmit": "Mein Konto löschen",
+    "deleteAccountSupportRequired": "Dein Konto kann nicht in der App gelöscht werden. Bitte kontaktiere den Support.",
+    "deleteAccountFailed": "Dein Konto konnte nicht gelöscht werden. Bitte versuche es erneut.",
+    "deleteAccountScheduled": "Dein Konto ist zur Löschung vorgemerkt.",
+    "deleteAccountConfirmHint": "DELETE"
   },
   "profile": {
     "plan": "Tarif"
@@ -320,7 +355,8 @@
       "passwordTooShort": "Das Passwort ist zu kurz.",
       "passwordTooLong": "Das Passwort ist zu lang.",
       "userNotFound": "Für diese E-Mail-Adresse wurde kein Konto gefunden.",
-      "emailNotVerified": "Bitte bestätige deine E-Mail-Adresse, bevor du dich anmeldest."
+      "emailNotVerified": "Bitte bestätige deine E-Mail-Adresse, bevor du dich anmeldest.",
+      "accountDeletionPending": "Dieses Konto ist zur Löschung vorgemerkt."
     },
     "appCrashed": "Die App wurde beim letzten Mal unerwartet beendet. Bitte sende einen Screenshot dieser Meldung an den Support.",
     "appFroze": "Die App hat beim letzten Mal nicht reagiert. Bitte sende einen Screenshot dieser Meldung an den Support."

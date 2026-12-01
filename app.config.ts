@@ -164,7 +164,7 @@ const config: ExpoConfig = {
   name: `${brand.displayName}${envConfig.nameSuffix}`,
   slug: brand.slug,
   description: `${brand.displayName} — customer conversations, contacts and live chat on your phone.`,
-  version: '1.0.0',
+  version: '1.1.0',
   orientation: 'portrait',
   icon: `${assetsDir}/icon.png`,
   scheme: brand.scheme,
@@ -181,6 +181,10 @@ const config: ExpoConfig = {
     // Only OS-provided TLS/Keychain + random UUIDs — no custom crypto, so export-compliance exempt.
     // Skips the App Store Connect "App Encryption Documentation" prompt on every upload.
     infoPlist: { ITSAppUsesNonExemptEncryption: false },
+    // Adds the `com.apple.developer.applesignin` entitlement (native Sign in with Apple, required
+    // by App Store guideline 4.8 because the app offers other social logins). EAS syncs the
+    // capability to the App ID on the next build.
+    usesAppleSignIn: true,
   },
   android: {
     package: `${brand.android.package}${envConfig.idSuffix}`,
@@ -205,16 +209,19 @@ const config: ExpoConfig = {
   plugins: [
     'expo-router',
     'expo-font',
+    'expo-status-bar',
     [
       'expo-splash-screen',
       {
         backgroundColor: brand.colors.splashBackground,
         image: `${assetsDir}/splash-icon.png`,
-        imageWidth: 76,
+        imageWidth: 160,
       },
     ],
     'expo-image',
     'expo-web-browser',
+    // Native Sign in with Apple button/credential API (pairs with `ios.usesAppleSignIn`).
+    'expo-apple-authentication',
     'expo-secure-store',
     [
       'expo-image-picker',
@@ -227,6 +234,12 @@ const config: ExpoConfig = {
       {
         cameraPermission:
           'Allow $(PRODUCT_NAME) to access your camera to attach photos to messages.',
+        // Photo capture only (src/app/camera.tsx) — skip the unused microphone permission prompt.
+        recordAudioAndroid: false,
+        microphonePermission: false,
+        // No barcode scanning anywhere — drops ML Kit's libbarhopper (~5 MB per ABI) on Android
+        // and ZXingObjC on iOS from the binary.
+        barcodeScannerEnabled: false,
       },
     ],
     [

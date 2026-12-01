@@ -47,3 +47,36 @@ yarn-error.*
 
 # EAS reads only this file, so the Firebase client config is deliberately NOT ignored here
 .codegraph
+
+# dependencies / generated
+node_modules/
+.expo/
+dist/
+web-build/
+/ios
+/android
+
+# local build artifacts (eas build --local output)
+*.ipa
+
+# secrets & credentials (provided through EAS environment variables / credentials instead)
+.env
+.env.*
+!.env.example
+*.p8
+*.p12
+*.jks
+*.key
+*.pem
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+
+# brand overlays (white-label customer brands are cloned in by the release workflow)
+brands/*
+# No trailing slash on the negations: eas-cli tests directories as "brands/chatbotx", so
+# "!brands/chatbotx/" never matches and the brand gets dropped from the upload archive.
+!brands/chatbotx
+!brands/_template
+
+.DS_Store

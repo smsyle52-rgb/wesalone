@@ -1,28 +1,20 @@
-import { apiRestBaseUrl } from '@/api/client';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { isWorkspaceQuery } from '@/api/query-keys';
-import { FEATURES } from '@/config/features';
-import { authorizedFetch } from '@/features/contacts/api/contact-fetch';
+import { apiClient } from '@/api/client';
+import { ApiError } from '@/api/errors';
+import { isWorkspaceQuery, queryKeys } from '@/api/query-keys';
+import { toContactIdentifier } from '@/features/contacts/lib/contact-identifier';
 import type { ListContactsResponse } from '@/features/contacts/api/use-contacts-infinite';
 import {
   conversationListPredicate,
   patchConversationListCache,
 } from '@/features/conversations/lib/patch-conversation-list-cache';
 
-/**
- * Hand-rolled fetch — no generated-client route exists for this endpoint at all
- * (`GET /workspaces/{workspaceId}/contacts/{contactId}` has no sibling `delete` in the schema).
- * Replace with the generated client + delete this file once
- * `DELETE /workspaces/{workspaceId}/contacts/{contactId}` ships and `pnpm generate:api` has been
- * re-run.
- */
-class FeatureUnavailableError extends Error {}
-
-async function deleteContactRequest(workspaceId: string, contactId: string): Promise<void> {
-  await authorizedFetch(`${apiRestBaseUrl}/workspaces/${workspaceId}/contacts/${contactId}`, {
-    method: 'DELETE',
+async function deleteContactRequest(contactId: string): Promise<void> {
+  const { error } = await apiClient.DELETE('/v1/contacts/{identifier}', {
+    params: { path: { identifier: toContactIdentifier(contactId) } },
   });
+  if (error) throw new ApiError(error);
 }
 
 type InfiniteData = { pages: ListContactsResponse[]; pageParams: unknown[] };
@@ -38,18 +30,10 @@ export function useDeleteContact(workspaceId: string) {
 
   return useMutation({
     mutationFn: async (contactId: string) => {
-      if (!FEATURES.deleteContact) {
-        throw new FeatureUnavailableError(
-          'Delete contact is not yet available — the backend endpoint has not shipped.',
-        );
-      }
-      await deleteContactRequest(workspaceId, contactId);
+      await deleteContactRequest(contactId);
     },
     onMutate: async (contactId: string) => {
-      await queryClient.cancelQueries({
-        predicate: (query) =>
-          isWorkspaceQuery(query.queryKey, workspaceId) && query.queryKey[2] === 'contacts',
-      });
+      await queryClient.cancelQueries({ queryKey: queryKeys.ws.contacts.all(workspaceId) });
 
       const previous = new Map<readonly unknown[], InfiniteData | undefined>();
       queryClient
@@ -80,6 +64,8 @@ export function useDeleteContact(workspaceId: string) {
       context?.previous.forEach((data, key) => {
         queryClient.setQueryData(key, data);
       });
+      // Reconcile with the server only on failure; on success the lists were already patched.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.ws.contacts.all(workspaceId) });
     },
     onSuccess: async (_data, contactId) => {
       // Cancel first so an in-flight conversations-list refetch can't clobber this patch with
@@ -88,12 +74,8 @@ export function useDeleteContact(workspaceId: string) {
       patchConversationListCache(queryClient, workspaceId, (data) =>
         data.filter((item) => item.contactId !== contactId),
       );
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({
-        predicate: (query) =>
-          isWorkspaceQuery(query.queryKey, workspaceId) && query.queryKey[2] === 'contacts',
-      });
+      // Remove the deleted contact's detail from the cache; refetching it would 404.
+      queryClient.removeQueries({ queryKey: queryKeys.ws.contacts.detail(workspaceId, contactId) });
     },
   });
 }

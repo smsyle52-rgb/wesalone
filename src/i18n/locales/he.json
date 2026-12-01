@@ -51,7 +51,8 @@
     "current": "סביבת העבודה הנוכחית",
     "switch": "החלפה",
     "switchConfirmTitle": "להחליף סביבת עבודה?",
-    "switchConfirmBody": "לעבור אל {{name}}? תעזוב את סביבת העבודה הנוכחית."
+    "switchConfirmBody": "לעבור אל {{name}}? תעזוב את סביבת העבודה הנוכחית.",
+    "defaultName": "סביבת העבודה של {{name}}"
   },
   "inbox": {
     "title": "תיבת דואר נכנס"
@@ -131,6 +132,8 @@
     "send": "שליחה",
     "failedToSend": "השליחה נכשלה",
     "failedToSendTapRetry": "השליחה נכשלה. הקש כדי לנסות שוב.",
+    "deliveryFailedTapRetry": "לא ניתן היה למסור את ההודעה. הקש כדי לנסות שוב.",
+    "failedToSendReason": "השליחה נכשלה: {{reason}}",
     "retrySend": "נסה שוב",
     "noMessages": "אין עדיין הודעות",
     "edit": "עריכה",
@@ -182,6 +185,19 @@
     "botStatusOff": "הבוט כבוי",
     "windowClosedBanner": "עברו יותר מ-24 שעות מההודעה האחרונה של איש הקשר. ניתן לשלוח רק תבנית או תהליך.",
     "windowRemaining": "נותרו {{time}}",
+    "windowClosedBannerMeta": "עברו יותר מ-7 ימים מההודעה האחרונה של איש הקשר. ניתן לשלוח רק תבנית או זרימה.",
+    "windowClosedBannerTiktok": "עברו יותר מ-48 שעות מההודעה האחרונה של איש הקשר. ניתן לשלוח רק זרימה.",
+    "windowHumanAgent": "נציג אנושי · נותרו {{time}}",
+    "windowClosedError": "חלון ההודעות סגור. המתן לתגובת איש הקשר.",
+    "templateCarousel": "קרוסלה",
+    "resend": "שלח שוב",
+    "resendFailed": "לא ניתן היה לשלוח את ההודעה מחדש. נסו שוב.",
+    "failedToSendReasonTapResend": "השליחה נכשלה: {{reason}}. הקישו לשליחה מחדש.",
+    "templateSent": "התבנית נשלחה",
+    "whatsappTemplates": "תבניות WhatsApp",
+    "templateUnsupported": "התבנית דורשת ערכים שהאפליקציה עדיין לא יכולה למלא.",
+    "noWhatsappTemplates": "אין תבניות מאושרות",
+    "sendWhatsappTemplate": "שלח תבנית WhatsApp",
     "recordVoiceNote": "הקלטת הודעה קולית",
     "sendVoiceNote": "שליחת ההודעה הקולית",
     "cancelVoiceNote": "מחיקת ההקלטה",
@@ -195,6 +211,8 @@
     "empty": "אין אנשי קשר",
     "unknown": "לא ידוע",
     "blocked": "חסום",
+    "openProfileOn": "פתח את {{handle}} ב-{{channel}}",
+    "channels": "ערוצים",
     "email": "אימייל",
     "phone": "טלפון",
     "locale": "שפה",
@@ -253,7 +271,12 @@
       "boolean": "הזן true או false",
       "date": "הזן תאריך בפורמט YYYY-MM-DD",
       "datetime": "הזן תאריך ושעה בפורמט YYYY-MM-DDTHH:MM"
-    }
+    },
+    "addNote": "הוסף הערה",
+    "editNote": "ערוך הערה",
+    "deleteNote": "מחק הערה",
+    "deleteNoteConfirm": "ההערה תימחק לצמיתות.",
+    "notePlaceholder": "כתוב הערה…"
   },
   "flows": {
     "title": "תהליכים",
@@ -279,6 +302,8 @@
     "switchWorkspace": "החלפת סביבת עבודה",
     "pushNotifications": "התראות דחיפה",
     "pushNotificationsDescription": "קבל התראות על הודעות חדשות במכשיר זה.",
+    "pushRegisterFailed": "לא ניתן היה להפעיל התראות Push. נסו שוב.",
+    "pushUnregisterFailed": "לא ניתן היה לכבות את ההתראות. נסה שוב.",
     "teams": "צוותים",
     "noMembers": "אין חברים",
     "noTeams": "אין צוותים",
@@ -295,7 +320,17 @@
     "version": "גרסה {{version}}",
     "legal": "משפטי",
     "termsOfService": "תנאי שימוש",
-    "privacyPolicy": "מדיניות פרטיות"
+    "privacyPolicy": "מדיניות פרטיות",
+    "deleteAccount": "מחיקת חשבון",
+    "deleteAccountWarning": "מחק את החשבון והנתונים שלך לצמיתות.",
+    "deleteAccountTitle": "מחיקת החשבון",
+    "deleteAccountBody": "החשבון שלך וכל סביבות העבודה שבבעלותך יתוזמנו למחיקה. תעזוב סביבות עבודה שבהן אתה רק חבר, ותנותק מכל המכשירים.",
+    "deleteAccountConfirmLabel": "הקלד DELETE כדי לאשר",
+    "deleteAccountSubmit": "מחק את החשבון שלי",
+    "deleteAccountSupportRequired": "לא ניתן למחוק את חשבונך מהאפליקציה. אנא פנה לתמיכה.",
+    "deleteAccountFailed": "לא הצלחנו למחוק את חשבונך. נסה שוב.",
+    "deleteAccountScheduled": "החשבון שלך מתוזמן למחיקה.",
+    "deleteAccountConfirmHint": "DELETE"
   },
   "profile": {
     "plan": "תוכנית"
@@ -322,7 +357,8 @@
       "passwordTooShort": "הסיסמה קצרה מדי.",
       "passwordTooLong": "הסיסמה ארוכה מדי.",
       "userNotFound": "לא נמצא חשבון עבור אימייל זה.",
-      "emailNotVerified": "אמת את האימייל שלך לפני ההתחברות."
+      "emailNotVerified": "אמת את האימייל שלך לפני ההתחברות.",
+      "accountDeletionPending": "חשבון זה מתוזמן למחיקה."
     },
     "appCrashed": "האפליקציה נסגרה באופן בלתי צפוי בפעם הקודמת. שלחו צילום מסך של הודעה זו לתמיכה.",
     "appFroze": "האפליקציה נתקעה בפעם הקודמת. שלחו צילום מסך של הודעה זו לתמיכה."

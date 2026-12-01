@@ -1,9 +1,13 @@
 /**
  * MIRRORED TYPES — mirrors the backend's realtime event schema (no shared package; this repo is
- * standalone, so there is no live cross-repo import).
+ * standalone, so there is no live cross-repo import). Only the event types the app handles are
+ * listed; any other event type on the wire is skipped by `parse-event.ts`.
  *
- * When the backend's event schema changes, re-copy `RealtimeEventType` / `RealtimeEvent*` here.
- * Last synced 2026-08-21 (added conversationCreated/conversationUpdated).
+ * Deliberately not handled: `messageTranslationUpdated` (the app has no translation UI) and
+ * `contactInboxThreadControlUpdated` (no handover / thread-control UI).
+ *
+ * When the backend's event schema changes, re-copy the relevant `RealtimeEvent*` types here.
+ * Last synced 2026-11-02 against the realtime v2 protocol.
  */
 
 export const RealtimeEventType = {
@@ -12,12 +16,12 @@ export const RealtimeEventType = {
   messageUpdated: 'messageUpdated',
   messageIdAssigned: 'messageIdAssigned',
   messageFailed: 'messageFailed',
+  messageRemoved: 'messageRemoved',
+  messageContentUpdated: 'messageContentUpdated',
   typing: 'typing',
   contactBlocked: 'contactBlocked',
   contactUnblocked: 'contactUnblocked',
   conversationAssigned: 'conversationAssigned',
-  notifyExportResult: 'notifyExportResult',
-  conversationCreated: 'conversationCreated',
   conversationUpdated: 'conversationUpdated',
 } as const;
 
@@ -26,8 +30,23 @@ export type RealtimeEventCreateMessage = {
   data: unknown;
 };
 
+/** Per-event routing hint attached by the server; the app never reads it. */
+export interface RealtimeEventRoute {
+  [key: string]: unknown;
+}
+
 export type RealtimeEventMessageDeleted = {
   eventType: typeof RealtimeEventType.messageDeleted;
+  data: {
+    messageIds: string[];
+  };
+};
+
+/** Messages removed from the conversation for good — an outgoing message whose send failed and
+ * that was not kept with an error (every public-API send, which is what this app uses). Unlike
+ * `messageDeleted` there is no tombstone: the rows leave the timeline. */
+export type RealtimeEventMessageRemoved = {
+  eventType: typeof RealtimeEventType.messageRemoved;
   data: {
     messageIds: string[];
   };
@@ -52,6 +71,16 @@ export type RealtimeEventMessageUpdated = {
     newAttachmentWidth?: number;
     newAttachmentHeight?: number;
     removedAttachment?: boolean;
+  };
+};
+
+/** A message's structured payload was enriched after it was created (e.g. a call transcript).
+ * Carries the complete `contentAttributes`, not a patch. */
+export type RealtimeEventMessageContentUpdated = {
+  eventType: typeof RealtimeEventType.messageContentUpdated;
+  data: {
+    messageId: string;
+    contentAttributes: Record<string, unknown>;
   };
 };
 
@@ -89,22 +118,6 @@ export type RealtimeEventConversationAssigned = {
   };
 };
 
-export type RealtimeEventNotifyExportResult = {
-  eventType: typeof RealtimeEventType.notifyExportResult;
-  data: {
-    outputPath: string;
-    status: 'pending' | 'processing' | 'completed' | 'failed';
-    error?: string;
-  };
-};
-
-export type RealtimeEventConversationCreated = {
-  eventType: typeof RealtimeEventType.conversationCreated;
-  // Full conversation row — shape owned by @chatbotx.io/business's ConversationModel; kept as
-  // `unknown` here to match the source package (avoids a dependency on the database schema).
-  data: unknown;
-};
-
 export type RealtimeEventConversationUpdatedChanges = {
   archivedAt?: string | null;
   assignedUserId?: string | null;
@@ -128,9 +141,9 @@ export type RealtimeEventData =
   | RealtimeEventMessageIdAssigned
   | RealtimeEventMessageUpdated
   | RealtimeEventMessageFailed
+  | RealtimeEventMessageRemoved
+  | RealtimeEventMessageContentUpdated
   | RealtimeEventContactCommon
   | RealtimeEventConversationAssigned
   | RealtimeEventTyping
-  | RealtimeEventNotifyExportResult
-  | RealtimeEventConversationCreated
   | RealtimeEventConversationUpdated;

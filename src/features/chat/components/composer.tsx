@@ -2,12 +2,7 @@ import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { router } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type {
-  NativeSyntheticEvent,
-  StyleProp,
-  TextInputContentSizeChangeEventData,
-  ViewStyle,
-} from 'react-native';
+import type { StyleProp, TextInputContentSizeChangeEvent, ViewStyle } from 'react-native';
 import { Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
@@ -17,12 +12,15 @@ import { IconButton } from '@/components/ui/icon-button';
 import { Text } from '@/components/ui/text';
 import { useToast } from '@/components/ui/toast';
 import { normalizeApiError } from '@/api/errors';
-import { FEATURES } from '@/config/features';
 import { useConversationDetail } from '@/features/conversations/api/use-conversation-detail';
 import { useMessagingWindow } from '@/features/chat/api/use-messaging-window';
 import type { FlowListItem } from '@/features/flows/api/use-flows';
 import { useEditMessage } from '@/features/chat/api/use-message-actions';
-import { MAX_FILE_SIZE_BYTES, useSendMessage } from '@/features/chat/api/use-send-message';
+import {
+  MAX_FILE_SIZE_BYTES,
+  MAX_MESSAGE_TEXT_LENGTH,
+  useSendMessage,
+} from '@/features/chat/api/use-send-message';
 import {
   partitionBySize,
   pickDocuments,
@@ -30,10 +28,14 @@ import {
 } from '@/features/chat/lib/pick-attachments';
 import { useChatStore } from '@/features/chat/stores/use-chat-store';
 import { SequencePickerSheet } from '@/features/sequences/components/sequence-picker-sheet';
+import { WhatsappTemplateSheet } from '@/features/whatsapp-templates/components/whatsapp-template-sheet';
+import { describeApiError } from '@/lib/describe-api-error';
 import { triggerHaptic } from '@/lib/haptics';
 import { useTheme } from '@/theme/use-theme';
 
 import { ComposerActionsSheet } from './composer-actions-sheet';
+import { useLazySheet } from '@/hooks/use-lazy-sheet';
+
 import { FlowPickerSheet } from './flow-picker-sheet';
 import { QuotaBanner } from './quota-banner';
 import { SavedReplySuggestions } from './saved-reply-suggestions';
@@ -71,20 +73,13 @@ export function Composer({ workspaceId, conversationId, style }: ComposerProps) 
   const editMessage = useEditMessage(workspaceId, conversationId);
 
   const actionsSheetRef = useRef<BottomSheetModal>(null);
-  const savedRepliesRef = useRef<BottomSheetModal>(null);
-  const flowPickerRef = useRef<BottomSheetModal>(null);
-  const sequencePickerRef = useRef<BottomSheetModal>(null);
-
-  // `FEATURES.sendSequence` is off until the backend route ships (see src/config/features.ts) —
-  // fetching the conversation detail here just to resolve `contactId` would be wasted work while
-  // the entry is hidden, so this only fires the query once the flag is on. `useConversationDetail`
-  // itself already no-ops via `enabled` when either id is missing.
-  const { data: conversationForSequence } = useConversationDetail(
-    FEATURES.sendSequence ? workspaceId : null,
-    FEATURES.sendSequence ? conversationId : null,
-  );
+  const [savedRepliesRef, savedReplies] = useLazySheet();
+  const [flowPickerRef, flowPicker] = useLazySheet();
+  const [sequencePickerRef, sequencePicker] = useLazySheet();
+  const [whatsappTemplateRef, whatsappTemplate] = useLazySheet();
 
   // Same query key as the chat header's, so this is a cache hit rather than a second request.
+  // Also supplies `contactId` for the send-sequence entry and the messaging window.
   const { data: conversation } = useConversationDetail(workspaceId, conversationId);
   const messagingWindow = useMessagingWindow(conversation);
 
@@ -116,9 +111,7 @@ export function Composer({ workspaceId, conversationId, style }: ComposerProps) 
     setDraft(conversationId, text);
   }
 
-  function handleContentSizeChange(
-    event: NativeSyntheticEvent<TextInputContentSizeChangeEventData>,
-  ) {
+  function handleContentSizeChange(event: TextInputContentSizeChangeEvent) {
     const nextHeight = Math.min(
       MAX_INPUT_HEIGHT,
       Math.max(MIN_INPUT_HEIGHT, event.nativeEvent.contentSize.height),
@@ -146,11 +139,22 @@ export function Composer({ workspaceId, conversationId, style }: ComposerProps) 
     if (isEditing && composerMode) {
       setDraft(conversationId, '');
       dismissComposerMode();
-      editMessage.mutate({
-        messageId: composerMode.message.id,
-        createdAt: composerMode.message.createdAt,
-        newText: text,
-      });
+      const editingMode = composerMode;
+      editMessage.mutate(
+        {
+          messageId: editingMode.message.id,
+          createdAt: editingMode.message.createdAt,
+          newText: text,
+        },
+        {
+          onError: (error) => {
+            // Put the typed text back so a failed edit is not lost.
+            setDraft(conversationId, text);
+            setComposerMode(conversationId, editingMode);
+            toast({ message: describeApiError(error, t), tone: 'danger' });
+          },
+        },
+      );
       return;
     }
 
@@ -259,17 +263,27 @@ export function Composer({ workspaceId, conversationId, style }: ComposerProps) 
   function handleOpenFlowPicker() {
     Keyboard.dismiss();
     actionsSheetRef.current?.dismiss();
-    flowPickerRef.current?.present();
+    flowPicker.present();
+  }
+
+  // Same inbox the messaging window is derived from, so the template button only appears on a
+  // WhatsApp banner.
+  const primaryInbox = conversation?.contactInboxes?.[0];
+  const whatsappInbox = primaryInbox?.channel === 'whatsapp' ? primaryInbox : undefined;
+
+  function handleOpenWhatsappTemplates() {
+    Keyboard.dismiss();
+    whatsappTemplate.present();
   }
 
   function handleOpenSendSequence() {
     Keyboard.dismiss();
     actionsSheetRef.current?.dismiss();
-    sequencePickerRef.current?.present();
+    sequencePicker.present();
   }
 
   async function handleSelectFlow(flow: FlowListItem) {
-    flowPickerRef.current?.dismiss();
+    flowPicker.dismiss();
     toast({ message: t('chat.sendingFlow', { name: flow.name }), tone: 'info' });
     try {
       await sendMessage.mutateAsync({ workspaceId, conversationId, flowId: flow.id });
@@ -277,6 +291,8 @@ export function Composer({ workspaceId, conversationId, style }: ComposerProps) 
       const normalized = normalizeApiError(error);
       if (normalized.kind === 'workspaceBlocked') {
         setQuotaBlocked(normalized);
+      } else if (normalized.kind === 'messagingWindowClosed') {
+        toast({ message: t('chat.windowClosedError'), tone: 'danger' });
       } else {
         toast({ message: t('chat.flowSendFailed'), tone: 'danger' });
       }
@@ -286,7 +302,7 @@ export function Composer({ workspaceId, conversationId, style }: ComposerProps) 
   function handleOpenSavedReplies() {
     Keyboard.dismiss();
     actionsSheetRef.current?.dismiss();
-    savedRepliesRef.current?.present();
+    savedReplies.present();
   }
 
   const modeBarLabel = isEditing
@@ -313,7 +329,7 @@ export function Composer({ workspaceId, conversationId, style }: ComposerProps) 
         </View>
       ) : null}
 
-      {isEditing || isReplying || messagingWindow.status === 'closed' ? null : (
+      {isEditing || isReplying || messagingWindow.kind === 'closed' ? null : (
         <SavedReplySuggestions
           workspaceId={workspaceId}
           draft={draft}
@@ -359,112 +375,117 @@ export function Composer({ workspaceId, conversationId, style }: ComposerProps) 
         </View>
       ) : null}
 
-      {messagingWindow.status === 'closed' ? (
-        <WindowClosedBar onSendFlow={handleOpenFlowPicker} />
-      ) : null}
-
-      <View
-        style={[
-          styles.row,
-          { padding: spacing.sm, gap: spacing.xs, borderTopColor: colors.borderSubtle },
-        ]}
-      >
-        {isRecordingVoice ? (
-          <VoiceRecordingSession
-            onPermissionDenied={handleMicPermissionDenied}
-            onError={handleVoiceNoteError}
-            onFinished={handleVoiceNoteFinished}
-          />
-        ) : (
-          <>
-            <IconButton
-              accessibilityLabel={t('chat.attach')}
-              icon="circle-plus"
-              size="lg"
-              variant="ghost"
-              onPress={handleOpenActionsSheet}
-              disabled={Boolean(quotaBlocked)}
+      {messagingWindow.kind === 'closed' ? (
+        <WindowClosedBar
+          channel={messagingWindow.channel}
+          onSendFlow={handleOpenFlowPicker}
+          onSendTemplate={whatsappInbox ? handleOpenWhatsappTemplates : undefined}
+        />
+      ) : (
+        <View
+          style={[
+            styles.row,
+            { padding: spacing.sm, gap: spacing.xs, borderTopColor: colors.borderSubtle },
+          ]}
+        >
+          {isRecordingVoice ? (
+            <VoiceRecordingSession
+              onPermissionDenied={handleMicPermissionDenied}
+              onError={handleVoiceNoteError}
+              onFinished={handleVoiceNoteFinished}
             />
-
-            <IconButton
-              accessibilityLabel={t('chat.camera')}
-              icon="camera"
-              size="lg"
-              variant="ghost"
-              onPress={handleInlineCamera}
-              disabled={Boolean(quotaBlocked)}
-            />
-
-            <TextInput
-              value={draft}
-              onChangeText={handleChangeText}
-              onContentSizeChange={handleContentSizeChange}
-              placeholder={t('chat.typeAMessage')}
-              placeholderTextColor={colors.textSecondary}
-              keyboardAppearance={scheme}
-              multiline
-              editable={!quotaBlocked}
-              style={[
-                styles.input,
-                {
-                  height: inputHeight,
-                  backgroundColor: colors.surface0,
-                  borderRadius: radius.md,
-                  color: colors.textPrimary,
-                  paddingHorizontal: spacing.sm,
-                },
-              ]}
-            />
-
-            {hasContent ? null : (
+          ) : (
+            <>
               <IconButton
-                accessibilityLabel={t('chat.savedReplies')}
-                icon="message-square-more"
+                accessibilityLabel={t('chat.attach')}
+                icon="circle-plus"
                 size="lg"
                 variant="ghost"
-                onPress={handleOpenSavedReplies}
+                onPress={handleOpenActionsSheet}
                 disabled={Boolean(quotaBlocked)}
               />
-            )}
 
-            {hasContent || isEditing ? (
-              <Animated.View style={sendButtonStyle}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t('chat.send')}
-                  onPress={handleSend}
-                  disabled={!hasContent || Boolean(quotaBlocked)}
-                  hitSlop={4}
-                  style={[
-                    styles.sendButton,
-                    {
-                      backgroundColor: hasContent ? colors.brand : colors.surface0,
-                      borderRadius: radius.full,
-                    },
-                    (!hasContent || quotaBlocked) && styles.sendButtonDisabled,
-                  ]}
-                >
-                  <Icon
-                    name={isEditing ? 'check' : 'send-horizontal'}
-                    size={20}
-                    color={hasContent ? colors.onBrand : colors.textTertiary}
-                    flipRTL={!isEditing}
-                  />
-                </Pressable>
-              </Animated.View>
-            ) : (
               <IconButton
-                accessibilityLabel={t('chat.recordVoiceNote')}
-                icon="mic"
+                accessibilityLabel={t('chat.camera')}
+                icon="camera"
                 size="lg"
                 variant="ghost"
-                onPress={handleStartVoiceNote}
+                onPress={handleInlineCamera}
                 disabled={Boolean(quotaBlocked)}
               />
-            )}
-          </>
-        )}
-      </View>
+
+              <TextInput
+                value={draft}
+                onChangeText={handleChangeText}
+                onContentSizeChange={handleContentSizeChange}
+                placeholder={t('chat.typeAMessage')}
+                placeholderTextColor={colors.textSecondary}
+                keyboardAppearance={scheme}
+                multiline
+                maxLength={MAX_MESSAGE_TEXT_LENGTH}
+                editable={!quotaBlocked}
+                style={[
+                  styles.input,
+                  {
+                    height: inputHeight,
+                    backgroundColor: colors.surface0,
+                    borderRadius: radius.md,
+                    color: colors.textPrimary,
+                    paddingHorizontal: spacing.sm,
+                  },
+                ]}
+              />
+
+              {hasContent ? null : (
+                <IconButton
+                  accessibilityLabel={t('chat.savedReplies')}
+                  icon="message-square-more"
+                  size="lg"
+                  variant="ghost"
+                  onPress={handleOpenSavedReplies}
+                  disabled={Boolean(quotaBlocked)}
+                />
+              )}
+
+              {hasContent || isEditing ? (
+                <Animated.View style={sendButtonStyle}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('chat.send')}
+                    onPress={handleSend}
+                    disabled={!hasContent || Boolean(quotaBlocked)}
+                    hitSlop={4}
+                    style={[
+                      styles.sendButton,
+                      {
+                        backgroundColor: hasContent ? colors.brand : colors.surface0,
+                        borderRadius: radius.full,
+                      },
+                      (!hasContent || quotaBlocked) && styles.sendButtonDisabled,
+                    ]}
+                  >
+                    <Icon
+                      name={isEditing ? 'check' : 'send-horizontal'}
+                      size={20}
+                      color={hasContent ? colors.onBrand : colors.textTertiary}
+                      flipRTL={!isEditing}
+                    />
+                  </Pressable>
+                </Animated.View>
+              ) : (
+                <IconButton
+                  accessibilityLabel={t('chat.recordVoiceNote')}
+                  icon="mic"
+                  size="lg"
+                  variant="ghost"
+                  onPress={handleStartVoiceNote}
+                  disabled={Boolean(quotaBlocked)}
+                />
+              )}
+            </>
+          )}
+        </View>
+      )}
 
       <ComposerActionsSheet
         ref={actionsSheetRef}
@@ -481,30 +502,43 @@ export function Composer({ workspaceId, conversationId, style }: ComposerProps) 
         // FEATURES.sendSequence-off "Coming soon" state, so this stays wired even while the flag
         // is off — flipping the flag in src/config/features.ts is the only thing left to do once
         // the backend route ships.
-        onSendSequence={conversationForSequence?.contactId ? handleOpenSendSequence : undefined}
+        onSendSequence={conversation?.contactId ? handleOpenSendSequence : undefined}
       />
 
-      <FlowPickerSheet
-        ref={flowPickerRef}
-        workspaceId={workspaceId}
-        onSelect={handleSelectFlow}
-        onClose={() => flowPickerRef.current?.dismiss()}
-      />
+      {flowPicker.mounted ? (
+        <FlowPickerSheet
+          ref={flowPickerRef}
+          workspaceId={workspaceId}
+          onSelect={handleSelectFlow}
+          onClose={() => flowPicker.dismiss()}
+        />
+      ) : null}
 
-      <SavedRepliesSheet
-        ref={savedRepliesRef}
-        workspaceId={workspaceId}
-        onSelect={(text) => {
-          setDraft(conversationId, text);
-          savedRepliesRef.current?.dismiss();
-        }}
-      />
+      {savedReplies.mounted ? (
+        <SavedRepliesSheet
+          ref={savedRepliesRef}
+          workspaceId={workspaceId}
+          onSelect={(text) => {
+            setDraft(conversationId, text);
+            savedReplies.dismiss();
+          }}
+        />
+      ) : null}
 
-      {conversationForSequence?.contactId ? (
+      {whatsappInbox && whatsappTemplate.mounted ? (
+        <WhatsappTemplateSheet
+          sheetRef={whatsappTemplateRef}
+          workspaceId={workspaceId}
+          conversationId={conversationId}
+          inboxId={whatsappInbox.inboxId}
+        />
+      ) : null}
+
+      {conversation?.contactId && sequencePicker.mounted ? (
         <SequencePickerSheet
           sheetRef={sequencePickerRef}
           workspaceId={workspaceId}
-          contactId={conversationForSequence.contactId}
+          contactId={conversation.contactId}
         />
       ) : null}
     </View>

@@ -51,7 +51,8 @@
     "current": "Espace de travail actuel",
     "switch": "Changer",
     "switchConfirmTitle": "Changer d'espace de travail ?",
-    "switchConfirmBody": "Passer à {{name}} ? Vous quitterez votre espace de travail actuel."
+    "switchConfirmBody": "Passer à {{name}} ? Vous quitterez votre espace de travail actuel.",
+    "defaultName": "Espace de travail de {{name}}"
   },
   "inbox": {
     "title": "Boîte de réception"
@@ -131,6 +132,8 @@
     "send": "Envoyer",
     "failedToSend": "Échec de l'envoi",
     "failedToSendTapRetry": "Échec de l'envoi. Appuyez pour réessayer.",
+    "deliveryFailedTapRetry": "Le message n'a pas pu être distribué. Appuyez pour réessayer.",
+    "failedToSendReason": "Échec de l'envoi : {{reason}}",
     "retrySend": "Réessayer",
     "noMessages": "Aucun message pour le moment",
     "edit": "Modifier",
@@ -182,6 +185,19 @@
     "botStatusOff": "Bot désactivé",
     "windowClosedBanner": "Plus de 24 h se sont écoulées depuis le dernier message du contact. Vous ne pouvez envoyer qu'un modèle ou un flux.",
     "windowRemaining": "{{time}} restant",
+    "windowClosedBannerMeta": "Plus de 7 jours se sont écoulés depuis le dernier message du contact. Vous pouvez uniquement envoyer un modèle ou un flux.",
+    "windowClosedBannerTiktok": "Plus de 48 h se sont écoulées depuis le dernier message du contact. Vous pouvez uniquement envoyer un flux.",
+    "windowHumanAgent": "Agent humain · {{time}} restantes",
+    "windowClosedError": "La fenêtre de messagerie est fermée. Attendez la réponse du contact.",
+    "templateCarousel": "Carrousel",
+    "resend": "Renvoyer",
+    "resendFailed": "Impossible de renvoyer le message. Veuillez réessayer.",
+    "failedToSendReasonTapResend": "Échec de l'envoi : {{reason}}. Touchez pour renvoyer.",
+    "templateSent": "Modèle envoyé",
+    "whatsappTemplates": "Modèles WhatsApp",
+    "templateUnsupported": "Ce modèle nécessite des valeurs que l'app ne peut pas encore remplir.",
+    "noWhatsappTemplates": "Aucun modèle approuvé",
+    "sendWhatsappTemplate": "Envoyer un modèle WhatsApp",
     "recordVoiceNote": "Enregistrer un message vocal",
     "sendVoiceNote": "Envoyer le message vocal",
     "cancelVoiceNote": "Supprimer l’enregistrement",
@@ -195,6 +211,8 @@
     "empty": "Aucun contact",
     "unknown": "Inconnu",
     "blocked": "Bloqué",
+    "openProfileOn": "Ouvrir {{handle}} sur {{channel}}",
+    "channels": "Canaux",
     "email": "E-mail",
     "phone": "Téléphone",
     "locale": "Langue",
@@ -253,7 +271,12 @@
       "boolean": "Saisissez true ou false",
       "date": "Saisissez une date au format AAAA-MM-JJ",
       "datetime": "Saisissez une date et une heure au format AAAA-MM-JJTHH:MM"
-    }
+    },
+    "addNote": "Ajouter une note",
+    "editNote": "Modifier la note",
+    "deleteNote": "Supprimer la note",
+    "deleteNoteConfirm": "Cette note sera supprimée définitivement.",
+    "notePlaceholder": "Écrire une note…"
   },
   "flows": {
     "title": "Flux",
@@ -277,6 +300,8 @@
     "switchWorkspace": "Changer d'espace de travail",
     "pushNotifications": "Notifications push",
     "pushNotificationsDescription": "Recevez des notifications pour les nouveaux messages sur cet appareil.",
+    "pushRegisterFailed": "Impossible d'activer les notifications push. Veuillez réessayer.",
+    "pushUnregisterFailed": "Impossible de désactiver les notifications push. Veuillez réessayer.",
     "teams": "Équipes",
     "noMembers": "Aucun membre",
     "noTeams": "Aucune équipe",
@@ -293,7 +318,17 @@
     "version": "Version {{version}}",
     "legal": "Mentions légales",
     "termsOfService": "Conditions d'utilisation",
-    "privacyPolicy": "Politique de confidentialité"
+    "privacyPolicy": "Politique de confidentialité",
+    "deleteAccount": "Supprimer le compte",
+    "deleteAccountWarning": "Supprimez définitivement votre compte et vos données.",
+    "deleteAccountTitle": "Supprimer votre compte",
+    "deleteAccountBody": "Votre compte et tous les espaces de travail que vous possédez seront programmés pour suppression. Vous quitterez les espaces dont vous n'êtes que membre et serez déconnecté de tous vos appareils.",
+    "deleteAccountConfirmLabel": "Saisissez DELETE pour confirmer",
+    "deleteAccountSubmit": "Supprimer mon compte",
+    "deleteAccountSupportRequired": "Votre compte ne peut pas être supprimé depuis l'application. Veuillez contacter le support.",
+    "deleteAccountFailed": "Impossible de supprimer votre compte. Veuillez réessayer.",
+    "deleteAccountScheduled": "La suppression de votre compte est programmée.",
+    "deleteAccountConfirmHint": "DELETE"
   },
   "profile": {
     "plan": "Forfait"
@@ -320,7 +355,8 @@
       "passwordTooShort": "Le mot de passe est trop court.",
       "passwordTooLong": "Le mot de passe est trop long.",
       "userNotFound": "Aucun compte n'est associé à cet e-mail.",
-      "emailNotVerified": "Veuillez vérifier votre e-mail avant de vous connecter."
+      "emailNotVerified": "Veuillez vérifier votre e-mail avant de vous connecter.",
+      "accountDeletionPending": "La suppression de ce compte est programmée."
     },
     "appCrashed": "L'application s'est fermée de manière inattendue la dernière fois. Envoyez une capture de ce message au support.",
     "appFroze": "L'application s'est figée la dernière fois. Envoyez une capture de ce message au support."

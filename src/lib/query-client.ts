@@ -1,15 +1,16 @@
 import { focusManager, MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import { AppState } from 'react-native';
 
-import { ApiError, normalizeApiError } from '@/api/errors';
-import { clearAuthToken, getAuthToken } from '@/api/auth-token';
+import { normalizeApiError } from '@/api/errors';
+import { clearAuthToken } from '@/api/auth-token';
+import { retryDelay, shouldRetry } from '@/lib/query-retry';
 import { useAuthStore } from '@/stores/use-auth-store';
 import { useWorkspaceStore } from '@/stores/use-workspace-store';
 
 /**
  * Global error normalization: FORBIDDEN mustChangePassword and 401 route through the auth store so
  * the root layout's redirect guard reacts everywhere, not just on the request that triggered it.
- * 402 workspaceBlocked is left for the calling screen (composer banner, etc.) to read via
+ * Blocked-workspace errors (403 trialExpired/macLimitReached) are left for the calling screen (composer banner, etc.) to read via
  * `normalizeApiError` on its own `error` — this handler only manages the auth-affecting codes.
  */
 async function handleGlobalError(error: unknown): Promise<void> {
@@ -20,30 +21,15 @@ async function handleGlobalError(error: unknown): Promise<void> {
     return;
   }
   if (normalized.kind === 'unauthorized') {
-    // A 401 fired before auth bootstrap resolved (or from a request that never carried a token in
-    // the first place) doesn't mean the stored token is invalid — only force a sign-out when one
-    // was actually present, otherwise this races the bootstrap and immediately re-signs-out a
-    // user who was never actually rejected.
-    const token = await getAuthToken();
-    if (!token) return;
+    // Only a 401 received while signed in forces a sign-out. A 401 during bootstrap (`pending`)
+    // doesn't mean the stored token is invalid. Keying on status rather than token presence also
+    // covers a failed refresh, which clears the token before this handler runs.
+    if (useAuthStore.getState().status !== 'signed-in') return;
 
     clearAuthToken().catch(() => {});
     useAuthStore.getState().setSignedOut();
     useWorkspaceStore.getState().setCurrentWorkspaceId(null);
   }
-}
-
-/** Skip retrying 4xx responses — they're the server telling us the request itself is wrong
- * (bad input, unauthorized, not found, blocked), and retrying identically can't change that
- * outcome. Only retry once for everything else (network blips, 5xx). */
-function shouldRetry(failureCount: number, error: unknown): boolean {
-  if (error instanceof ApiError) {
-    const status = error.body.status;
-    if (status !== undefined && status >= 400 && status < 500) {
-      return false;
-    }
-  }
-  return failureCount < 1;
 }
 
 // React Query has no native notion of app focus in React Native; wire it so stale data refetches
@@ -59,6 +45,7 @@ export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       retry: shouldRetry,
+      retryDelay,
       staleTime: 30_000,
     },
   },

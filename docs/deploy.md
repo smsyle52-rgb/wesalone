@@ -44,15 +44,13 @@ setup; `updates` and `extra.eas` are simply omitted from the resolved config.
 
 ### EAS Environment Variables (per brand, per environment)
 
-`API_BASE_URL`, `WS_URL`, and the Android `google-services.json` file are **not** committed —
-they're set as [EAS Environment Variables](https://docs.expo.dev/eas/environment-variables/),
-scoped to the brand's EAS project and to `preview`/`production` separately:
+`API_BASE_URL` and the Android `google-services.json` file are **not** committed — they're set as
+[EAS Environment Variables](https://docs.expo.dev/eas/environment-variables/), scoped to the
+brand's EAS project and to `preview`/`production` separately:
 
 ```bash
 eas env:create --environment preview    --name API_BASE_URL --value https://preview.example.com
-eas env:create --environment preview    --name WS_URL       --value https://preview-realtime.example.com
 eas env:create --environment production --name API_BASE_URL --value https://api.example.com
-eas env:create --environment production --name WS_URL       --value https://realtime.example.com
 
 # File-type secret — see docs/push-notifications.md for what this file is
 eas env:create --environment preview    --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json
@@ -109,6 +107,20 @@ Play service account) checked in — either let `eas submit` prompt interactivel
 offers to save credentials to your EAS project), or set them as environment variables
 (`EXPO_APPLE_ID`, etc. — see `eas submit --help` for the full list) before running non-interactively
 in CI.
+
+## Apple Sign In
+
+The iOS app offers native Sign in with Apple (App Store guideline 4.8, since Google/Facebook login
+exist). It is a native `id_token` grant on `POST /api/auth/mobile/token` — no browser redirect and no
+`.p8` key on the app side.
+
+- The capability comes from `ios.usesAppleSignIn` in `app.config.ts`; EAS syncs it to the App ID on
+  the next build. It is a native change, so a new dev client / binary is required (OTA is not enough).
+- The backend's `APPLE_APP_BUNDLE_IDS` must list every bundle ID that should sign in: each
+  `.dev` / `.preview` variant (see `idSuffix` in `app.config.ts`) and the production ID.
+- White-label brands (`brands/*/brand.json`) each have their own bundle ID, so each needs its own
+  entry in `APPLE_APP_BUNDLE_IDS` and the capability on its App ID.
+- Test on a real device signed into an Apple ID; the Simulator is unreliable for Sign in with Apple.
 
 ## Version bumping
 

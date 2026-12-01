@@ -119,7 +119,7 @@ describe('VoiceRecordingSession', () => {
     expect(mockRecorder.record).toHaveBeenCalled();
 
     await act(async () => {
-      fireEvent.press(screen.getByLabelText('chat.sendVoiceNote'));
+      fireEvent.press(screen.getByLabelText('Send voice message'));
     });
     expect(onFinished).toHaveBeenCalledWith(
       expect.objectContaining({ uri: 'file:///cache/recording.m4a', mimeType: 'audio/mp4' }),

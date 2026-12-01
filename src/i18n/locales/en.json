@@ -61,7 +61,8 @@
     "current": "Current workspace",
     "switch": "Switch",
     "switchConfirmTitle": "Switch workspace?",
-    "switchConfirmBody": "Switch to {{name}}? You'll leave your current workspace."
+    "switchConfirmBody": "Switch to {{name}}? You'll leave your current workspace.",
+    "defaultName": "{{name}}'s workspace"
   },
   "inbox": {
     "title": "Inbox"
@@ -141,6 +142,8 @@
     "send": "Send",
     "failedToSend": "Failed to send",
     "failedToSendTapRetry": "Failed to send. Tap to retry.",
+    "deliveryFailedTapRetry": "Couldn't deliver this message. Tap to retry.",
+    "failedToSendReason": "Failed to send: {{reason}}",
     "retrySend": "Retry",
     "noMessages": "No messages yet",
     "edit": "Edit",
@@ -188,16 +191,29 @@
       "sent": "Sent",
       "failed": "Failed to send"
     },
+    "botStatusOn": "Bot",
+    "botStatusOff": "Bot off",
+    "windowClosedBanner": "More than 24h since the contact's last message. The channel may only accept a template or flow.",
+    "windowRemaining": "{{time}} left",
+    "windowClosedBannerMeta": "More than 7 days since the contact's last message. You can only send a template or flow.",
+    "windowClosedBannerTiktok": "More than 48h since the contact's last message. You can only send a flow.",
+    "windowHumanAgent": "Human agent · {{time}} left",
+    "windowClosedError": "The messaging window is closed. Wait for the contact to reply.",
+    "templateCarousel": "Carousel",
+    "resend": "Resend",
+    "resendFailed": "Couldn't resend the message. Please try again.",
+    "failedToSendReasonTapResend": "Failed to send: {{reason}}. Tap to resend.",
+    "templateSent": "Template sent",
+    "whatsappTemplates": "WhatsApp templates",
+    "templateUnsupported": "This template needs values the app can't fill yet.",
+    "noWhatsappTemplates": "No approved templates",
+    "sendWhatsappTemplate": "Send WhatsApp template",
     "recordVoiceNote": "Record voice message",
     "sendVoiceNote": "Send voice message",
     "cancelVoiceNote": "Discard recording",
     "recordingVoiceNote": "Recording…",
     "micPermissionDenied": "Microphone access is off. Allow it in Settings to record voice messages.",
-    "voiceNoteFailed": "Couldn't record the voice message. Please try again.",
-    "botStatusOn": "Bot",
-    "botStatusOff": "Bot off",
-    "windowClosedBanner": "More than 24h since the contact's last message. The channel may only accept a template or flow.",
-    "windowRemaining": "{{time}} left"
+    "voiceNoteFailed": "Couldn't record the voice message. Please try again."
   },
   "contacts": {
     "title": "Contacts",
@@ -205,6 +221,8 @@
     "empty": "No contacts",
     "unknown": "Unknown",
     "blocked": "Blocked",
+    "openProfileOn": "Open {{handle}} on {{channel}}",
+    "channels": "Channels",
     "email": "Email",
     "phone": "Phone",
     "locale": "Locale",
@@ -263,7 +281,12 @@
       "boolean": "Enter true or false",
       "date": "Enter a date as YYYY-MM-DD",
       "datetime": "Enter a date and time as YYYY-MM-DDTHH:MM"
-    }
+    },
+    "addNote": "Add note",
+    "editNote": "Edit note",
+    "deleteNote": "Delete note",
+    "deleteNoteConfirm": "This note will be permanently deleted.",
+    "notePlaceholder": "Write a note…"
   },
   "flows": {
     "title": "Flows",
@@ -287,6 +310,8 @@
     "switchWorkspace": "Switch workspace",
     "pushNotifications": "Push notifications",
     "pushNotificationsDescription": "Get notified about new messages on this device.",
+    "pushRegisterFailed": "Couldn't enable push notifications. Please try again.",
+    "pushUnregisterFailed": "Couldn't turn off push notifications. Please try again.",
     "teams": "Teams",
     "noMembers": "No members",
     "noTeams": "No teams",
@@ -303,7 +328,17 @@
     "version": "Version {{version}}",
     "legal": "Legal",
     "termsOfService": "Terms of Service",
-    "privacyPolicy": "Privacy Policy"
+    "privacyPolicy": "Privacy Policy",
+    "deleteAccount": "Delete account",
+    "deleteAccountWarning": "Permanently delete your account and data.",
+    "deleteAccountTitle": "Delete your account",
+    "deleteAccountBody": "Your account and every workspace you own will be scheduled for deletion. You'll leave the workspaces you only belong to, and you'll be signed out on all devices.",
+    "deleteAccountConfirmLabel": "Type DELETE to confirm",
+    "deleteAccountSubmit": "Delete my account",
+    "deleteAccountSupportRequired": "Your account can't be deleted from the app. Please contact support.",
+    "deleteAccountFailed": "We couldn't delete your account. Please try again.",
+    "deleteAccountScheduled": "Your account is scheduled for deletion.",
+    "deleteAccountConfirmHint": "DELETE"
   },
   "profile": {
     "plan": "Plan"
@@ -337,7 +372,8 @@
       "passwordTooShort": "Password is too short.",
       "passwordTooLong": "Password is too long.",
       "userNotFound": "No account found for this email.",
-      "emailNotVerified": "Please verify your email before signing in."
+      "emailNotVerified": "Please verify your email before signing in.",
+      "accountDeletionPending": "This account is scheduled for deletion."
     },
     "appCrashed": "The app closed unexpectedly last time. Please send a screenshot of this message to support.",
     "appFroze": "The app froze last time. Please send a screenshot of this message to support."

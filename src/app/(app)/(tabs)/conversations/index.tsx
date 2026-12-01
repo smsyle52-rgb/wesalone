@@ -34,6 +34,7 @@ import {
 } from '@/features/conversations/components/conversation-row';
 import { FilterChipsRow } from '@/features/conversations/components/filter-chips-row';
 import { FilterSheet } from '@/features/conversations/components/filter-sheet';
+import { usePermissions } from '@/features/permissions/use-permissions';
 import {
   useConversationsInfinite,
   type ConversationListItem,
@@ -88,6 +89,10 @@ function activeFilterCount(filters: ReturnType<typeof conversationFiltersSnapsho
   return count;
 }
 
+function openConversation(conversationId: string) {
+  router.push(`/(app)/conversations/${conversationId}`);
+}
+
 export default function ConversationsScreen() {
   const { t } = useTranslation();
   const { colors, spacing } = useTheme();
@@ -120,7 +125,10 @@ export default function ConversationsScreen() {
   }, [searchText, setKeyword]);
 
   const query = useConversationsInfinite(workspaceId);
-  const conversations = flattenPages(query.data?.pages);
+  const permissions = usePermissions(workspaceId);
+  const loadError = query.isError ? query.error : permissions.error;
+  const retryLoad = () => (query.isError ? void query.refetch() : permissions.refetch());
+  const conversations = useMemo(() => flattenPages(query.data?.pages), [query.data?.pages]);
   const assignMutation = useAssignConversations(workspaceId ?? '');
   const markRead = useMarkConversationRead(workspaceId ?? '');
   const markUnread = useMarkConversationUnread(workspaceId ?? '');
@@ -162,12 +170,19 @@ export default function ConversationsScreen() {
     actionsSheetRef.current?.present();
   }, []);
 
+  const renderItem = useCallback(
+    ({ item }: { item: ConversationListItem }) => (
+      <ConversationRow conversation={item} onPress={openConversation} onOpenActions={openActions} />
+    ),
+    [openActions],
+  );
+
   // Same dismiss-then-present chaining as the composer's actions sheet → flow picker.
   const closeActions = useCallback(() => actionsSheetRef.current?.dismiss(), []);
 
   function handleAssign(userId: string | null) {
-    if (!assigningConversation?.contactId) return;
-    assignMutation.mutate({ contactIds: [assigningConversation.contactId], assignedId: userId });
+    if (!assigningConversation) return;
+    assignMutation.mutate({ conversationIds: [assigningConversation.id], assignedId: userId });
   }
 
   function handleToggleRead(conversation: ConversationListItem) {
@@ -271,17 +286,17 @@ export default function ConversationsScreen() {
 
       <ConnectionErrorCard />
 
-      {query.isError ? (
+      {loadError ? (
         <View style={{ paddingHorizontal: spacing.md, paddingTop: spacing.sm }}>
           <ErrorBanner
-            message={describeApiError(query.error, t)}
+            message={describeApiError(loadError, t)}
             actionLabel={t('common.retry') ?? undefined}
-            onAction={() => query.refetch()}
+            onAction={retryLoad}
           />
         </View>
       ) : null}
 
-      {query.isPending ? (
+      {query.isPending && !permissions.error ? (
         <View style={{ paddingTop: spacing.sm }}>
           {Array.from({ length: SKELETON_ROW_COUNT }).map((_, index) => (
             <SkeletonRow.Conversation key={index} />
@@ -294,13 +309,7 @@ export default function ConversationsScreen() {
           getItemType={conversationRowItemType}
           onScroll={handleScroll}
           scrollEventThrottle={16}
-          renderItem={({ item }) => (
-            <ConversationRow
-              conversation={item}
-              onPress={() => router.push(`/(app)/conversations/${item.id}`)}
-              onOpenActions={() => openActions(item)}
-            />
-          )}
+          renderItem={renderItem}
           onEndReachedThreshold={0.4}
           onEndReached={() => {
             if (query.hasNextPage && !query.isFetchingNextPage) {
@@ -310,7 +319,7 @@ export default function ConversationsScreen() {
           refreshControl={
             <RefreshControl
               refreshing={query.isRefetching}
-              onRefresh={() => query.refetch()}
+              onRefresh={() => void query.refetch()}
               tintColor={colors.brand}
             />
           }

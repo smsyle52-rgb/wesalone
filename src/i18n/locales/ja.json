@@ -61,7 +61,8 @@
     "current": "現在のワークスペース",
     "switch": "切り替え",
     "switchConfirmTitle": "ワークスペースを切り替えますか？",
-    "switchConfirmBody": "{{name}}に切り替えますか？現在のワークスペースから移動します。"
+    "switchConfirmBody": "{{name}}に切り替えますか？現在のワークスペースから移動します。",
+    "defaultName": "{{name}}のワークスペース"
   },
   "inbox": {
     "title": "受信トレイ"
@@ -141,6 +142,8 @@
     "send": "送信",
     "failedToSend": "送信に失敗しました",
     "failedToSendTapRetry": "送信に失敗しました。タップして再試行してください。",
+    "deliveryFailedTapRetry": "メッセージを配信できませんでした。タップして再試行してください。",
+    "failedToSendReason": "送信に失敗しました: {{reason}}",
     "retrySend": "再試行",
     "noMessages": "メッセージはまだありません",
     "edit": "編集",
@@ -192,6 +195,19 @@
     "botStatusOff": "ボットオフ",
     "windowClosedBanner": "連絡先の最後のメッセージから24時間以上経過しています。テンプレートまたはフローのみ送信できます。",
     "windowRemaining": "残り{{time}}",
+    "windowClosedBannerMeta": "連絡先の最後のメッセージから7日以上経過しました。テンプレートまたはフローのみ送信できます。",
+    "windowClosedBannerTiktok": "連絡先の最後のメッセージから48時間以上経過しました。フローのみ送信できます。",
+    "windowHumanAgent": "有人対応 · 残り{{time}}",
+    "windowClosedError": "メッセージ送信可能な期間が終了しました。連絡先からの返信をお待ちください。",
+    "templateCarousel": "カルーセル",
+    "resend": "再送信",
+    "resendFailed": "メッセージを再送信できませんでした。もう一度お試しください。",
+    "failedToSendReasonTapResend": "送信に失敗しました: {{reason}}。タップして再送信",
+    "templateSent": "テンプレートを送信しました",
+    "whatsappTemplates": "WhatsAppテンプレート",
+    "templateUnsupported": "このテンプレートには、アプリがまだ入力できない値が必要です。",
+    "noWhatsappTemplates": "承認済みテンプレートはありません",
+    "sendWhatsappTemplate": "WhatsAppテンプレートを送信",
     "recordVoiceNote": "ボイスメッセージを録音",
     "sendVoiceNote": "ボイスメッセージを送信",
     "cancelVoiceNote": "録音を破棄",
@@ -205,6 +221,8 @@
     "empty": "連絡先がありません",
     "unknown": "不明",
     "blocked": "ブロック済み",
+    "openProfileOn": "{{channel}} で {{handle}} を開く",
+    "channels": "チャネル",
     "email": "メール",
     "phone": "電話番号",
     "locale": "言語",
@@ -263,7 +281,12 @@
       "boolean": "trueまたはfalseを入力してください",
       "date": "日付をYYYY-MM-DD形式で入力してください",
       "datetime": "日時をYYYY-MM-DDTHH:MM形式で入力してください"
-    }
+    },
+    "addNote": "メモを追加",
+    "editNote": "メモを編集",
+    "deleteNote": "メモを削除",
+    "deleteNoteConfirm": "このメモは完全に削除されます。",
+    "notePlaceholder": "メモを入力…"
   },
   "flows": {
     "title": "フロー",
@@ -287,6 +310,8 @@
     "switchWorkspace": "ワークスペースを切り替え",
     "pushNotifications": "プッシュ通知",
     "pushNotificationsDescription": "このデバイスで新しいメッセージの通知を受け取ります。",
+    "pushRegisterFailed": "プッシュ通知を有効にできませんでした。もう一度お試しください。",
+    "pushUnregisterFailed": "プッシュ通知をオフにできませんでした。もう一度お試しください。",
     "teams": "チーム",
     "noMembers": "メンバーがいません",
     "noTeams": "チームがありません",
@@ -303,7 +328,17 @@
     "version": "バージョン {{version}}",
     "legal": "法的情報",
     "termsOfService": "利用規約",
-    "privacyPolicy": "プライバシーポリシー"
+    "privacyPolicy": "プライバシーポリシー",
+    "deleteAccount": "アカウントを削除",
+    "deleteAccountWarning": "アカウントとデータを完全に削除します。",
+    "deleteAccountTitle": "アカウントを削除",
+    "deleteAccountBody": "アカウントと所有しているすべてのワークスペースは削除が予約されます。メンバーとして参加しているだけのワークスペースからは退出し、すべてのデバイスからサインアウトされます。",
+    "deleteAccountConfirmLabel": "確認のため DELETE と入力してください",
+    "deleteAccountSubmit": "アカウントを削除する",
+    "deleteAccountSupportRequired": "アプリからはアカウントを削除できません。サポートにお問い合わせください。",
+    "deleteAccountFailed": "アカウントを削除できませんでした。もう一度お試しください。",
+    "deleteAccountScheduled": "アカウントの削除が予約されました。",
+    "deleteAccountConfirmHint": "DELETE"
   },
   "profile": {
     "plan": "プラン"
@@ -337,7 +372,8 @@
       "passwordTooShort": "パスワードが短すぎます。",
       "passwordTooLong": "パスワードが長すぎます。",
       "userNotFound": "このメールアドレスのアカウントが見つかりません。",
-      "emailNotVerified": "サインインする前にメールアドレスを確認してください。"
+      "emailNotVerified": "サインインする前にメールアドレスを確認してください。",
+      "accountDeletionPending": "このアカウントは削除が予約されています。"
     },
     "appCrashed": "前回アプリが予期せず終了しました。このメッセージのスクリーンショットをサポートに送ってください。",
     "appFroze": "前回アプリがフリーズしました。このメッセージのスクリーンショットをサポートに送ってください。"

@@ -61,7 +61,8 @@
     "current": "Geçerli çalışma alanı",
     "switch": "Değiştir",
     "switchConfirmTitle": "Çalışma alanı değiştirilsin mi?",
-    "switchConfirmBody": "{{name}} alanına geçilsin mi? Mevcut çalışma alanından ayrılacaksınız."
+    "switchConfirmBody": "{{name}} alanına geçilsin mi? Mevcut çalışma alanından ayrılacaksınız.",
+    "defaultName": "{{name}} çalışma alanı"
   },
   "inbox": {
     "title": "Gelen kutusu"
@@ -141,6 +142,8 @@
     "send": "Gönder",
     "failedToSend": "Gönderilemedi",
     "failedToSendTapRetry": "Gönderilemedi. Yeniden denemek için dokunun.",
+    "deliveryFailedTapRetry": "Mesaj iletilemedi. Yeniden denemek için dokunun.",
+    "failedToSendReason": "Gönderilemedi: {{reason}}",
     "retrySend": "Tekrar dene",
     "noMessages": "Henüz mesaj yok",
     "edit": "Düzenle",
@@ -192,6 +195,19 @@
     "botStatusOff": "Bot kapalı",
     "windowClosedBanner": "Kişinin son mesajından bu yana 24 saatten fazla geçti. Yalnızca bir şablon veya akış gönderebilirsiniz.",
     "windowRemaining": "{{time}} kaldı",
+    "windowClosedBannerMeta": "Kişinin son mesajından bu yana 7 günden fazla geçti. Yalnızca şablon veya akış gönderebilirsiniz.",
+    "windowClosedBannerTiktok": "Kişinin son mesajından bu yana 48 saatten fazla geçti. Yalnızca akış gönderebilirsiniz.",
+    "windowHumanAgent": "İnsan temsilci · {{time}} kaldı",
+    "windowClosedError": "Mesajlaşma penceresi kapandı. Kişinin yanıt vermesini bekleyin.",
+    "templateCarousel": "Karusel",
+    "resend": "Yeniden gönder",
+    "resendFailed": "Mesaj yeniden gönderilemedi. Lütfen tekrar deneyin.",
+    "failedToSendReasonTapResend": "Gönderilemedi: {{reason}}. Yeniden göndermek için dokunun.",
+    "templateSent": "Şablon gönderildi",
+    "whatsappTemplates": "WhatsApp şablonları",
+    "templateUnsupported": "Bu şablon, uygulamanın henüz dolduramadığı değerler istiyor.",
+    "noWhatsappTemplates": "Onaylı şablon yok",
+    "sendWhatsappTemplate": "WhatsApp şablonu gönder",
     "recordVoiceNote": "Sesli mesaj kaydet",
     "sendVoiceNote": "Sesli mesajı gönder",
     "cancelVoiceNote": "Kaydı sil",
@@ -205,6 +221,8 @@
     "empty": "Kişi yok",
     "unknown": "Bilinmiyor",
     "blocked": "Engellendi",
+    "openProfileOn": "{{handle}} hesabını {{channel}} üzerinde aç",
+    "channels": "Kanallar",
     "email": "E-posta",
     "phone": "Telefon",
     "locale": "Dil",
@@ -263,7 +281,12 @@
       "boolean": "Doğru veya yanlış girin",
       "date": "Tarihi YYYY-MM-DD biçiminde girin",
       "datetime": "Tarih ve saati YYYY-MM-DDTHH:MM biçiminde girin"
-    }
+    },
+    "addNote": "Not ekle",
+    "editNote": "Notu düzenle",
+    "deleteNote": "Notu sil",
+    "deleteNoteConfirm": "Bu not kalıcı olarak silinecek.",
+    "notePlaceholder": "Bir not yazın…"
   },
   "flows": {
     "title": "Akışlar",
@@ -287,6 +310,8 @@
     "switchWorkspace": "Çalışma alanını değiştir",
     "pushNotifications": "Push bildirimleri",
     "pushNotificationsDescription": "Bu cihazda yeni mesajlar hakkında bildirim alın.",
+    "pushRegisterFailed": "Anlık bildirimler etkinleştirilemedi. Lütfen tekrar deneyin.",
+    "pushUnregisterFailed": "Anlık bildirimler kapatılamadı. Lütfen tekrar deneyin.",
     "teams": "Ekipler",
     "noMembers": "Üye yok",
     "noTeams": "Ekip yok",
@@ -303,7 +328,17 @@
     "version": "Sürüm {{version}}",
     "legal": "Yasal",
     "termsOfService": "Hizmet Şartları",
-    "privacyPolicy": "Gizlilik Politikası"
+    "privacyPolicy": "Gizlilik Politikası",
+    "deleteAccount": "Hesabı sil",
+    "deleteAccountWarning": "Hesabınızı ve verilerinizi kalıcı olarak silin.",
+    "deleteAccountTitle": "Hesabınızı silin",
+    "deleteAccountBody": "Hesabınız ve sahibi olduğunuz tüm çalışma alanları silinmek üzere planlanacak. Yalnızca üyesi olduğunuz çalışma alanlarından ayrılacak ve tüm cihazlardaki oturumlarınız kapatılacak.",
+    "deleteAccountConfirmLabel": "Onaylamak için DELETE yazın",
+    "deleteAccountSubmit": "Hesabımı sil",
+    "deleteAccountSupportRequired": "Hesabınız uygulamadan silinemiyor. Lütfen destekle iletişime geçin.",
+    "deleteAccountFailed": "Hesabınız silinemedi. Lütfen tekrar deneyin.",
+    "deleteAccountScheduled": "Hesabınızın silinmesi planlandı.",
+    "deleteAccountConfirmHint": "DELETE"
   },
   "profile": {
     "plan": "Plan"
@@ -337,7 +372,8 @@
       "passwordTooShort": "Parola çok kısa.",
       "passwordTooLong": "Parola çok uzun.",
       "userNotFound": "Bu e-posta için hesap bulunamadı.",
-      "emailNotVerified": "Giriş yapmadan önce lütfen e-postanızı doğrulayın."
+      "emailNotVerified": "Giriş yapmadan önce lütfen e-postanızı doğrulayın.",
+      "accountDeletionPending": "Bu hesabın silinmesi planlandı."
     },
     "appCrashed": "Uygulama geçen sefer beklenmedik şekilde kapandı. Lütfen bu mesajın ekran görüntüsünü desteğe gönderin.",
     "appFroze": "Uygulama geçen sefer dondu. Lütfen bu mesajın ekran görüntüsünü desteğe gönderin."

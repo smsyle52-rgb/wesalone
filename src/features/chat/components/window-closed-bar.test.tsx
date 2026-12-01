@@ -5,10 +5,14 @@ import { WindowClosedBar } from './window-closed-bar';
 describe('WindowClosedBar', () => {
   it('explains the closed window and offers a flow', async () => {
     const onSendFlow = jest.fn();
-    await render(<WindowClosedBar onSendFlow={onSendFlow} />);
+    await render(<WindowClosedBar channel={null} onSendFlow={onSendFlow} />);
 
-    expect(screen.getByText('chat.windowClosedBanner')).toBeTruthy();
-    fireEvent.press(screen.getByText('chat.sendFlow'));
+    expect(
+      screen.getByText(
+        "More than 24h since the contact's last message. The channel may only accept a template or flow.",
+      ),
+    ).toBeTruthy();
+    fireEvent.press(screen.getByText('Send flow'));
     expect(onSendFlow).toHaveBeenCalledTimes(1);
   });
 });

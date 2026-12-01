@@ -51,7 +51,8 @@
     "current": "Nuværende workspace",
     "switch": "Skift",
     "switchConfirmTitle": "Skift workspace?",
-    "switchConfirmBody": "Skift til {{name}}? Du forlader dit nuværende workspace."
+    "switchConfirmBody": "Skift til {{name}}? Du forlader dit nuværende workspace.",
+    "defaultName": "{{name}}s arbejdsområde"
   },
   "inbox": {
     "title": "Indbakke"
@@ -131,6 +132,8 @@
     "send": "Send",
     "failedToSend": "Afsendelse mislykkedes",
     "failedToSendTapRetry": "Afsendelse mislykkedes. Tryk for at prøve igen.",
+    "deliveryFailedTapRetry": "Beskeden kunne ikke leveres. Tryk for at prøve igen.",
+    "failedToSendReason": "Afsendelse mislykkedes: {{reason}}",
     "retrySend": "Prøv igen",
     "noMessages": "Ingen beskeder endnu",
     "edit": "Rediger",
@@ -182,6 +185,19 @@
     "botStatusOff": "Bot slået fra",
     "windowClosedBanner": "Der er gået mere end 24 timer siden kontaktens sidste besked. Du kan kun sende en skabelon eller et flow.",
     "windowRemaining": "{{time}} tilbage",
+    "windowClosedBannerMeta": "Der er gået mere end 7 dage siden kontaktens sidste besked. Du kan kun sende en skabelon eller et flow.",
+    "windowClosedBannerTiktok": "Der er gået mere end 48 timer siden kontaktens sidste besked. Du kan kun sende et flow.",
+    "windowHumanAgent": "Menneskelig agent · {{time}} tilbage",
+    "windowClosedError": "Beskedvinduet er lukket. Vent på, at kontakten svarer.",
+    "templateCarousel": "Karrusel",
+    "resend": "Send igen",
+    "resendFailed": "Beskeden kunne ikke sendes igen. Prøv igen.",
+    "failedToSendReasonTapResend": "Kunne ikke sendes: {{reason}}. Tryk for at sende igen.",
+    "templateSent": "Skabelon sendt",
+    "whatsappTemplates": "WhatsApp-skabeloner",
+    "templateUnsupported": "Denne skabelon kræver værdier, som appen endnu ikke kan udfylde.",
+    "noWhatsappTemplates": "Ingen godkendte skabeloner",
+    "sendWhatsappTemplate": "Send WhatsApp-skabelon",
     "recordVoiceNote": "Optag talebesked",
     "sendVoiceNote": "Send talebesked",
     "cancelVoiceNote": "Kassér optagelse",
@@ -195,6 +211,8 @@
     "empty": "Ingen kontakter",
     "unknown": "Ukendt",
     "blocked": "Blokeret",
+    "openProfileOn": "Åbn {{handle}} på {{channel}}",
+    "channels": "Kanaler",
     "email": "E-mail",
     "phone": "Telefon",
     "locale": "Sprog",
@@ -253,7 +271,12 @@
       "boolean": "Indtast true eller false",
       "date": "Indtast en dato som ÅÅÅÅ-MM-DD",
       "datetime": "Indtast dato og tid som ÅÅÅÅ-MM-DDTTT:MM"
-    }
+    },
+    "addNote": "Tilføj note",
+    "editNote": "Rediger note",
+    "deleteNote": "Slet note",
+    "deleteNoteConfirm": "Denne note slettes permanent.",
+    "notePlaceholder": "Skriv en note…"
   },
   "flows": {
     "title": "Flows",
@@ -277,6 +300,8 @@
     "switchWorkspace": "Skift workspace",
     "pushNotifications": "Push-notifikationer",
     "pushNotificationsDescription": "Få besked om nye beskeder på denne enhed.",
+    "pushRegisterFailed": "Kunne ikke aktivere push-notifikationer. Prøv igen.",
+    "pushUnregisterFailed": "Kunne ikke slå push-notifikationer fra. Prøv igen.",
     "teams": "Teams",
     "noMembers": "Ingen medlemmer",
     "noTeams": "Ingen teams",
@@ -293,7 +318,17 @@
     "version": "Version {{version}}",
     "legal": "Juridisk",
     "termsOfService": "Servicevilkår",
-    "privacyPolicy": "Privatlivspolitik"
+    "privacyPolicy": "Privatlivspolitik",
+    "deleteAccount": "Slet konto",
+    "deleteAccountWarning": "Slet din konto og dine data permanent.",
+    "deleteAccountTitle": "Slet din konto",
+    "deleteAccountBody": "Din konto og alle workspaces, du ejer, bliver planlagt til sletning. Du forlader de workspaces, du kun er medlem af, og du bliver logget ud på alle enheder.",
+    "deleteAccountConfirmLabel": "Skriv DELETE for at bekræfte",
+    "deleteAccountSubmit": "Slet min konto",
+    "deleteAccountSupportRequired": "Din konto kan ikke slettes fra appen. Kontakt support.",
+    "deleteAccountFailed": "Vi kunne ikke slette din konto. Prøv igen.",
+    "deleteAccountScheduled": "Din konto er planlagt til sletning.",
+    "deleteAccountConfirmHint": "DELETE"
   },
   "profile": {
     "plan": "Plan"
@@ -320,7 +355,8 @@
       "passwordTooShort": "Adgangskoden er for kort.",
       "passwordTooLong": "Adgangskoden er for lang.",
       "userNotFound": "Der blev ikke fundet nogen konto for denne email.",
-      "emailNotVerified": "Bekræft din email, før du logger ind."
+      "emailNotVerified": "Bekræft din email, før du logger ind.",
+      "accountDeletionPending": "Denne konto er planlagt til sletning."
     },
     "appCrashed": "Appen lukkede uventet sidste gang. Send et skærmbillede af denne besked til support.",
     "appFroze": "Appen frøs sidste gang. Send et skærmbillede af denne besked til support."

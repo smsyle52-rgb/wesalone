@@ -1,4 +1,4 @@
-import { parseRealtimeEvent } from './parse-event';
+import { parseRealtimeEnvelope, parseRealtimeEvent } from './parse-event';
 import { RealtimeEventType } from './events';
 
 describe('parseRealtimeEvent', () => {
@@ -151,6 +151,39 @@ describe('parseRealtimeEvent', () => {
     });
   });
 
+  describe('messageRemoved', () => {
+    it('accepts a list of message ids', () => {
+      const raw = JSON.stringify({
+        eventType: RealtimeEventType.messageRemoved,
+        data: { messageIds: ['m1'] },
+      });
+      expect(parseRealtimeEvent(raw)).not.toBeNull();
+    });
+
+    it('rejects a payload without messageIds', () => {
+      const raw = JSON.stringify({ eventType: RealtimeEventType.messageRemoved, data: {} });
+      expect(parseRealtimeEvent(raw)).toBeNull();
+    });
+  });
+
+  describe('messageContentUpdated', () => {
+    it('accepts a message id with its complete contentAttributes', () => {
+      const raw = JSON.stringify({
+        eventType: RealtimeEventType.messageContentUpdated,
+        data: { messageId: 'm1', contentAttributes: { transcript: 'hi' } },
+      });
+      expect(parseRealtimeEvent(raw)).not.toBeNull();
+    });
+
+    it('rejects a payload without contentAttributes', () => {
+      const raw = JSON.stringify({
+        eventType: RealtimeEventType.messageContentUpdated,
+        data: { messageId: 'm1' },
+      });
+      expect(parseRealtimeEvent(raw)).toBeNull();
+    });
+  });
+
   describe('typing', () => {
     it('accepts a valid payload', () => {
       const raw = JSON.stringify({
@@ -221,31 +254,22 @@ describe('parseRealtimeEvent', () => {
     });
   });
 
-  describe('notifyExportResult', () => {
-    it('accepts a valid payload', () => {
-      const raw = JSON.stringify({
-        eventType: RealtimeEventType.notifyExportResult,
-        data: { outputPath: '/out.csv', status: 'completed' },
+  describe('unhandled event types', () => {
+    it('classifies a well-formed envelope of an unhandled type as unknown, not invalid', () => {
+      expect(parseRealtimeEnvelope({ eventType: 'pipelineItemChanged', data: {} })).toEqual({
+        status: 'unknown',
       });
-      expect(parseRealtimeEvent(raw)).not.toBeNull();
     });
 
-    it('rejects an invalid status value', () => {
-      const raw = JSON.stringify({
-        eventType: RealtimeEventType.notifyExportResult,
-        data: { outputPath: '/out.csv', status: 'bogus' },
-      });
-      expect(parseRealtimeEvent(raw)).toBeNull();
+    it('classifies a non-envelope as invalid', () => {
+      expect(parseRealtimeEnvelope('nope')).toEqual({ status: 'invalid' });
+      expect(parseRealtimeEnvelope({ data: {} })).toEqual({ status: 'invalid' });
     });
-  });
 
-  describe('conversationCreated', () => {
-    it('accepts any present data payload (untyped by design)', () => {
-      const raw = JSON.stringify({
-        eventType: RealtimeEventType.conversationCreated,
-        data: { id: 'conv1' },
-      });
-      expect(parseRealtimeEvent(raw)).not.toBeNull();
+    it('classifies a handled type with bad data as invalid', () => {
+      expect(
+        parseRealtimeEnvelope({ eventType: RealtimeEventType.messageDeleted, data: {} }),
+      ).toEqual({ status: 'invalid' });
     });
   });
 

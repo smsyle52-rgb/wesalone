@@ -1,14 +1,13 @@
-import '@/lib/crash-reporter';
+import { setCrashRoute, startStallWatcher, takeLastCrash } from '@/lib/crash-reporter';
 import '@/lib/install-crypto-polyfill';
-import '@/lib/install-message-event-polyfill';
 
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { QueryClientProvider } from '@tanstack/react-query';
-import {
-  PlusJakartaSans_600SemiBold,
-  PlusJakartaSans_700Bold,
-  useFonts,
-} from '@expo-google-fonts/plus-jakarta-sans';
+// Per-weight subpath imports: the package root re-exports all 16 weights, which would bundle every
+// .ttf (~1.5 MB) even though only these two are used.
+import { PlusJakartaSans_600SemiBold } from '@expo-google-fonts/plus-jakarta-sans/600SemiBold';
+import { PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans/700Bold';
+import { useFonts } from 'expo-font';
 import type { ErrorBoundaryProps } from 'expo-router';
 import { Stack, ThemeProvider, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -19,23 +18,19 @@ import { Alert, I18nManager } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useTranslation } from 'react-i18next';
 
-import { getSession } from '@/api/auth-endpoints';
-import { clearAuthToken, getAuthToken } from '@/api/auth-token';
+import { useAuthBootstrap } from '@/features/auth/use-auth-bootstrap';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ToastProvider } from '@/components/ui/toast';
 import { initI18n } from '@/i18n';
 import { applyLanguage } from '@/i18n/apply-language';
 import { reconcileRTLOnLaunch } from '@/i18n/reconcile-rtl';
-import { setCrashRoute, startStallWatcher, takeLastCrash } from '@/lib/crash-reporter';
 import { queryClient } from '@/lib/query-client';
 import { capturePendingDeepLink } from '@/lib/pending-deep-link';
 // Importing this (rather than only from Settings, lazily, as before) registers
 // `Notifications.setNotificationHandler` unconditionally at app start — see notifications.ts.
 import { ensureAndroidNotificationChannel } from '@/lib/notifications';
 import { initNotificationTapHandling } from '@/lib/notification-tap';
-import { useAuthStore } from '@/stores/use-auth-store';
 import { useSettingsStore, waitForSettingsHydration } from '@/stores/use-settings-store';
-import { waitForWorkspaceHydration } from '@/stores/use-workspace-store';
 import { getNavigationTheme } from '@/theme/navigation-theme';
 import { useResolvedScheme, useTheme } from '@/theme/use-theme';
 
@@ -87,62 +82,6 @@ function useLanguageBootstrap(): boolean {
 }
 
 /**
- * Bootstrap gate: resolves the auth store's 'pending' status to 'signed-in'/'signed-out' by
- * checking for a stored token and validating it against `getSession`, then hides the splash
- * screen. Also waits for the persisted workspace-store snapshot to hydrate, so a cold start never
- * reads `currentWorkspaceId === null` before the real (persisted) value has loaded and bounces an
- * already-workspace-selected user to the picker. Runs once at root-layout mount — every route's
- * own guard reads `status` off the store rather than re-checking the session itself.
- */
-function useAuthBootstrap(): boolean {
-  const [ready, setReady] = useState(false);
-  const setSignedIn = useAuthStore((state) => state.setSignedIn);
-  const setSignedOut = useAuthStore((state) => state.setSignedOut);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function bootstrap() {
-      await waitForWorkspaceHydration();
-
-      const token = await getAuthToken();
-      if (!token) {
-        if (!cancelled) setSignedOut();
-        return;
-      }
-
-      try {
-        const user = await getSession(token);
-        if (cancelled) return;
-
-        if (user) {
-          setSignedIn(user);
-        } else {
-          await clearAuthToken();
-          setSignedOut();
-        }
-      } catch {
-        // A network/server failure validating the session is not proof the token is invalid —
-        // treat it as signed-out for this launch without clearing SecureStore, so the next
-        // successful bootstrap can still sign the user back in with the same token.
-        if (!cancelled) setSignedOut();
-      }
-    }
-
-    bootstrap().finally(() => {
-      if (!cancelled) setReady(true);
-    });
-
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once at mount; store setters are stable.
-  }, []);
-
-  return ready;
-}
-
-/**
  * Provider stack (outer → inner): gesture handler root (required once at the app root by
  * react-native-gesture-handler) > QueryClientProvider > BottomSheetModalProvider (so any screen
  * can open a modal bottom sheet without its own provider) > ThemeProvider (our tokens, adapted for
@@ -152,7 +91,8 @@ function useAuthBootstrap(): boolean {
 export default function RootLayout() {
   const scheme = useResolvedScheme();
   const { colors } = useTheme();
-  const authReady = useAuthBootstrap();
+  const { t } = useTranslation();
+  const { ready: authReady, unreachable, retry: retryBootstrap } = useAuthBootstrap();
   const languageReady = useLanguageBootstrap();
   const [fontsLoaded, fontError] = useFonts({
     PlusJakartaSans_600SemiBold,
@@ -180,7 +120,6 @@ export default function RootLayout() {
   }, [authReady]);
 
   // Shows the crash or freeze recorded last time, once, so it can be reported.
-  const { t } = useTranslation();
   useEffect(() => {
     if (!languageReady) return;
     takeLastCrash().then((crash) => {
@@ -209,17 +148,26 @@ export default function RootLayout() {
           <ThemeProvider value={getNavigationTheme(scheme)}>
             <ToastProvider>
               <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-              <Stack screenOptions={{ headerShown: false }}>
-                <Stack.Screen name="camera" options={{ presentation: 'fullScreenModal' }} />
-                <Stack.Screen
-                  name="image-viewer"
-                  options={{
-                    presentation: 'fullScreenModal',
-                    animation: 'fade',
-                    contentStyle: { backgroundColor: 'transparent' },
-                  }}
+              {unreachable ? (
+                <EmptyState
+                  icon="triangle-alert"
+                  title={t('common.error')}
+                  description={t('errors.network')}
+                  action={{ label: t('common.retry'), onPress: retryBootstrap }}
                 />
-              </Stack>
+              ) : (
+                <Stack screenOptions={{ headerShown: false }}>
+                  <Stack.Screen name="camera" options={{ presentation: 'fullScreenModal' }} />
+                  <Stack.Screen
+                    name="image-viewer"
+                    options={{
+                      presentation: 'fullScreenModal',
+                      animation: 'fade',
+                      contentStyle: { backgroundColor: 'transparent' },
+                    }}
+                  />
+                </Stack>
+              )}
             </ToastProvider>
           </ThemeProvider>
         </BottomSheetModalProvider>

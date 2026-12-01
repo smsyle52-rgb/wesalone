@@ -61,7 +61,8 @@
     "current": "Spațiul de lucru curent",
     "switch": "Schimbă",
     "switchConfirmTitle": "Schimbi spațiul de lucru?",
-    "switchConfirmBody": "Treci la {{name}}? Vei părăsi spațiul de lucru curent."
+    "switchConfirmBody": "Treci la {{name}}? Vei părăsi spațiul de lucru curent.",
+    "defaultName": "Spațiul de lucru al lui {{name}}"
   },
   "inbox": {
     "title": "Mesaje primite"
@@ -141,6 +142,8 @@
     "send": "Trimite",
     "failedToSend": "Trimiterea a eșuat",
     "failedToSendTapRetry": "Trimiterea a eșuat. Atinge pentru a reîncerca.",
+    "deliveryFailedTapRetry": "Mesajul nu a putut fi livrat. Atinge pentru a reîncerca.",
+    "failedToSendReason": "Trimiterea a eșuat: {{reason}}",
     "retrySend": "Reîncearcă",
     "noMessages": "Niciun mesaj încă",
     "edit": "Editează",
@@ -192,6 +195,19 @@
     "botStatusOff": "Bot oprit",
     "windowClosedBanner": "Au trecut peste 24 de ore de la ultimul mesaj al contactului. Poți trimite doar un șablon sau un flux.",
     "windowRemaining": "Mai sunt {{time}}",
+    "windowClosedBannerMeta": "Au trecut mai mult de 7 zile de la ultimul mesaj al contactului. Poți trimite doar un șablon sau un flux.",
+    "windowClosedBannerTiktok": "Au trecut mai mult de 48 de ore de la ultimul mesaj al contactului. Poți trimite doar un flux.",
+    "windowHumanAgent": "Agent uman · mai sunt {{time}}",
+    "windowClosedError": "Fereastra de mesaje este închisă. Așteaptă răspunsul contactului.",
+    "templateCarousel": "Carusel",
+    "resend": "Retrimite",
+    "resendFailed": "Mesajul nu a putut fi retrimis. Încearcă din nou.",
+    "failedToSendReasonTapResend": "Trimiterea a eșuat: {{reason}}. Atinge pentru a retrimite.",
+    "templateSent": "Șablon trimis",
+    "whatsappTemplates": "Șabloane WhatsApp",
+    "templateUnsupported": "Acest șablon cere valori pe care aplicația nu le poate completa încă.",
+    "noWhatsappTemplates": "Niciun șablon aprobat",
+    "sendWhatsappTemplate": "Trimite șablon WhatsApp",
     "recordVoiceNote": "Înregistrează mesaj vocal",
     "sendVoiceNote": "Trimite mesajul vocal",
     "cancelVoiceNote": "Renunță la înregistrare",
@@ -205,6 +221,8 @@
     "empty": "Niciun contact",
     "unknown": "Necunoscut",
     "blocked": "Blocat",
+    "openProfileOn": "Deschide {{handle}} pe {{channel}}",
+    "channels": "Canale",
     "email": "E-mail",
     "phone": "Telefon",
     "locale": "Limbă",
@@ -265,7 +283,12 @@
       "boolean": "Introdu adevărat sau fals",
       "date": "Introdu o dată în formatul YYYY-MM-DD",
       "datetime": "Introdu data și ora în formatul YYYY-MM-DDTHH:MM"
-    }
+    },
+    "addNote": "Adaugă notă",
+    "editNote": "Editează nota",
+    "deleteNote": "Șterge nota",
+    "deleteNoteConfirm": "Această notă va fi ștearsă definitiv.",
+    "notePlaceholder": "Scrie o notă…"
   },
   "flows": {
     "title": "Fluxuri",
@@ -290,6 +313,8 @@
     "switchWorkspace": "Schimbă spațiul de lucru",
     "pushNotifications": "Notificări push",
     "pushNotificationsDescription": "Primești notificări despre mesajele noi pe acest dispozitiv.",
+    "pushRegisterFailed": "Nu s-au putut activa notificările push. Încearcă din nou.",
+    "pushUnregisterFailed": "Nu s-au putut dezactiva notificările push. Încearcă din nou.",
     "teams": "Echipe",
     "noMembers": "Niciun membru",
     "noTeams": "Nicio echipă",
@@ -306,7 +331,17 @@
     "version": "Versiunea {{version}}",
     "legal": "Juridic",
     "termsOfService": "Termeni și condiții",
-    "privacyPolicy": "Politica de confidențialitate"
+    "privacyPolicy": "Politica de confidențialitate",
+    "deleteAccount": "Șterge contul",
+    "deleteAccountWarning": "Șterge definitiv contul și datele tale.",
+    "deleteAccountTitle": "Șterge-ți contul",
+    "deleteAccountBody": "Contul tău și toate workspace-urile pe care le deții vor fi programate pentru ștergere. Vei părăsi workspace-urile în care ești doar membru și vei fi deconectat de pe toate dispozitivele.",
+    "deleteAccountConfirmLabel": "Scrie DELETE pentru confirmare",
+    "deleteAccountSubmit": "Șterge contul meu",
+    "deleteAccountSupportRequired": "Contul tău nu poate fi șters din aplicație. Contactează asistența.",
+    "deleteAccountFailed": "Nu am putut șterge contul. Încearcă din nou.",
+    "deleteAccountScheduled": "Contul tău este programat pentru ștergere.",
+    "deleteAccountConfirmHint": "DELETE"
   },
   "profile": {
     "plan": "Plan"
@@ -340,7 +375,8 @@
       "passwordTooShort": "Parola este prea scurtă.",
       "passwordTooLong": "Parola este prea lungă.",
       "userNotFound": "Nu există niciun cont pentru acest e-mail.",
-      "emailNotVerified": "Verifică-ți adresa de e-mail înainte de a te conecta."
+      "emailNotVerified": "Verifică-ți adresa de e-mail înainte de a te conecta.",
+      "accountDeletionPending": "Acest cont este programat pentru ștergere."
     },
     "appCrashed": "Aplicația s-a închis neașteptat data trecută. Trimite o captură a acestui mesaj la suport.",
     "appFroze": "Aplicația s-a blocat data trecută. Trimite o captură a acestui mesaj la suport."

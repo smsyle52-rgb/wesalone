@@ -1,53 +1,42 @@
 import { useMutation } from '@tanstack/react-query';
 import * as Notifications from 'expo-notifications';
-import * as SecureStore from 'expo-secure-store';
 import { useEffect } from 'react';
-import { Platform } from 'react-native';
 
-import { apiClient } from '@/api/client';
-import { ApiError } from '@/api/errors';
-import { brand } from '@/config/brand';
-import { getPushTokenAsync } from '@/lib/notifications';
+import {
+  getCachedDeviceToken,
+  registerDeviceToken,
+  unregisterCachedDeviceToken,
+  unregisterDeviceToken,
+} from '@/api/device-tokens';
+import { getPushTokenAsync, PushConfigError, toExpoPushTokenAsync } from '@/lib/notifications';
 
-/**
- * Real Expo push token registration against `PUT/DELETE /users/me/device-tokens` (verified in
- * src/api/generated/schema.ts: PUT body `{ workspaceId?, platform: "ios"|"android", token }`,
- * DELETE body `{ token }`). The last-registered token is cached in SecureStore so unregister (and
- * re-registration after a token rotation) always targets the token the backend actually has on
- * file, not whatever `getExpoPushTokenAsync` returns *now* if it has since changed.
- */
-const LAST_REGISTERED_TOKEN_KEY = `${brand.brandId}.lastRegisteredPushToken`;
+/** The OS withheld push permission (user choice or unsupported device) — not a retryable failure. */
+export class PushPermissionError extends Error {
+  readonly status: 'denied' | 'unsupported';
 
-function resolvePlatform(): 'ios' | 'android' | null {
-  if (Platform.OS === 'ios') return 'ios';
-  if (Platform.OS === 'android') return 'android';
-  return null; // web / other — the backend enum has no matching value, don't attempt registration.
+  constructor(status: 'denied' | 'unsupported') {
+    super(`Push permission ${status}`);
+    this.name = 'PushPermissionError';
+    this.status = status;
+  }
 }
 
-async function registerToken(workspaceId: string, token: string): Promise<void> {
-  const platform = resolvePlatform();
-  if (!platform) throw new Error('Push registration is only supported on iOS and Android.');
-
-  const { error } = await apiClient.PUT('/users/me/device-tokens', {
-    body: { workspaceId, platform, token },
-  });
-  if (error) throw new ApiError(error);
-  await SecureStore.setItemAsync(LAST_REGISTERED_TOKEN_KEY, token);
+/** Best-effort sync failures stay quiet in production, but in dev a config mistake is rethrown
+ * and anything else is logged so it isn't invisible. */
+function reportSyncFailure(context: string, error: unknown): void {
+  if (!__DEV__) return;
+  if (error instanceof PushConfigError) throw error;
+  console.warn(`[push-token] ${context} failed`, error);
 }
 
-async function unregisterToken(token: string): Promise<void> {
-  const { error } = await apiClient.DELETE('/users/me/device-tokens', { body: { token } });
-  if (error) throw new ApiError(error);
-}
-
-export function useRegisterDeviceToken(workspaceId: string) {
+export function useRegisterDeviceToken() {
   return useMutation({
     mutationFn: async () => {
       const result = await getPushTokenAsync();
       if (result.status !== 'granted') {
-        throw new Error(`Push permission ${result.status}`);
+        throw new PushPermissionError(result.status);
       }
-      await registerToken(workspaceId, result.token);
+      await registerDeviceToken(result.token);
       return result.token;
     },
   });
@@ -55,36 +44,79 @@ export function useRegisterDeviceToken(workspaceId: string) {
 
 export function useUnregisterDeviceToken() {
   return useMutation({
-    mutationFn: async () => {
-      const token = await SecureStore.getItemAsync(LAST_REGISTERED_TOKEN_KEY);
-      if (!token) return;
-      await unregisterToken(token);
-      await SecureStore.deleteItemAsync(LAST_REGISTERED_TOKEN_KEY);
-    },
+    mutationFn: () => unregisterCachedDeviceToken({ bestEffort: false }),
   });
 }
 
 /**
- * Expo can issue a new push token at any time (token rotation) — this re-registers automatically
- * whenever that happens, but only while the user has push enabled (tracked by the caller via
- * `enabled`), and unregisters the stale token first so the backend never holds two tokens for one
- * install.
+ * Keeps the backend row in sync with this install's Expo push token while push is enabled:
+ * on entry (the backend row is per-account, so after signing in as someone else nothing else
+ * registers this install) and whenever the OS rotates the token. The stale token is unregistered
+ * first so the backend never holds two tokens for one install.
+ *
+ * The rotation listener must NOT call `getPushTokenAsync`/`getDevicePushTokenAsync`: on iOS that
+ * re-registers with APNs, which re-emits the token event even when unchanged — an infinite loop
+ * of PUTs. It converts the event payload instead and only PUTs when the token really changed.
+ *
+ * `workspaceId` stays in the effect dependencies on purpose so a workspace switch re-syncs.
  */
 export function usePushTokenRotation(workspaceId: string, enabled: boolean): void {
   useEffect(() => {
     if (!enabled) return undefined;
 
     let cancelled = false;
+    let lastSyncedToken: string | null = null;
 
-    const subscription = Notifications.addPushTokenListener(async ({ data: newToken }) => {
-      const previousToken = await SecureStore.getItemAsync(LAST_REGISTERED_TOKEN_KEY);
+    async function registerIfChanged(token: string, { force }: { force: boolean }) {
+      const cached = await getCachedDeviceToken();
       if (cancelled) return;
+      if (!force && (token === lastSyncedToken || token === cached)) return;
 
-      if (previousToken && previousToken !== newToken) {
-        await unregisterToken(previousToken).catch(() => {});
+      lastSyncedToken = token;
+      if (cached && cached !== token) {
+        await unregisterDeviceToken(cached).catch(() => {});
         if (cancelled) return;
       }
-      await registerToken(workspaceId, newToken);
+      try {
+        await registerDeviceToken(token);
+      } catch (error) {
+        // The claim above is the concurrency guard; release it so a later identical rotation
+        // event can retry the failed PUT.
+        if (lastSyncedToken === token) lastSyncedToken = null;
+        throw error;
+      }
+    }
+
+    async function entrySync() {
+      try {
+        // Never prompt from a background sync.
+        const result = await getPushTokenAsync({ requestPermission: false });
+        if (cancelled || result.status !== 'granted') return;
+        await registerIfChanged(result.token, { force: true });
+      } catch (error) {
+        // Best-effort; the Settings toggle remains the manual path.
+        reportSyncFailure('entry sync', error);
+      }
+    }
+
+    const entry = entrySync();
+
+    const subscription = Notifications.addPushTokenListener((devicePushToken) => {
+      void (async () => {
+        try {
+          // Events emitted while the entry sync runs are its own echo; let it settle first.
+          await entry;
+          if (cancelled) return;
+          const permissions = await Notifications.getPermissionsAsync();
+          if (cancelled || permissions.status !== 'granted') return;
+          const token = await toExpoPushTokenAsync(devicePushToken);
+          if (cancelled) return;
+          await registerIfChanged(token, { force: false });
+        } catch (error) {
+          // Best-effort; the Settings toggle remains the manual path.
+          reportSyncFailure('rotation sync', error);
+        }
+      })();
     });
 
     return () => {

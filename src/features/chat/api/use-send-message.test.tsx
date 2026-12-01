@@ -6,6 +6,8 @@ import type { PropsWithChildren } from 'react';
 import { apiClient } from '@/api/client';
 import { queryKeys } from '@/api/query-keys';
 import { useChatStore } from '@/features/chat/stores/use-chat-store';
+import { useSendStatusStore } from '@/features/chat/stores/use-send-status-store';
+import { resetSendQueue } from '@/features/chat/lib/send-queue';
 import { createOptimisticMessage, useSendMessage } from '@/features/chat/api/use-send-message';
 
 jest.mock('@/api/client', () => ({
@@ -109,7 +111,7 @@ describe('createOptimisticMessage', () => {
 const activeQueryClients: QueryClient[] = [];
 
 function createTestQueryClient(): QueryClient {
-  const queryClient = new QueryClient();
+  const queryClient = new QueryClient({ defaultOptions: { mutations: { gcTime: Infinity } } });
   activeQueryClients.push(queryClient);
   return queryClient;
 }
@@ -127,6 +129,10 @@ function messagesData(): { pages: { data: unknown[]; nextCursor: null }[]; pageP
 describe('useSendMessage', () => {
   afterEach(() => {
     mockedPost.mockReset();
+    // A send settles only on its realtime answer, which these tests never emit; clear it so the
+    // per-conversation send queue doesn't hold the next test's request.
+    useSendStatusStore.setState({ sends: {} });
+    resetSendQueue();
     useChatStore.setState({
       draftsByConversation: {},
       composerModeByConversation: {},
@@ -164,7 +170,7 @@ describe('useSendMessage', () => {
     const data = queryClient.getQueryData<ReturnType<typeof messagesData>>(queryKey);
     expect(data?.pages[0]?.data).toHaveLength(0);
     expect(mockedPost).toHaveBeenCalledWith(
-      '/workspaces/{workspaceId}/conversations/{conversationId}/messages',
+      '/v1/conversations/{conversationId}/messages',
       expect.objectContaining({
         body: expect.objectContaining({ flowId: 'flow-1', nodeId: 'node-1' }),
       }),
@@ -201,7 +207,7 @@ describe('useSendMessage', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(mockedPost).toHaveBeenCalledWith(
-      '/workspaces/{workspaceId}/conversations/{conversationId}/messages',
+      '/v1/conversations/{conversationId}/messages',
       expect.objectContaining({
         body: expect.objectContaining({
           replyToMessageId: 'parent-1',
@@ -235,6 +241,35 @@ describe('useSendMessage', () => {
     expect(useChatStore.getState().draftsByConversation['conv-1']).toBe('hello');
   });
 
+  it('marks the row failed and invalidates the detail on a 409 messagingWindowClosed', async () => {
+    mockedPost.mockResolvedValue({
+      data: undefined,
+      error: { code: 'messagingWindowClosed', status: 409, message: 'closed' },
+    });
+    const queryClient = createTestQueryClient();
+    const queryKey = queryKeys.ws.messages.list('ws-1', 'conv-1');
+    queryClient.setQueryData(queryKey, messagesData());
+    const invalidateSpy = jest.spyOn(queryClient, 'invalidateQueries');
+
+    const { result } = await renderHook(() => useSendMessage('ws-1', 'conv-1'), {
+      wrapper: wrapper(queryClient),
+    });
+
+    act(() => {
+      result.current.mutate({ workspaceId: 'ws-1', conversationId: 'conv-1', text: 'hello' });
+    });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+
+    const data = queryClient.getQueryData<{
+      pages: { data: { __optimisticStatus?: string; __optimisticError?: string }[] }[];
+    }>(queryKey);
+    expect(data?.pages[0]?.data[0]?.__optimisticStatus).toBe('failed');
+    expect(data?.pages[0]?.data[0]?.__optimisticError).toBe('messagingWindowClosed');
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: queryKeys.ws.conversations.detail('ws-1', 'conv-1'),
+    });
+  });
+
   it('keeps a failed bubble (does not remove it) on a non-terminal error', async () => {
     mockedPost.mockResolvedValue({
       data: undefined,
@@ -260,6 +295,45 @@ describe('useSendMessage', () => {
     expect(data?.pages[0]?.data).toHaveLength(1);
     expect(data?.pages[0]?.data[0]?.__optimisticStatus).toBe('failed');
     expect(useChatStore.getState().draftsByConversation['conv-1']).toBeUndefined();
+  });
+
+  it('replaces a failed row on an older page in place when retrying', async () => {
+    mockedPost.mockReturnValue(new Promise(() => undefined));
+    const queryClient = createTestQueryClient();
+    const queryKey = queryKeys.ws.messages.list('ws-1', 'conv-1');
+    queryClient.setQueryData(queryKey, {
+      pages: [
+        { data: [{ id: 'a' }], nextCursor: 'x' },
+        {
+          data: [{ id: 'old', clientId: 'c-1', __optimisticStatus: 'failed' }],
+          nextCursor: null,
+        },
+      ],
+      pageParams: [undefined, 'x'],
+    });
+
+    const { result } = await renderHook(() => useSendMessage('ws-1', 'conv-1'), {
+      wrapper: wrapper(queryClient),
+    });
+
+    act(() => {
+      result.current.mutate({
+        workspaceId: 'ws-1',
+        conversationId: 'conv-1',
+        text: 'hello',
+        clientId: 'c-1',
+      });
+    });
+
+    await waitFor(() => {
+      const data = queryClient.getQueryData<{
+        pages: { data: { id: string; __optimisticStatus?: string }[] }[];
+      }>(queryKey);
+      expect(data?.pages[1]?.data[0]?.__optimisticStatus).toBe('pending');
+    });
+    const data = queryClient.getQueryData<{ pages: { data: unknown[] }[] }>(queryKey);
+    expect(data?.pages[0]?.data).toHaveLength(1);
+    expect(data?.pages[1]?.data).toHaveLength(1);
   });
 
   it('sends the same clientId in the request body as the cached optimistic row', async () => {
@@ -292,8 +366,55 @@ describe('useSendMessage', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(mockedPost).toHaveBeenCalledWith(
-      '/workspaces/{workspaceId}/conversations/{conversationId}/messages',
+      '/v1/conversations/{conversationId}/messages',
       expect.objectContaining({ body: expect.objectContaining({ clientId: cachedClientId }) }),
     );
+  });
+
+  describe('refetch after a successful send', () => {
+    const listKey = queryKeys.ws.messages.list('ws-1', 'conv-1');
+
+    async function send(queryClient: QueryClient, params: Record<string, unknown>): Promise<void> {
+      const { result } = await renderHook(() => useSendMessage('ws-1', 'conv-1'), {
+        wrapper: wrapper(queryClient),
+      });
+      act(() => {
+        result.current.mutate({ workspaceId: 'ws-1', conversationId: 'conv-1', ...params });
+      });
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    }
+
+    it('does not refetch an optimistic send that was reconciled with its server id', async () => {
+      mockedPost.mockResolvedValue({ data: { id: 'server-1' }, error: undefined });
+      const queryClient = createTestQueryClient();
+      queryClient.setQueryData(listKey, messagesData());
+      const invalidateSpy = jest.spyOn(queryClient, 'invalidateQueries');
+
+      await send(queryClient, { text: 'hello' });
+
+      expect(invalidateSpy).not.toHaveBeenCalledWith({ queryKey: listKey });
+    });
+
+    it('refetches a flow send, which has no optimistic row', async () => {
+      mockedPost.mockResolvedValue({ data: { id: 'server-1' }, error: undefined });
+      const queryClient = createTestQueryClient();
+      queryClient.setQueryData(listKey, messagesData());
+      const invalidateSpy = jest.spyOn(queryClient, 'invalidateQueries');
+
+      await send(queryClient, { flowId: 'flow-1', nodeId: 'node-1' });
+
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: listKey });
+    });
+
+    it('refetches when the response carried no server id to reconcile with', async () => {
+      mockedPost.mockResolvedValue({ data: {}, error: undefined });
+      const queryClient = createTestQueryClient();
+      queryClient.setQueryData(listKey, messagesData());
+      const invalidateSpy = jest.spyOn(queryClient, 'invalidateQueries');
+
+      await send(queryClient, { text: 'hello' });
+
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: listKey });
+    });
   });
 });

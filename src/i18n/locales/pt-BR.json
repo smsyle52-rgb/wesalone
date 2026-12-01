@@ -61,7 +61,8 @@
     "current": "Workspace atual",
     "switch": "Trocar",
     "switchConfirmTitle": "Trocar de workspace?",
-    "switchConfirmBody": "Trocar para {{name}}? Você sairá do workspace atual."
+    "switchConfirmBody": "Trocar para {{name}}? Você sairá do workspace atual.",
+    "defaultName": "Workspace de {{name}}"
   },
   "inbox": {
     "title": "Caixa de entrada"
@@ -141,6 +142,8 @@
     "send": "Enviar",
     "failedToSend": "Falha ao enviar",
     "failedToSendTapRetry": "Falha ao enviar. Toque para tentar novamente.",
+    "deliveryFailedTapRetry": "Não foi possível entregar a mensagem. Toque para tentar novamente.",
+    "failedToSendReason": "Falha ao enviar: {{reason}}",
     "retrySend": "Tentar novamente",
     "noMessages": "Ainda não há mensagens",
     "edit": "Editar",
@@ -192,6 +195,19 @@
     "botStatusOff": "Bot desligado",
     "windowClosedBanner": "Já se passaram mais de 24 h desde a última mensagem do contato. Você só pode enviar um modelo ou fluxo.",
     "windowRemaining": "{{time}} restantes",
+    "windowClosedBannerMeta": "Já se passaram mais de 7 dias desde a última mensagem do contato. Você só pode enviar um modelo ou fluxo.",
+    "windowClosedBannerTiktok": "Já se passaram mais de 48 h desde a última mensagem do contato. Você só pode enviar um fluxo.",
+    "windowHumanAgent": "Atendente humano · restam {{time}}",
+    "windowClosedError": "A janela de mensagens está fechada. Aguarde o contato responder.",
+    "templateCarousel": "Carrossel",
+    "resend": "Reenviar",
+    "resendFailed": "Não foi possível reenviar a mensagem. Tente novamente.",
+    "failedToSendReasonTapResend": "Falha ao enviar: {{reason}}. Toque para reenviar.",
+    "templateSent": "Modelo enviado",
+    "whatsappTemplates": "Modelos do WhatsApp",
+    "templateUnsupported": "Este modelo precisa de valores que o app ainda não consegue preencher.",
+    "noWhatsappTemplates": "Nenhum modelo aprovado",
+    "sendWhatsappTemplate": "Enviar modelo do WhatsApp",
     "recordVoiceNote": "Gravar mensagem de voz",
     "sendVoiceNote": "Enviar mensagem de voz",
     "cancelVoiceNote": "Descartar gravação",
@@ -205,6 +221,8 @@
     "empty": "Nenhum contato",
     "unknown": "Desconhecido",
     "blocked": "Bloqueado",
+    "openProfileOn": "Abrir {{handle}} no {{channel}}",
+    "channels": "Canais",
     "email": "E-mail",
     "phone": "Telefone",
     "locale": "Idioma",
@@ -263,7 +281,12 @@
       "boolean": "Insira true ou false",
       "date": "Insira uma data no formato AAAA-MM-DD",
       "datetime": "Insira data e hora no formato AAAA-MM-DDTHH:MM"
-    }
+    },
+    "addNote": "Adicionar nota",
+    "editNote": "Editar nota",
+    "deleteNote": "Excluir nota",
+    "deleteNoteConfirm": "Esta nota será excluída permanentemente.",
+    "notePlaceholder": "Escreva uma nota…"
   },
   "flows": {
     "title": "Fluxos",
@@ -287,6 +310,8 @@
     "switchWorkspace": "Trocar workspace",
     "pushNotifications": "Notificações push",
     "pushNotificationsDescription": "Receba notificações de novas mensagens neste dispositivo.",
+    "pushRegisterFailed": "Não foi possível ativar as notificações push. Tente novamente.",
+    "pushUnregisterFailed": "Não foi possível desativar as notificações push. Tente novamente.",
     "teams": "Times",
     "noMembers": "Nenhum membro",
     "noTeams": "Nenhum time",
@@ -303,7 +328,17 @@
     "version": "Versão {{version}}",
     "legal": "Informações legais",
     "termsOfService": "Termos de Serviço",
-    "privacyPolicy": "Política de Privacidade"
+    "privacyPolicy": "Política de Privacidade",
+    "deleteAccount": "Excluir conta",
+    "deleteAccountWarning": "Exclua sua conta e seus dados permanentemente.",
+    "deleteAccountTitle": "Excluir sua conta",
+    "deleteAccountBody": "Sua conta e todos os workspaces que você possui serão agendados para exclusão. Você sairá dos workspaces dos quais é apenas membro e será desconectado de todos os dispositivos.",
+    "deleteAccountConfirmLabel": "Digite DELETE para confirmar",
+    "deleteAccountSubmit": "Excluir minha conta",
+    "deleteAccountSupportRequired": "Sua conta não pode ser excluída pelo app. Entre em contato com o suporte.",
+    "deleteAccountFailed": "Não foi possível excluir sua conta. Tente novamente.",
+    "deleteAccountScheduled": "Sua conta está agendada para exclusão.",
+    "deleteAccountConfirmHint": "DELETE"
   },
   "profile": {
     "plan": "Plano"
@@ -337,7 +372,8 @@
       "passwordTooShort": "A senha é muito curta.",
       "passwordTooLong": "A senha é muito longa.",
       "userNotFound": "Nenhuma conta encontrada para este e-mail.",
-      "emailNotVerified": "Verifique seu e-mail antes de entrar."
+      "emailNotVerified": "Verifique seu e-mail antes de entrar.",
+      "accountDeletionPending": "Esta conta está agendada para exclusão."
     },
     "appCrashed": "O app fechou inesperadamente da última vez. Envie uma captura desta mensagem ao suporte.",
     "appFroze": "O app travou da última vez. Envie uma captura desta mensagem ao suporte."

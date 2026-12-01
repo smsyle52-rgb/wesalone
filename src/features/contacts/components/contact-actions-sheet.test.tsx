@@ -1,4 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Alert } from 'react-native';
+import { router } from 'expo-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { PropsWithChildren } from 'react';
 
@@ -38,9 +40,7 @@ jest.mock('@/api/client', () => ({
   },
 }));
 
-jest.mock('@/api/auth-token', () => ({
-  getAuthToken: jest.fn().mockResolvedValue('test-token'),
-}));
+jest.mock('@/api/auth-token', () => ({}));
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn() },
@@ -55,21 +55,32 @@ global.fetch = mockFetch as unknown as typeof fetch;
 // through `@gorhom/portal`'s `PortalProvider`, which this RNTL setup can't resolve — nothing in
 // this file exercises that editor modal, so stub it to a no-op that renders nothing.
 jest.mock('@gorhom/bottom-sheet', () => {
-  const actual = jest.requireActual('@gorhom/bottom-sheet');
-  // jest.mock factories cannot reference out-of-scope imports; requiring inline is the standard
-  // Jest pattern.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { FlatList } = require('react-native');
+  const { FlatList, TextInput, View } = require('react-native');
   return {
     __esModule: true,
-    ...actual,
+    default: View,
+    BottomSheetBackdrop: View,
     BottomSheetFlatList: FlatList,
     BottomSheetModal: () => null,
+    BottomSheetTextInput: TextInput,
+    BottomSheetView: View,
   };
 });
 
 const mockedPost = apiClient.POST as jest.Mock;
 const mockedGet = apiClient.GET as jest.Mock;
+const mockedDelete = apiClient.DELETE as jest.Mock;
+
+const activeQueryClients: QueryClient[] = [];
+
+function createTestQueryClient(): QueryClient {
+  const queryClient = new QueryClient({
+    defaultOptions: { mutations: { gcTime: Infinity }, queries: { retry: false } },
+  });
+  activeQueryClients.push(queryClient);
+  return queryClient;
+}
 
 beforeAll(() => {
   initI18n();
@@ -85,6 +96,11 @@ afterEach(() => {
   mockedPost.mockReset();
   mockedGet.mockReset();
   mockFetch.mockReset();
+  while (activeQueryClients.length > 0) {
+    const queryClient = activeQueryClients.pop()!;
+    queryClient.clear();
+    queryClient.unmount();
+  }
 });
 
 function fakeContact(overrides: Partial<ContactDetail> = {}): ContactDetail {
@@ -115,7 +131,7 @@ function wrapper(queryClient: QueryClient) {
 
 describe('ContactActionsSheet', () => {
   it('omits the Message row when no conversationId is passed', async () => {
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const queryClient = createTestQueryClient();
     await render(
       <ContactActionsSheet workspaceId="ws-1" contact={fakeContact()} onClose={() => {}} />,
       { wrapper: wrapper(queryClient) },
@@ -125,7 +141,7 @@ describe('ContactActionsSheet', () => {
   });
 
   it('renders the Message row when a conversationId is passed', async () => {
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const queryClient = createTestQueryClient();
     await render(
       <ContactActionsSheet
         workspaceId="ws-1"
@@ -139,24 +155,42 @@ describe('ContactActionsSheet', () => {
     expect(screen.getByText('Message')).toBeTruthy();
   });
 
-  it('disables block/delete and shows Coming soon while their feature flags are off', async () => {
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  it('offers block and delete without a Coming soon badge', async () => {
+    const queryClient = createTestQueryClient();
     await render(
       <ContactActionsSheet workspaceId="ws-1" contact={fakeContact()} onClose={() => {}} />,
       { wrapper: wrapper(queryClient) },
     );
 
-    expect(screen.getAllByText('Coming soon')).toHaveLength(2);
+    expect(screen.queryByText('Coming soon')).toBeNull();
+    expect(screen.getByText('Block contact')).toBeTruthy();
+    expect(screen.getByText('Delete contact')).toBeTruthy();
   });
-
-  it('does not call the block endpoint while FEATURES.blockContact is off', async () => {
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  it('calls onDeleted (not router.back) after the user confirms deletion', async () => {
+    const queryClient = createTestQueryClient();
+    mockedDelete.mockResolvedValue({ data: {}, error: undefined });
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const onDeleted = jest.fn();
+    const onClose = jest.fn();
     await render(
-      <ContactActionsSheet workspaceId="ws-1" contact={fakeContact()} onClose={() => {}} />,
+      <ContactActionsSheet
+        workspaceId="ws-1"
+        contact={fakeContact()}
+        onClose={onClose}
+        onDeleted={onDeleted}
+      />,
       { wrapper: wrapper(queryClient) },
     );
 
-    fireEvent.press(screen.getByText('Block contact'));
-    await waitFor(() => expect(mockFetch).not.toHaveBeenCalled());
+    fireEvent.press(screen.getByText('Delete contact'));
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+    expect(onDeleted).not.toHaveBeenCalled();
+
+    const buttons = alertSpy.mock.calls[0][2] ?? [];
+    buttons.find((button) => button.style === 'destructive')?.onPress?.();
+
+    expect(onDeleted).toHaveBeenCalledTimes(1);
+    expect(router.back).not.toHaveBeenCalled();
+    alertSpy.mockRestore();
   });
 });

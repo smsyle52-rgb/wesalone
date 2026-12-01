@@ -51,7 +51,8 @@
     "current": "Nykyinen työtila",
     "switch": "Vaihda",
     "switchConfirmTitle": "Vaihdetaanko työtilaa?",
-    "switchConfirmBody": "Vaihdetaanko työtilaan {{name}}? Poistut nykyisestä työtilastasi."
+    "switchConfirmBody": "Vaihdetaanko työtilaan {{name}}? Poistut nykyisestä työtilastasi.",
+    "defaultName": "Työtila: {{name}}"
   },
   "inbox": {
     "title": "Saapuneet"
@@ -131,6 +132,8 @@
     "send": "Lähetä",
     "failedToSend": "Lähetys epäonnistui",
     "failedToSendTapRetry": "Lähetys epäonnistui. Yritä uudelleen napauttamalla.",
+    "deliveryFailedTapRetry": "Viestiä ei voitu toimittaa. Yritä uudelleen napauttamalla.",
+    "failedToSendReason": "Lähetys epäonnistui: {{reason}}",
     "retrySend": "Yritä uudelleen",
     "noMessages": "Ei vielä viestejä",
     "edit": "Muokkaa",
@@ -182,6 +185,19 @@
     "botStatusOff": "Botti pois",
     "windowClosedBanner": "Yhteystiedon viimeisestä viestistä on yli 24 tuntia. Voit lähettää vain mallipohjan tai flow'n.",
     "windowRemaining": "{{time}} jäljellä",
+    "windowClosedBannerMeta": "Yhteyshenkilön viimeisestä viestistä on yli 7 päivää. Voit lähettää vain mallin tai kulun.",
+    "windowClosedBannerTiktok": "Yhteyshenkilön viimeisestä viestistä on yli 48 tuntia. Voit lähettää vain kulun.",
+    "windowHumanAgent": "Ihmisagentti · {{time}} jäljellä",
+    "windowClosedError": "Viestiikkuna on suljettu. Odota, että yhteyshenkilö vastaa.",
+    "templateCarousel": "Karuselli",
+    "resend": "Lähetä uudelleen",
+    "resendFailed": "Viestin uudelleenlähetys epäonnistui. Yritä uudelleen.",
+    "failedToSendReasonTapResend": "Lähetys epäonnistui: {{reason}}. Napauta lähettääksesi uudelleen.",
+    "templateSent": "Pohja lähetetty",
+    "whatsappTemplates": "WhatsApp-pohjat",
+    "templateUnsupported": "Tämä pohja vaatii arvoja, joita sovellus ei vielä osaa täyttää.",
+    "noWhatsappTemplates": "Ei hyväksyttyjä pohjia",
+    "sendWhatsappTemplate": "Lähetä WhatsApp-pohja",
     "recordVoiceNote": "Nauhoita ääniviesti",
     "sendVoiceNote": "Lähetä ääniviesti",
     "cancelVoiceNote": "Hylkää nauhoitus",
@@ -195,6 +211,8 @@
     "empty": "Ei yhteystietoja",
     "unknown": "Tuntematon",
     "blocked": "Estetty",
+    "openProfileOn": "Avaa {{handle}} palvelussa {{channel}}",
+    "channels": "Kanavat",
     "email": "Sähköposti",
     "phone": "Puhelin",
     "locale": "Kieli",
@@ -253,7 +271,12 @@
       "boolean": "Anna true tai false",
       "date": "Anna päivämäärä muodossa VVVV-KK-PP",
       "datetime": "Anna päivämäärä ja kellonaika muodossa VVVV-KK-PPTHH:MM"
-    }
+    },
+    "addNote": "Lisää muistiinpano",
+    "editNote": "Muokkaa muistiinpanoa",
+    "deleteNote": "Poista muistiinpano",
+    "deleteNoteConfirm": "Tämä muistiinpano poistetaan pysyvästi.",
+    "notePlaceholder": "Kirjoita muistiinpano…"
   },
   "flows": {
     "title": "Flow't",
@@ -277,6 +300,8 @@
     "switchWorkspace": "Vaihda työtilaa",
     "pushNotifications": "Push-ilmoitukset",
     "pushNotificationsDescription": "Saat ilmoituksia uusista viesteistä tällä laitteella.",
+    "pushRegisterFailed": "Push-ilmoitusten käyttöönotto epäonnistui. Yritä uudelleen.",
+    "pushUnregisterFailed": "Push-ilmoituksia ei voitu poistaa käytöstä. Yritä uudelleen.",
     "teams": "Tiimit",
     "noMembers": "Ei jäseniä",
     "noTeams": "Ei tiimejä",
@@ -293,7 +318,17 @@
     "version": "Versio {{version}}",
     "legal": "Lakitiedot",
     "termsOfService": "Käyttöehdot",
-    "privacyPolicy": "Tietosuojakäytäntö"
+    "privacyPolicy": "Tietosuojakäytäntö",
+    "deleteAccount": "Poista tili",
+    "deleteAccountWarning": "Poista tilisi ja tietosi pysyvästi.",
+    "deleteAccountTitle": "Poista tilisi",
+    "deleteAccountBody": "Tilisi ja kaikki omistamasi työtilat ajastetaan poistettavaksi. Poistut työtiloista, joissa olet vain jäsen, ja sinut kirjataan ulos kaikilta laitteilta.",
+    "deleteAccountConfirmLabel": "Vahvista kirjoittamalla DELETE",
+    "deleteAccountSubmit": "Poista tilini",
+    "deleteAccountSupportRequired": "Tiliäsi ei voi poistaa sovelluksesta. Ota yhteyttä tukeen.",
+    "deleteAccountFailed": "Tilin poistaminen epäonnistui. Yritä uudelleen.",
+    "deleteAccountScheduled": "Tilisi on ajastettu poistettavaksi.",
+    "deleteAccountConfirmHint": "DELETE"
   },
   "profile": {
     "plan": "Paketti"
@@ -320,7 +355,8 @@
       "passwordTooShort": "Salasana on liian lyhyt.",
       "passwordTooLong": "Salasana on liian pitkä.",
       "userNotFound": "Tällä sähköpostiosoitteella ei löytynyt tiliä.",
-      "emailNotVerified": "Vahvista sähköpostiosoitteesi ennen kirjautumista."
+      "emailNotVerified": "Vahvista sähköpostiosoitteesi ennen kirjautumista.",
+      "accountDeletionPending": "Tämä tili on ajastettu poistettavaksi."
     },
     "appCrashed": "Sovellus sulkeutui odottamatta viime kerralla. Lähetä kuvakaappaus tästä viestistä tukeen.",
     "appFroze": "Sovellus jumittui viime kerralla. Lähetä kuvakaappaus tästä viestistä tukeen."

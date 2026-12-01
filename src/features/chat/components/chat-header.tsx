@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { router } from 'expo-router';
+import type { TFunction } from 'i18next';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -10,6 +11,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { Text } from '@/components/ui/text';
 import { useToast } from '@/components/ui/toast';
 import { normalizeApiError } from '@/api/errors';
+import { inboxNameOf } from '@/features/contacts/lib/inbox-name';
 import { ChannelBadge } from '@/features/conversations/components/channel-badge';
 import { useConversationDetail } from '@/features/conversations/api/use-conversation-detail';
 import { useDisableBot, useEnableBot } from '@/features/conversations/api/use-conversation-actions';
@@ -17,7 +19,7 @@ import { isBotActive } from '@/features/conversations/lib/conversation-status';
 import { findConversationInListCache } from '@/features/conversations/lib/find-conversation-in-cache';
 import type { FlowListItem } from '@/features/flows/api/use-flows';
 import { useMessagingWindow } from '@/features/chat/api/use-messaging-window';
-import { formatRemaining } from '@/features/chat/lib/messaging-window';
+import { formatRemaining, type MessagingWindow } from '@/features/chat/lib/messaging-window';
 import { useSendMessage } from '@/features/chat/api/use-send-message';
 import { useChatStore } from '@/features/chat/stores/use-chat-store';
 import { useConnectionStatusLabel } from '@/realtime/use-connection-status-label';
@@ -25,6 +27,8 @@ import { useTheme } from '@/theme/use-theme';
 
 import { BotStatusPill } from './bot-status-pill';
 import { ConversationActionsSheet } from './conversation-actions-sheet';
+import { useLazySheet } from '@/hooks/use-lazy-sheet';
+
 import { FlowPickerSheet } from './flow-picker-sheet';
 import { SavedRepliesSheet } from './saved-replies-sheet';
 
@@ -32,6 +36,16 @@ interface ChatHeaderProps {
   workspaceId: string;
   conversationId: string;
   onBack: () => void;
+}
+
+function describeWindowLabel(window: MessagingWindow, t: TFunction): string | null {
+  if (window.kind === 'closing') {
+    return t('chat.windowRemaining', { time: formatRemaining(window.remainingMs) });
+  }
+  if (window.kind === 'humanAgent') {
+    return t('chat.windowHumanAgent', { time: formatRemaining(window.remainingMs) });
+  }
+  return null;
 }
 
 /** Resolves conversation identity via `useConversationDetail`, seeded with a synchronous
@@ -46,14 +60,15 @@ export function ChatHeader({ workspaceId, conversationId, onBack }: ChatHeaderPr
   const queryClient = useQueryClient();
   const toast = useToast();
   const actionsSheetRef = useRef<BottomSheetModal>(null);
-  const flowPickerRef = useRef<BottomSheetModal>(null);
-  const savedRepliesRef = useRef<BottomSheetModal>(null);
+  const [flowPickerRef, flowPicker] = useLazySheet();
+  const [savedRepliesRef, savedReplies] = useLazySheet();
 
   const { data: conversation } = useConversationDetail(workspaceId, conversationId, {
     placeholderData: () => findConversationInListCache(queryClient, workspaceId, conversationId),
   });
 
   const messagingWindow = useMessagingWindow(conversation);
+  const windowLabel = describeWindowLabel(messagingWindow, t);
   const enableBot = useEnableBot(workspaceId);
   const disableBot = useDisableBot(workspaceId);
   const sendMessage = useSendMessage(workspaceId, conversationId);
@@ -61,7 +76,11 @@ export function ChatHeader({ workspaceId, conversationId, onBack }: ChatHeaderPr
 
   const connectionStatusLabel = useConnectionStatusLabel();
   const contactName = conversation?.contact?.fullName ?? t('conversations.unknownContact');
-  const channel = conversation?.contactInboxes?.[0]?.channel;
+  const primaryInbox = conversation?.contactInboxes?.[0];
+  const channel = primaryInbox?.channel;
+  // The connected page/account name (e.g. "AhaChat"), so an agent with several pages on the same
+  // channel can tell which one this conversation came in on.
+  const inboxName = inboxNameOf(primaryInbox);
   const assigneeName = conversation?.assignedUser?.name;
   const botActive = conversation
     ? isBotActive(conversation.botEnabled, conversation.botResumeAt)
@@ -77,20 +96,28 @@ export function ChatHeader({ workspaceId, conversationId, onBack }: ChatHeaderPr
   }
 
   async function handleSelectFlow(flow: FlowListItem) {
-    flowPickerRef.current?.dismiss();
+    flowPicker.dismiss();
     toast({ message: t('chat.sendingFlow', { name: flow.name }), tone: 'info' });
     try {
       await sendMessage.mutateAsync({ workspaceId, conversationId, flowId: flow.id });
     } catch (error) {
       const normalized = normalizeApiError(error);
       if (normalized.kind !== 'workspaceBlocked') {
-        toast({ message: t('chat.flowSendFailed'), tone: 'danger' });
+        toast({
+          message: t(
+            normalized.kind === 'messagingWindowClosed'
+              ? 'chat.windowClosedError'
+              : 'chat.flowSendFailed',
+          ),
+          tone: 'danger',
+        });
       }
     }
   }
 
   const subtitleParts = [
     channel ? t(`conversations.channel${capitalize(channel)}`, { defaultValue: channel }) : null,
+    inboxName,
     assigneeName ? t('conversations.assignedTo', { name: assigneeName }) : null,
   ].filter(Boolean);
 
@@ -144,14 +171,16 @@ export function ChatHeader({ workspaceId, conversationId, onBack }: ChatHeaderPr
             >
               {connectionStatusLabel}
             </Text>
-          ) : subtitleParts.length > 0 || messagingWindow.status === 'closing' ? (
+          ) : subtitleParts.length > 0 || windowLabel ? (
             <Text variant="caption" color="secondary" numberOfLines={1}>
               {subtitleParts.join(' · ')}
-              {messagingWindow.status === 'closing' ? (
-                <Text variant="caption" color="warning" style={{ fontWeight: '600' }}>
-                  {`${subtitleParts.length > 0 ? ' · ' : ''}${t('chat.windowRemaining', {
-                    time: formatRemaining(messagingWindow.remainingMs),
-                  })}`}
+              {windowLabel ? (
+                <Text
+                  variant="caption"
+                  color={messagingWindow.kind === 'closing' ? 'warning' : 'secondary'}
+                  style={{ fontWeight: '600' }}
+                >
+                  {`${subtitleParts.length > 0 ? ' · ' : ''}${windowLabel}`}
                 </Text>
               ) : null}
             </Text>
@@ -180,25 +209,29 @@ export function ChatHeader({ workspaceId, conversationId, onBack }: ChatHeaderPr
         conversationId={conversationId}
         conversation={conversation}
         onClose={() => actionsSheetRef.current?.dismiss()}
-        onSendFlow={() => flowPickerRef.current?.present()}
-        onSavedReplies={() => savedRepliesRef.current?.present()}
+        onSendFlow={() => flowPicker.present()}
+        onSavedReplies={() => savedReplies.present()}
       />
 
-      <FlowPickerSheet
-        ref={flowPickerRef}
-        workspaceId={workspaceId}
-        onSelect={handleSelectFlow}
-        onClose={() => flowPickerRef.current?.dismiss()}
-      />
+      {flowPicker.mounted ? (
+        <FlowPickerSheet
+          ref={flowPickerRef}
+          workspaceId={workspaceId}
+          onSelect={handleSelectFlow}
+          onClose={() => flowPicker.dismiss()}
+        />
+      ) : null}
 
-      <SavedRepliesSheet
-        ref={savedRepliesRef}
-        workspaceId={workspaceId}
-        onSelect={(text) => {
-          setDraft(conversationId, text);
-          savedRepliesRef.current?.dismiss();
-        }}
-      />
+      {savedReplies.mounted ? (
+        <SavedRepliesSheet
+          ref={savedRepliesRef}
+          workspaceId={workspaceId}
+          onSelect={(text) => {
+            setDraft(conversationId, text);
+            savedReplies.dismiss();
+          }}
+        />
+      ) : null}
     </View>
   );
 }
