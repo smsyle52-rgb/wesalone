@@ -60,6 +60,7 @@ import { env } from "../../../env"
 import {
   createReplyModel,
   getProviderName,
+  honorsForcedToolChoice,
   isMerchantKeyProvider,
   type ReplyAIProvider,
   type ReplyModelProviderInfo,
@@ -1227,10 +1228,9 @@ async function runAIReply(
         if (stepNumber === 0 && hasKnowledgeBase) {
           return {
             activeTools: [KNOWLEDGE_SEARCH_TOOL],
-            toolChoice: {
-              type: "tool",
-              toolName: KNOWLEDGE_SEARCH_TOOL,
-            },
+            toolChoice: honorsForcedToolChoice(provider)
+              ? { type: "tool", toolName: KNOWLEDGE_SEARCH_TOOL }
+              : "auto",
           }
         }
         // Image analysis is an information-gathering step. Once it has run,

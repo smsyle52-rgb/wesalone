@@ -41,6 +41,15 @@ export function isOpenaiCompatibleProviderModel(
   return "kind" in providerInfo && providerInfo.kind === "openaiCompatible"
 }
 
+/**
+ * Wesal One: the platform `azureOpenAI` deployment is the Antigravity proxy, which ignores a forced
+ * `tool_choice` and answers in text. The AI SDK now throws `ToolChoiceViolationError` when a forced
+ * tool is not called, which turned every such reply into silence. Force only where it is honored.
+ */
+export function honorsForcedToolChoice(provider: string): boolean {
+  return provider !== "azureOpenAI"
+}
+
 export function getProviderName(
   providerInfo: ReplyModelProviderInfo,
 ): ReplyAIProvider {

@@ -39,6 +39,7 @@ import type {
 import { contactVariableService } from "@chatbotx.io/variables"
 import { isStepCount, type ModelMessage, streamText, type ToolSet } from "ai"
 import { normalizeError } from "universal-error-normalizer"
+import { honorsForcedToolChoice } from "../../../lib/ai/reply-model"
 import { logger } from "../../../lib/logger"
 import {
   type AgentToolStats,
@@ -233,10 +234,9 @@ async function runAIReplyInternal(
             stepNumber === 0
               ? {
                   activeTools: ["search_knowledge_base"],
-                  toolChoice: {
-                    type: "tool",
-                    toolName: "search_knowledge_base",
-                  },
+                  toolChoice: honorsForcedToolChoice(provider)
+                    ? { type: "tool", toolName: "search_knowledge_base" }
+                    : "auto",
                 }
               : undefined
         : undefined,
