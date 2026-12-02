@@ -1317,7 +1317,7 @@
         "lead": "عميل محتمل",
         "purchase": "شراء"
       },
-      "pipelineItem": "عنصر في خط سير العمل"
+      "pipelineItem": "عنصر في لوحة متابعة"
     },
     "fieldGroups": {
       "opportunity": "فرصة",
@@ -1335,7 +1335,7 @@
       "email": "البريد الإلكتروني",
       "sms": "الرسائل القصيرة",
       "ctwaAds": "الإعلانات",
-      "pipeline": "خطوط سير العمل"
+      "pipeline": "لوحات المتابعة"
     },
     "languages": {
       "ar": "العربية",
@@ -1386,7 +1386,7 @@
     "noTopic": "بدون موضوع",
     "trackingSince": "يتم التتبع منذ {date}. لا يتم تضمين النشاط السابق.",
     "pipelineItem": {
-      "anyPipeline": "أي خط سير عمل",
+      "anyPipeline": "أي لوحة متابعة",
       "anyStatus": "أي حالة",
       "attributes": {
         "exists": "العناصر",
@@ -1621,7 +1621,7 @@
       "label": "الحقول المخصصة"
     },
     "pipelines": {
-      "label": "خطوط الأنابيب"
+      "label": "لوحات المتابعة"
     },
     "sequences": {
       "label": "التسلسلات"
@@ -2433,7 +2433,7 @@
       "label": "تم النقر عليه (%)"
     },
     "targetCountry": {
-      "currencyHint": "يحدد أيضًا العملة الافتراضية لخطوط سير العمل التي ليست لها عملة خاصة بها.",
+      "currencyHint": "يحدد أيضًا العملة الافتراضية للوحات المتابعة التي ليست لها عملة خاصة بها.",
       "description": "البلد الذي يعيش فيه معظم جهات الاتصال الخاصة بك.",
       "label": "البلد المستهدف"
     },
@@ -2837,7 +2837,7 @@
     },
     "fromName": {
       "label": "اسم المرسل",
-      "placeholder": "ChatbotX"
+      "placeholder": "وصال ون"
     },
     "messageTemplate": {
       "label": "قالب الرسالة"
@@ -3133,7 +3133,7 @@
       "settings": "الإعدادات",
       "miniApps": "Mini Apps",
       "leaderboards": "لوحات المتصدرين",
-      "pipelines": "خطوط سير العمل",
+      "pipelines": "لوحات المتابعة",
       "places": "الأماكن",
       "templates": "القوالب",
       "polls": "Polls",
@@ -3921,8 +3921,8 @@
       },
       "googleReport": {
         "title": "Reported by Google Ads",
-        "description": "Conversions Google Ads itself recorded for these days, next to what ChatbotX sent and Google confirmed.",
-        "sent": "Confirmed by ChatbotX",
+        "description": "التحويلات التي سجّلتها Google Ads نفسها لهذه الأيام، بجانب ما أرسلته وصال ون وأكّدته Google.",
+        "sent": "مؤكَّدة من وصال ون",
         "reported": "Reported by Google",
         "note": "Google can take hours to update its reports, and counts follow the action's own settings, so small gaps are normal.",
         "unavailable": "Google Ads reporting is not available right now."
@@ -4105,7 +4105,7 @@
       "sendViewCatalog": "عرض الكتالوج",
       "sendProducts": "إرسال المنتجات",
       "sendCollection": "مجموعة",
-      "pipeline": "خطوط سير العمل",
+      "pipeline": "لوحات المتابعة",
       "moreOptions": "خيارات إضافية",
       "findPlacesNearMe": "البحث عن أماكن بالقرب مني",
       "callPhoneNumber": "الاتصال برقم هاتف",
@@ -4342,11 +4342,11 @@
     },
     "pipelineStep": {
       "action": "الإجراء",
-      "pipeline": "خط سير العمل",
-      "targetHint": "يعمل على أحدث عنصر مفتوح لجهة الاتصال في خط سير العمل هذا. يُنفَّذ مسار التخطي عند عدم وجود عنصر.",
-      "noPipelines": "لا توجد خطوط سير عمل",
+      "pipeline": "لوحة المتابعة",
+      "targetHint": "يعمل على أحدث عنصر مفتوح لجهة الاتصال في لوحة المتابعة هذه. يُنفَّذ مسار التخطي عند عدم وجود عنصر.",
+      "noPipelines": "لا توجد لوحات متابعة",
       "actions": {
-        "addToPipeline": "إضافة جهة الاتصال إلى خط سير العمل",
+        "addToPipeline": "إضافة جهة الاتصال إلى لوحة المتابعة",
         "moveToStage": "نقل إلى مرحلة",
         "changeValue": "تغيير القيمة",
         "assign": "تعيين للمسؤولين",
@@ -4357,9 +4357,9 @@
         "setCustomField": "تعيين حقل مخصص",
         "clearCustomField": "مسح الحقول المخصصة",
         "changeDescription": "تغيير الوصف",
-        "removeFromPipeline": "إزالة جهة الاتصال من خط سير العمل",
+        "removeFromPipeline": "إزالة جهة الاتصال من لوحة المتابعة",
         "addComment": "إضافة تعليق",
-        "transfer": "نقل إلى خط سير عمل آخر"
+        "transfer": "نقل إلى لوحة متابعة أخرى"
       },
       "title": "العنوان",
       "description": "الوصف",
@@ -4381,9 +4381,9 @@
       "fieldValue": "القيمة",
       "fields": "الحقول",
       "addField": "إضافة قيمة حقل",
-      "removeHint": "يحذف أحدث عنصر مفتوح لجهة الاتصال في خط سير العمل هذا.",
+      "removeHint": "يحذف أحدث عنصر مفتوح لجهة الاتصال في لوحة المتابعة هذه.",
       "comment": "التعليق",
-      "destinationPipeline": "خط سير العمل الوجهة",
+      "destinationPipeline": "لوحة المتابعة الوجهة",
       "destinationStage": "المرحلة الوجهة",
       "missingRequiredFields": "حقول مطلوبة بلا قيمة: {names}. لا يمكن إنشاء العنصر حتى يكون لكل منها قيمة.",
       "addRequiredFields": "إضافة الحقول المطلوبة"
@@ -4504,7 +4504,7 @@
     "title": "عام"
   },
   "facebookMarketingMessages": {
-    "deleteWarning": "يؤدي هذا إلى حذف حملة الرسائل على Meta وإزالة الحملة من ChatbotX. إذا رفضت Meta الحذف، فسيتم الاحتفاظ بالحملة.",
+    "deleteWarning": "يؤدي هذا إلى حذف حملة الرسائل على Meta وإزالة الحملة من وصال ون. إذا رفضت Meta الحذف، فسيتم الاحتفاظ بالحملة.",
     "title": "الرسائل التسويقية على فيسبوك",
     "description": "عزّز التفاعل والمبيعات برسائل ترويجية مخصصة على ماسنجر.",
     "create": "إنشاء جديد",
@@ -4545,7 +4545,7 @@
       "tosNotAccepted": "لاستخدام هذه الميزة، يُرجى قبول شروط الكائن المخصص على {url}",
       "notFound": "لم يتم العثور على الرسالة التسويقية.",
       "audienceNotTargetable": "الجمهور المخصص المحدد غير جاهز أو لا ينتمي إلى هذه الصفحة وحساب الإعلانات.",
-      "connectFirst": "قم بربط رسائل التسويق في تطبيق ChatbotX أولاً.",
+      "connectFirst": "قم بربط رسائل التسويق في تطبيق وصال ون أولاً.",
       "mmInvalidState": "هذا الإجراء غير متاح في الحالة الحالية للحملة.",
       "mmCampaignEnded": "انتهت حملة الرسائل على Meta، لذا لا يمكن إرسالها أو استئنافها.",
       "mmPageNotConnected": "صفحة هذه الحملة غير متصلة بمساحة العمل هذه.",
@@ -4565,7 +4565,7 @@
       "uploadMore": "تحميل المزيد من الصفوف",
       "empty": "لا توجد جماهير مخصصة بعد.",
       "deleteTitle": "حذف الجمهور المخصص",
-      "deleteWarning": "سيؤدي هذا إلى حذف الجمهور المخصص \"{name}\" على Meta وفي ChatbotX. لا يمكن التراجع عن هذا الإجراء.",
+      "deleteWarning": "سيؤدي هذا إلى حذف الجمهور المخصص \"{name}\" على Meta وفي وصال ون. لا يمكن التراجع عن هذا الإجراء.",
       "deleted": "تم حذف الجمهور المخصص.",
       "pageDisconnected": "تم فصل الصفحة",
       "status": {
@@ -6548,7 +6548,7 @@
         "title": "أهلية المكالمات",
         "appSubscriptionMissing": "قم بتكوين webhook الخاص بـ WhatsApp لهذا التطبيق في لوحة تحكم تطبيق Meta أولاً، ثم حاول مرة أخرى.",
         "appSubscriptionFailed": "تعذّر التحقق من اشتراك التطبيق في webhook الخاص بـ 'calls'. حاول مرة أخرى بعد قليل.",
-        "callsNotSubscribed": "هذا التطبيق غير مشترك في حقل webhook الخاص بـ 'calls'، لذا لا يمكن لأحداث المكالمات الوصول إلى ChatbotX (خطأ Meta 138018: المتطلبات التقنية غير مستوفاة — تأكد من أن تطبيقًا واحدًا على الأقل مشتركًا في WABA يحتوي أيضًا على حقل webhook الخاص بالمكالمات).",
+        "callsNotSubscribed": "هذا التطبيق غير مشترك في حقل webhook الخاص بـ 'calls'، لذا لا يمكن لأحداث المكالمات الوصول إلى وصال ون (خطأ Meta 138018: المتطلبات التقنية غير مستوفاة — تأكد من أن تطبيقًا واحدًا على الأقل مشتركًا في WABA يحتوي أيضًا على حقل webhook الخاص بالمكالمات).",
         "fixButton": "إصلاح",
         "fixSuccess": "التطبيق مشترك الآن في webhooks مكالمات WhatsApp.",
         "manualIntegrationNotice": "تم توصيل هذا الرقم يدويًا وليس لديه بيانات اعتماد تطبيق هنا. اشترك في حقل webhook الخاص بـ 'calls' لتطبيقك في لوحة تحكم تطبيق Meta.",
@@ -7136,7 +7136,7 @@
       "callTranscribed": "تم تفريغ المكالمة",
       "anyProduct": "أي منتج",
       "anyCategory": "أي فئة",
-      "anyPipeline": "أي خط سير عمل",
+      "anyPipeline": "أي لوحة متابعة",
       "anyStage": "أي مرحلة",
       "unavailablePipeline": "مسار محذوف أو غير متاح",
       "unavailableStage": "مرحلة محذوفة أو غير متاحة",
@@ -8707,7 +8707,7 @@
       "aiFiles": "ملفات معرفة الذكاء الاصطناعي",
       "questionnaires": "Questionnaires",
       "couponTopics": "مواضيع القسائم",
-      "pipelines": "خطوط سير العمل",
+      "pipelines": "لوحات المتابعة",
       "magicLinks": "الروابط السحرية",
       "polls": "الاستطلاعات",
       "dynamicImages": "الصور الديناميكية",
@@ -9043,7 +9043,7 @@
     "portalPricingPage": "التسعير"
   },
   "deleteAccountPage": {
-    "title": "حذف حساب ChatbotX الخاص بك",
+    "title": "حذف حساب وصال ون الخاص بك",
     "intro": "يمكنك حذف حسابك وبياناته بإحدى الطرق التالية.",
     "waysTitle": "كيفية حذف حسابك",
     "wayMobile": "في تطبيق الجوال: الإعدادات ← حذف الحساب.",
@@ -11421,7 +11421,7 @@
         "label": "مصدر المتجر",
         "description": "اختر مصدر المتجر المستخدم لإدارة منتجاتك ومخزونك وطلباتك. عند اختيار Shopify / WooCommerce، تتم إدارة جميع المنتجات والطلبات مباشرة من متجر Shopify / WooCommerce الخاص بك.",
         "options": {
-          "chatbotx": "ChatbotX",
+          "chatbotx": "وصال ون",
           "shopify": "Shopify",
           "woocommerce": "WooCommerce"
         }
@@ -11590,7 +11590,7 @@
       },
       "authKind": {
         "label": "المصادقة",
-        "description": "كيفية تسجيل ChatbotX الدخول إلى متجرك: باستخدام رمز وصول Admin API لتطبيق مخصص، أو باستخدام Client ID والسر الخاص بتطبيق أُنشئ في Shopify Dev Dashboard.",
+        "description": "كيفية تسجيل وصال ون الدخول إلى متجرك: باستخدام رمز وصول Admin API لتطبيق مخصص، أو باستخدام Client ID والسر الخاص بتطبيق أُنشئ في Shopify Dev Dashboard.",
         "options": {
           "token": "رمز وصول Admin API",
           "clientCredentials": "Client ID والسر (تطبيق Dev Dashboard)"
@@ -12089,7 +12089,7 @@
     }
   },
   "pipelines": {
-    "title": "خطوط سير العمل",
+    "title": "لوحات المتابعة",
     "retry": "حاول مرة أخرى",
     "save": "حفظ",
     "saveFailed": "تعذّر حفظ التغييرات. يرجى المحاولة مرة أخرى.",
@@ -12097,10 +12097,10 @@
       "name": "الاسم",
       "type": "النوع",
       "items": "العناصر",
-      "add": "إضافة خط سير عمل",
-      "empty": "لا توجد خطوط سير عمل بعد",
-      "emptyHint": "أنشئ خط سير عمل لتتبّع الصفقات أو التذاكر أو أي عملية على شكل بطاقات في لوحة.",
-      "error": "تعذّر تحميل خطوط سير العمل",
+      "add": "إضافة لوحة متابعة",
+      "empty": "لا توجد لوحات متابعة بعد",
+      "emptyHint": "أنشئ لوحة متابعة لتتبّع الصفقات أو التذاكر أو أي عملية على شكل بطاقات في لوحة.",
+      "error": "تعذّر تحميل لوحات المتابعة",
       "contacts": "جهات الاتصال",
       "addShort": "إضافة",
       "description": "تتبّع الصفقات أو التذاكر أو أي عملية كبطاقات تنتقل عبر المراحل."
@@ -12137,32 +12137,32 @@
       }
     },
     "create": {
-      "title": "خط سير عمل جديد",
+      "title": "لوحة متابعة جديدة",
       "description": "اختر الغرض من اللوحة ثم سمّها.",
       "type": "النوع",
-      "name": "اسم خط سير العمل",
+      "name": "اسم لوحة المتابعة",
       "namePlaceholder": "مثال: المبيعات",
-      "submit": "إنشاء خط سير العمل",
-      "success": "تم إنشاء خط سير العمل"
+      "submit": "إنشاء لوحة المتابعة",
+      "success": "تم إنشاء لوحة المتابعة"
     },
     "menu": {
-      "open": "إجراءات خط سير العمل",
+      "open": "إجراءات لوحة المتابعة",
       "rename": "إعادة تسمية",
       "duplicate": "تكرار",
       "delete": "حذف"
     },
     "rename": {
-      "title": "إعادة تسمية خط سير العمل",
+      "title": "إعادة تسمية لوحة المتابعة",
       "submit": "إعادة تسمية",
-      "success": "تمت إعادة تسمية خط سير العمل"
+      "success": "تمت إعادة تسمية لوحة المتابعة"
     },
     "duplicate": {
-      "success": "تم تكرار خط سير العمل"
+      "success": "تم تكرار لوحة المتابعة"
     },
     "delete": {
-      "title": "حذف خط سير العمل",
+      "title": "حذف لوحة المتابعة",
       "description": "سيتم حذف {name} وجميع مراحله وعناصره. لا يمكن التراجع عن هذا الإجراء.",
-      "success": "تم حذف خط سير العمل"
+      "success": "تم حذف لوحة المتابعة"
     },
     "board": {
       "title": "اللوحة",
@@ -12262,10 +12262,10 @@
       "deleteCommentDescription": "سيتم حذف هذا التعليق. لا يمكن التراجع عن ذلك.",
       "activity": "النشاط",
       "noActivity": "لا يوجد نشاط بعد",
-      "transfer": "نقل إلى خط سير عمل",
-      "transferTitle": "نقل إلى خط سير عمل آخر",
-      "transferDescription": "يحتفظ العنصر برقمه وتاريخ إنشائه. تنتقل الحقول المخصصة عندما يحتوي خط سير العمل الآخر على حقل بنفس الاسم المرجعي والنوع.",
-      "destinationPipeline": "خط سير العمل الوجهة",
+      "transfer": "نقل إلى لوحة متابعة",
+      "transferTitle": "نقل إلى لوحة متابعة أخرى",
+      "transferDescription": "يحتفظ العنصر برقمه وتاريخ إنشائه. تنتقل الحقول المخصصة عندما تحتوي لوحة المتابعة الأخرى على حقل بنفس الاسم المرجعي والنوع.",
+      "destinationPipeline": "لوحة المتابعة الوجهة",
       "destinationStage": "المرحلة الوجهة",
       "firstStage": "المرحلة الأولى",
       "choose": "اختر…",
@@ -12320,7 +12320,7 @@
       "attachmentRemoved": "أُزيل مرفق",
       "commentAdded": "أُضيف تعليق",
       "commentDeleted": "حُذف تعليق",
-      "transferred": "نُقل من خط سير عمل آخر",
+      "transferred": "نُقل من لوحة متابعة أخرى",
       "deleted": "تم الحذف"
     },
     "activityActor": {
@@ -12419,7 +12419,7 @@
       }
     },
     "settings": {
-      "title": "إعدادات خط سير العمل",
+      "title": "إعدادات لوحة المتابعة",
       "general": "عام",
       "fields": "الحقول المخصصة",
       "display": "العرض",
@@ -12463,7 +12463,7 @@
       "addField": "إضافة حقل",
       "fieldAdded": "تمت إضافة الحقل",
       "deleteField": "حذف الحقل",
-      "permissionsHint": "يتمتع مالكو مساحة العمل ومسؤولوها دائمًا بوصول كامل. امنح الأعضاء الآخرين ما يُسمح لهم بفعله في خط سير العمل هذا.",
+      "permissionsHint": "يتمتع مالكو مساحة العمل ومسؤولوها دائمًا بوصول كامل. امنح الأعضاء الآخرين ما يُسمح لهم بفعله في لوحة المتابعة هذه.",
       "revoke": "سحب",
       "permission": {
         "view": "عرض",
@@ -12477,13 +12477,13 @@
       "cardVisibleElements": "العناصر المرئية في البطاقة"
     },
     "panel": {
-      "empty": "لا توجد عناصر في خطوط سير العمل لجهة الاتصال هذه",
-      "error": "تعذّر تحميل عناصر خط سير العمل",
-      "choosePipeline": "اختر خط سير عمل",
+      "empty": "لا توجد عناصر في لوحات المتابعة لجهة الاتصال هذه",
+      "error": "تعذّر تحميل عناصر لوحة المتابعة",
+      "choosePipeline": "اختر لوحة متابعة",
       "add": "إضافة جديد"
     },
     "variables": {
-      "group": "خطوط سير العمل",
+      "group": "لوحات المتابعة",
       "attributes": {
         "name": "اسم العنصر",
         "stageName": "المرحلة",
@@ -12803,7 +12803,7 @@
     "channelSecretLabel": "Channel secret",
     "credentialsHelp": "Find both values in the LINE Developers console: open your Messaging API channel and go to Basic settings.",
     "webhookNotEnabled": "LINE is not delivering messages yet. In LINE Official Account Manager, turn on \"Use webhook\" and turn off \"Auto-reply messages\", then press Test webhook.",
-    "webhookReplaced": "The webhook URL previously set on this LINE channel ({url}) was replaced with ChatbotX's.",
+    "webhookReplaced": "تم استبدال رابط الـ webhook السابق في قناة LINE هذه ({url}) برابط وصال ون.",
     "testWebhook": "Test webhook",
     "testWebhookSuccess": "LINE webhook is working.",
     "webhookTestFailed": "LINE's webhook test failed: {reason}",
@@ -14469,9 +14469,7 @@
       "sections": [
         {
           "title": "المحادثات والفريق",
-          "body": [
-            "صندوق وارد موحد مع توزيع المحادثات والصلاحيات."
-          ]
+          "body": ["صندوق وارد موحد مع توزيع المحادثات والصلاحيات."]
         },
         {
           "title": "الوكلاء والتجارة",
@@ -14488,15 +14486,11 @@
       "sections": [
         {
           "title": "قنوات Meta",
-          "body": [
-            "واتساب وإنستغرام وماسنجر في صندوق وارد موحد."
-          ]
+          "body": ["واتساب وإنستغرام وماسنجر في صندوق وارد موحد."]
         },
         {
           "title": "تيليجرام والويب",
-          "body": [
-            "تيليجرام وWebchat والتكاملات الأخرى من لوحة واحدة."
-          ]
+          "body": ["تيليجرام وWebchat والتكاملات الأخرى من لوحة واحدة."]
         }
       ]
     },
@@ -14507,9 +14501,7 @@
       "sections": [
         {
           "title": "رسالتنا",
-          "body": [
-            "منح صاحب النشاط نظامًا واضحًا لخدمة العملاء والمبيعات."
-          ]
+          "body": ["منح صاحب النشاط نظامًا واضحًا لخدمة العملاء والمبيعات."]
         },
         {
           "title": "التزامنا",
@@ -14526,15 +14518,11 @@
       "sections": [
         {
           "title": "البريد",
-          "body": [
-            "support@wesal.one"
-          ]
+          "body": ["support@wesal.one"]
         },
         {
           "title": "واتساب",
-          "body": [
-            "+967 775 324 950"
-          ]
+          "body": ["+967 775 324 950"]
         }
       ]
     },
@@ -14626,9 +14614,7 @@
         },
         {
           "title": "النسخ الاحتياطية",
-          "body": [
-            "قد تبقى نسخ مؤقتة حتى انتهاء دورة النسخ الاحتياطي."
-          ]
+          "body": ["قد تبقى نسخ مؤقتة حتى انتهاء دورة النسخ الاحتياطي."]
         },
         {
           "title": "بعد الحذف",
@@ -14668,5 +14654,10 @@
     "manualStep2": "اضغط النقاط الثلاث ⋮ فوق.",
     "manualStep3": "اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».",
     "afterInstall": "بعد التثبيت افتح وصال ون من أيقونته، سجّل دخولك، ووافق على الإشعارات."
+  },
+  "sidebarGroups": {
+    "sales": "المبيعات",
+    "automation": "الأتمتة",
+    "marketing": "التسويق"
   }
 }

@@ -2837,7 +2837,7 @@
     },
     "fromName": {
       "label": "Avsändarnamn",
-      "placeholder": "ChatbotX"
+      "placeholder": "Wesal One"
     },
     "messageTemplate": {
       "label": "Meddelandemall"
@@ -3426,7 +3426,7 @@
     },
     "limitedDataUse": {
       "label": "Limited Data Use (US privacy)",
-      "description": "Restrict Meta's use of event data for users in applicable US states. Meta auto-detects the user's location from this event; no location data is sent by ChatbotX."
+      "description": "Restrict Meta's use of event data for users in applicable US states. Meta auto-detects the user's location from this event; no location data is sent by Wesal One."
     },
     "actionSource": {
       "label": "Åtgärdskälla",
@@ -3921,8 +3921,8 @@
       },
       "googleReport": {
         "title": "Reported by Google Ads",
-        "description": "Conversions Google Ads itself recorded for these days, next to what ChatbotX sent and Google confirmed.",
-        "sent": "Confirmed by ChatbotX",
+        "description": "Conversions Google Ads itself recorded for these days, next to what Wesal One sent and Google confirmed.",
+        "sent": "Confirmed by Wesal One",
         "reported": "Reported by Google",
         "note": "Google can take hours to update its reports, and counts follow the action's own settings, so small gaps are normal.",
         "unavailable": "Google Ads reporting is not available right now."
@@ -4504,7 +4504,7 @@
     "title": "Allmänt"
   },
   "facebookMarketingMessages": {
-    "deleteWarning": "Detta tar bort Metas meddelandekampanj och tar bort kampanjen från ChatbotX. Om Meta nekar borttagningen behålls kampanjen.",
+    "deleteWarning": "Detta tar bort Metas meddelandekampanj och tar bort kampanjen från Wesal One. Om Meta nekar borttagningen behålls kampanjen.",
     "title": "Facebook Marketing Messages",
     "description": "Öka engagemang och försäljning med personliga kampanjmeddelanden på Messenger.",
     "create": "Skapa ny",
@@ -4545,7 +4545,7 @@
       "tosNotAccepted": "För att använda den här funktionen behöver du godkänna villkoren för anpassade objekt på {url}",
       "notFound": "Marknadsföringsmeddelandet hittades inte.",
       "audienceNotTargetable": "Den valda anpassade målgruppen är inte redo eller tillhör inte den här sidan och annonskontot.",
-      "connectFirst": "Anslut Marketing Messages i ChatbotX-appen först.",
+      "connectFirst": "Anslut Marketing Messages i Wesal One-appen först.",
       "mmInvalidState": "Den här åtgärden är inte tillgänglig i kampanjens nuvarande tillstånd.",
       "mmCampaignEnded": "Metas meddelandekampanj har avslutats och kan därför inte skickas eller återupptas.",
       "mmPageNotConnected": "Kampanjens sida är inte ansluten till den här arbetsytan.",
@@ -4565,7 +4565,7 @@
       "uploadMore": "Ladda upp fler rader",
       "empty": "Inga anpassade målgrupper ännu.",
       "deleteTitle": "Ta bort anpassad målgrupp",
-      "deleteWarning": "Detta tar bort den anpassade målgruppen \"{name}\" på Meta och i ChatbotX. Det går inte att ångra.",
+      "deleteWarning": "Detta tar bort den anpassade målgruppen \"{name}\" på Meta och i Wesal One. Det går inte att ångra.",
       "deleted": "Anpassad målgrupp borttagen.",
       "pageDisconnected": "Sidan är frånkopplad",
       "status": {
@@ -6548,7 +6548,7 @@
         "title": "Samtalsbehörighet",
         "appSubscriptionMissing": "Konfigurera först WhatsApp-webhooken för denna app i Meta App Dashboard och försök sedan igen.",
         "appSubscriptionFailed": "Kunde inte verifiera appens prenumeration på 'calls'-webhooken. Försök igen om en stund.",
-        "callsNotSubscribed": "Denna app prenumererar inte på webhookfältet 'calls', så samtalshändelser kan inte nå ChatbotX (Meta-fel 138018: tekniska förutsättningar är inte uppfyllda — se till att minst en app som prenumererar på WABA:n också har webhookfältet för samtal).",
+        "callsNotSubscribed": "Denna app prenumererar inte på webhookfältet 'calls', så samtalshändelser kan inte nå Wesal One (Meta-fel 138018: tekniska förutsättningar är inte uppfyllda — se till att minst en app som prenumererar på WABA:n också har webhookfältet för samtal).",
         "fixButton": "Åtgärda",
         "fixSuccess": "Appen prenumererar nu på WhatsApp-samtalswebhooks.",
         "manualIntegrationNotice": "Detta nummer anslöts manuellt och har inga appuppgifter här. Prenumerera på webhookfältet 'calls' för din app i Meta App Dashboard.",
@@ -9043,7 +9043,7 @@
     "portalPricingPage": "Prissättning"
   },
   "deleteAccountPage": {
-    "title": "Radera ditt ChatbotX-konto",
+    "title": "Radera ditt Wesal One-konto",
     "intro": "Du kan radera ditt konto och dess data på något av följande sätt.",
     "waysTitle": "Så raderar du ditt konto",
     "wayMobile": "I mobilappen: Inställningar → Radera konto.",
@@ -11421,7 +11421,7 @@
         "label": "Butikskälla",
         "description": "Välj den butikskälla som används för att hantera dina produkter, lager och beställningar. När Shopify / WooCommerce är valt hanteras alla produkter och beställningar direkt från din Shopify / WooCommerce-butik.",
         "options": {
-          "chatbotx": "ChatbotX",
+          "chatbotx": "Wesal One",
           "shopify": "Shopify",
           "woocommerce": "WooCommerce"
         }
@@ -11590,7 +11590,7 @@
       },
       "authKind": {
         "label": "Autentisering",
-        "description": "Hur ChatbotX loggar in i din butik: med Admin API-åtkomsttoken från en anpassad app eller med Client ID och secret från en app som skapats i Shopify Dev Dashboard.",
+        "description": "Hur Wesal One loggar in i din butik: med Admin API-åtkomsttoken från en anpassad app eller med Client ID och secret från en app som skapats i Shopify Dev Dashboard.",
         "options": {
           "token": "Admin API-åtkomsttoken",
           "clientCredentials": "Client ID och secret (Dev Dashboard-app)"
@@ -12803,7 +12803,7 @@
     "channelSecretLabel": "Channel secret",
     "credentialsHelp": "Find both values in the LINE Developers console: open your Messaging API channel and go to Basic settings.",
     "webhookNotEnabled": "LINE is not delivering messages yet. In LINE Official Account Manager, turn on \"Use webhook\" and turn off \"Auto-reply messages\", then press Test webhook.",
-    "webhookReplaced": "The webhook URL previously set on this LINE channel ({url}) was replaced with ChatbotX's.",
+    "webhookReplaced": "The webhook URL previously set on this LINE channel ({url}) was replaced with Wesal One's.",
     "testWebhook": "Test webhook",
     "testWebhookSuccess": "LINE webhook is working.",
     "webhookTestFailed": "LINE's webhook test failed: {reason}",
@@ -14469,9 +14469,7 @@
       "sections": [
         {
           "title": "Conversations and teams",
-          "body": [
-            "A unified inbox with assignment and permissions."
-          ]
+          "body": ["A unified inbox with assignment and permissions."]
         },
         {
           "title": "Agents and commerce",
@@ -14488,9 +14486,7 @@
       "sections": [
         {
           "title": "Meta channels",
-          "body": [
-            "WhatsApp, Instagram and Messenger in a unified inbox."
-          ]
+          "body": ["WhatsApp, Instagram and Messenger in a unified inbox."]
         },
         {
           "title": "Telegram and web",
@@ -14507,9 +14503,7 @@
       "sections": [
         {
           "title": "Mission",
-          "body": [
-            "Give businesses a clear customer service and sales system."
-          ]
+          "body": ["Give businesses a clear customer service and sales system."]
         },
         {
           "title": "Commitment",
@@ -14526,15 +14520,11 @@
       "sections": [
         {
           "title": "Email",
-          "body": [
-            "support@wesal.one"
-          ]
+          "body": ["support@wesal.one"]
         },
         {
           "title": "WhatsApp",
-          "body": [
-            "+967 775 324 950"
-          ]
+          "body": ["+967 775 324 950"]
         }
       ]
     },
@@ -14668,5 +14658,10 @@
     "manualStep2": "Tap the three dots ⋮ at the top.",
     "manualStep3": "Choose “Install app” or “Add to Home screen”.",
     "afterInstall": "After installing, open Wesal One from its icon, sign in, and allow notifications."
+  },
+  "sidebarGroups": {
+    "sales": "Försäljning",
+    "automation": "Automatisering",
+    "marketing": "Marknadsföring"
   }
 }

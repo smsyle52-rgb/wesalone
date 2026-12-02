@@ -8,9 +8,10 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@chatbotx.io/ui/components/ui/sidebar"
-import type { LucideIcon } from "lucide-react"
+import { ChevronDownIcon, type LucideIcon } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { useEffect, useState } from "react"
 
 type NavItem = {
   title: string
@@ -73,14 +74,29 @@ export function NavMain({
   label,
   crossZone = false,
   disabledTooltip,
+  collapsible = false,
 }: {
   items: NavItem[]
   label?: string
   crossZone?: boolean
   disabledTooltip?: string
+  /** Wesal: the label folds the section open and closed. */
+  collapsible?: boolean
 }) {
   const pathname = usePathname()
-  const { setOpenMobile } = useSidebar()
+  const { setOpenMobile, state, isMobile } = useSidebar()
+  const hasActiveItem = items.some(
+    (item) => pathname.startsWith(item.url) || item.isActive,
+  )
+  const [isOpen, setIsOpen] = useState(hasActiveItem)
+  useEffect(() => {
+    if (hasActiveItem) {
+      setIsOpen(true)
+    }
+  }, [hasActiveItem])
+  // The icon-only rail has no labels to click, so it always shows every item.
+  const showItems =
+    !collapsible || isOpen || (state === "collapsed" && !isMobile)
 
   // On mobile the sidebar is a Sheet rendered over the page. Navigating leaves
   // it open on top of the destination, so close it as the link is followed.
@@ -89,32 +105,51 @@ export function NavMain({
 
   return (
     <SidebarGroup>
-      {label && <SidebarGroupLabel>{label}</SidebarGroupLabel>}
-      <SidebarMenu>
-        {items.map((item) => {
-          const isActive = pathname.startsWith(item.url) || item.isActive
-          const linkClass = `flex w-full items-center gap-2 p-2 ${isActive ? "dark:text-gray-50" : "dark:text-gray-400"}`
-          const isDisabled = Boolean(item.disabled)
-          return (
-            <SidebarMenuItem key={item.title}>
-              <SidebarMenuButton
-                aria-disabled={isDisabled}
-                className="h-9 cursor-pointer p-0"
-                isActive={isActive}
-                tooltip={isDisabled ? disabledTooltip : item.title}
-              >
-                <NavItemContent
-                  className={linkClass}
-                  isCrossZone={crossZone || Boolean(item.crossZone)}
-                  isDisabled={isDisabled}
-                  item={item}
-                  onNavigate={closeMobileSidebar}
-                />
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          )
-        })}
-      </SidebarMenu>
+      {label && collapsible && (
+        <SidebarGroupLabel
+          render={
+            <button
+              aria-expanded={isOpen}
+              className="w-full cursor-pointer justify-between"
+              onClick={() => setIsOpen((open) => !open)}
+              type="button"
+            />
+          }
+        >
+          <span>{label}</span>
+          <ChevronDownIcon
+            className={`transition-transform ${isOpen ? "" : "rotate-90"}`}
+          />
+        </SidebarGroupLabel>
+      )}
+      {label && !collapsible && <SidebarGroupLabel>{label}</SidebarGroupLabel>}
+      {showItems && (
+        <SidebarMenu>
+          {items.map((item) => {
+            const isActive = pathname.startsWith(item.url) || item.isActive
+            const linkClass = `flex w-full items-center gap-2 p-2 ${isActive ? "dark:text-gray-50" : "dark:text-gray-400"}`
+            const isDisabled = Boolean(item.disabled)
+            return (
+              <SidebarMenuItem key={item.title}>
+                <SidebarMenuButton
+                  aria-disabled={isDisabled}
+                  className="h-9 cursor-pointer p-0"
+                  isActive={isActive}
+                  tooltip={isDisabled ? disabledTooltip : item.title}
+                >
+                  <NavItemContent
+                    className={linkClass}
+                    isCrossZone={crossZone || Boolean(item.crossZone)}
+                    isDisabled={isDisabled}
+                    item={item}
+                    onNavigate={closeMobileSidebar}
+                  />
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            )
+          })}
+        </SidebarMenu>
+      )}
     </SidebarGroup>
   )
 }

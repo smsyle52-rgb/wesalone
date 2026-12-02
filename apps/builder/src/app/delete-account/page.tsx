@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   title: "Delete your account",
 }
 
-const SUPPORT_EMAIL = "support@chatbotx.io"
+const SUPPORT_EMAIL = "support@wesal.one"
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
