@@ -20,7 +20,6 @@ import {
   possibleErrorsOnMutatingResource,
   possibleErrorsOnSchedulingAccountDeletion,
 } from "@/lib/orpc/orpc-error-helper"
-import { ensureFirstWorkspace } from "@/lib/workspace/create-first-workspace"
 import { mobileUserAPI, mobileUserPasswordChangeAPI } from "@/orpc"
 import {
   accountDeletionRequest,
@@ -97,7 +96,7 @@ export const mePublicRouter = {
       path: "/v1/me/workspaces/default",
       summary: "Ensure my default workspace",
       description:
-        "Idempotent. When the signed-in user belongs to no workspace, creates their first one (same as opening the web home page) and returns it. When the user already belongs to a workspace, or the plan limits block creation, returns `workspace: null`.",
+        "Kept for app compatibility. On Wesal One a workspace is only created by connecting a channel, so this always returns `workspace: null` and creates nothing.",
       tags: ["Me"],
     })
     .input(
@@ -115,18 +114,9 @@ export const mePublicRouter = {
     )
     .output(z.object({ workspace: workspaceResource.nullable() }))
     .errors(possibleErrorsOnMutatingResource)
-    .handler(async ({ context, input }) => {
-      const { workspaces } = await listMyWorkspaces(context.user.id)
-      if (workspaces.length > 0) {
-        return { workspace: null }
-      }
-      const workspace = await ensureFirstWorkspace(context.user.id, {
-        name:
-          input.name ??
-          `${context.user.name || context.user.email}'s workspace`,
-      })
-      return { workspace }
-    }),
+    // Wesal: no workspace without a channel. The app shows its empty list on
+    // a null result, as the web home page does.
+    .handler(() => ({ workspace: null })),
 
   registerDeviceToken: mobileUserAPI
     .route({

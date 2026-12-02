@@ -439,37 +439,11 @@ describe("POST /v1/me/workspaces/default", () => {
       input,
     })
 
-  test("creates the first workspace when the user has no membership", async () => {
+  // Wesal: a workspace is only made by connecting a channel.
+  test("never creates a workspace, even with no membership", async () => {
     mocks.listMyWorkspaces.mockResolvedValue({ workspaces: [] })
-    mocks.ensureFirstWorkspace.mockResolvedValue({ id: "9" })
 
-    expect(await call({ name: "Mine" })).toEqual({ workspace: { id: "9" } })
-    expect(mocks.ensureFirstWorkspace).toHaveBeenCalledWith("7", {
-      name: "Mine",
-    })
-  })
-
-  test("falls back to a default name", async () => {
-    mocks.listMyWorkspaces.mockResolvedValue({ workspaces: [] })
-    mocks.ensureFirstWorkspace.mockResolvedValue({ id: "9" })
-
-    await call()
-    expect(mocks.ensureFirstWorkspace).toHaveBeenCalledWith("7", {
-      name: "Agent's workspace",
-    })
-  })
-
-  test("returns null without creating when memberships exist", async () => {
-    mocks.listMyWorkspaces.mockResolvedValue({ workspaces: [{ id: "1" }] })
-
-    expect(await call()).toEqual({ workspace: null })
+    expect(await call({ name: "Mine" })).toEqual({ workspace: null })
     expect(mocks.ensureFirstWorkspace).not.toHaveBeenCalled()
-  })
-
-  test("returns null when plan limits block creation", async () => {
-    mocks.listMyWorkspaces.mockResolvedValue({ workspaces: [] })
-    mocks.ensureFirstWorkspace.mockResolvedValue(null)
-
-    expect(await call()).toEqual({ workspace: null })
   })
 })
