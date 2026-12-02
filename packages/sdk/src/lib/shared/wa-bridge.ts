@@ -27,6 +27,22 @@ export const isWaBridgeWorkspace = (
   Boolean(workspaceId) && WA_BRIDGE_WORKSPACE_IDS.includes(String(workspaceId))
 
 /**
+ * Wesal: bridge workspaces whose inbox agents may still send a WhatsApp
+ * message after the 24-hour window closes (the worker carries it through the
+ * bridge). WhatsApp only: Messenger and Instagram stay gated by their window.
+ */
+export const WA_BRIDGE_OUT_OF_WINDOW_WORKSPACE_IDS: readonly string[] = [
+  // Zeo Saba (Queen of Saba)
+  "11767468508764852",
+]
+
+export const isWaBridgeOutOfWindowWorkspace = (
+  workspaceId: string | null | undefined,
+): boolean =>
+  Boolean(workspaceId) &&
+  WA_BRIDGE_OUT_OF_WINDOW_WORKSPACE_IDS.includes(String(workspaceId))
+
+/**
  * Wesal: bridge workspaces whose Cloud API accepts messages but Meta never
  * delivers them (the WhatsApp Business Account is blocked for a payment
  * method error, 141006). Every message the bridge can carry — bot and AI

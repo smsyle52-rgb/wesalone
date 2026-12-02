@@ -3,6 +3,7 @@
 import type { ChannelType } from "@chatbotx.io/database/partials"
 import { stepTypes } from "@chatbotx.io/flow-config"
 import {
+  isWaBridgeOutOfWindowWorkspace,
   isWaBridgeWorkspace,
   resolveConversationMessagingWindow,
 } from "@chatbotx.io/sdk"
@@ -599,12 +600,16 @@ export const MessageInput = () => {
     return () => clearTimeout(timeout)
   }, [windowChangesAtMs])
 
-  // Wesal: bridge workspaces keep the composer open on WhatsApp after the
-  // window closes; the worker sends those messages through WhatsApp Web.
+  // Wesal: out-of-window bridge workspaces keep the composer open on WhatsApp
+  // after the window closes; the worker sends those through WhatsApp Web.
   const isWaBridge =
     channel === "whatsapp" && isWaBridgeWorkspace(conversation?.workspaceId)
   const isMessagingWindowClosed =
-    messagingWindow?.state === "closed" && !isWaBridge
+    messagingWindow?.state === "closed" &&
+    !(
+      channel === "whatsapp" &&
+      isWaBridgeOutOfWindowWorkspace(conversation?.workspaceId)
+    )
   // Meta DMs close after the 7-day human-agent window; the copy differs.
   const templateStartType = channel
     ? TEMPLATE_START_TYPE_BY_CHANNEL[channel]

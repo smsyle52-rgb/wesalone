@@ -3,7 +3,10 @@ import type {
   ConversationModel,
 } from "@chatbotx.io/database/types"
 import { type FlowNode, stepTypes } from "@chatbotx.io/flow-config"
-import { resolveConversationMessagingWindow } from "@chatbotx.io/sdk"
+import {
+  isWaBridgeOutOfWindowWorkspace,
+  resolveConversationMessagingWindow,
+} from "@chatbotx.io/sdk"
 import { isManualSend, type SendFrom } from "@chatbotx.io/utils/send-from"
 import { messagingWindowClosedException } from "../errors"
 import { flowService } from "../flow/service"
@@ -42,6 +45,15 @@ export async function assertManualSendWindowOpen(
     lastIncomingMessageAt: props.contactInbox.lastIncomingMessageAt,
   })
   if (state !== "closed") {
+    return
+  }
+  // Wesal: an inbox agent's WhatsApp message in a bridge workspace goes out
+  // through WhatsApp Web after the window closes (see shouldUseWaBridge).
+  if (
+    props.sendFrom === "inbox" &&
+    props.contactInbox.channel === "whatsapp" &&
+    isWaBridgeOutOfWindowWorkspace(props.workspaceId)
+  ) {
     return
   }
   if (await startsWithTemplateStep(props)) {
