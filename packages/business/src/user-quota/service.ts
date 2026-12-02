@@ -457,10 +457,25 @@ class UserQuotaService extends BaseService {
       tx = db,
     } = props
 
+    // Bot-message caps belong to the Free tier only (the plan catalog has no
+    // bot-message limit). A paid plan must clear them, or an owner upgrading
+    // from Free keeps Free's 100-message cap and the agent stops replying.
+    // Re-applying Free leaves an existing row's caps alone so a custom
+    // allowance granted by an admin survives the free-period renewal.
+    const isFreePlan = plan.nameEn === findWesalOnePlan("free")?.nameEn
+    const botMessageCaps = isFreePlan
+      ? {
+          botMessagesLimit: BOOTSTRAP_TRIAL_FALLBACK.botMessagesLimit,
+          monthlyBotMessagesLimit:
+            BOOTSTRAP_TRIAL_FALLBACK.monthlyBotMessagesLimit,
+        }
+      : { botMessagesLimit: null, monthlyBotMessagesLimit: null }
+
     await tx
       .insert(userQuotaModel)
       .values({
         userId,
+        ...botMessageCaps,
         workspacesLimit: plan.limits.workspaces ?? null,
         contactsLimit: plan.limits.contacts,
         macLimit: plan.limits.monthlyActiveContacts ?? plan.limits.contacts,
@@ -479,6 +494,7 @@ class UserQuotaService extends BaseService {
       .onConflictDoUpdate({
         target: userQuotaModel.userId,
         set: {
+          ...(isFreePlan ? {} : botMessageCaps),
           workspacesLimit: plan.limits.workspaces ?? null,
           contactsLimit: plan.limits.contacts,
           macLimit: plan.limits.monthlyActiveContacts ?? plan.limits.contacts,

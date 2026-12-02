@@ -126,6 +126,37 @@ describe("userQuotaService.applySandboxPlan", () => {
     expect(distributedStore.delete).toHaveBeenCalledWith(`user-quota:${USER}`)
   })
 
+  test("a paid plan clears Free's bot-message caps on insert and on upgrade", async () => {
+    await userQuotaService.applySandboxPlan({ userId: USER, plan })
+
+    const [values] = insertBuilder.values.mock.calls[0]
+    expect(values.botMessagesLimit).toBeNull()
+    expect(values.monthlyBotMessagesLimit).toBeNull()
+
+    const [{ set }] = insertBuilder.onConflictDoUpdate.mock.calls[0]
+    expect(set).toHaveProperty("botMessagesLimit", null)
+    expect(set).toHaveProperty("monthlyBotMessagesLimit", null)
+  })
+
+  test("re-applying Free keeps an existing row's bot-message caps", async () => {
+    await userQuotaService.applySandboxPlan({
+      userId: USER,
+      plan: {
+        slug: "free",
+        nameEn: "Free",
+        limits: { channels: 1, contacts: 100, teamMembers: 1 },
+      },
+    })
+
+    const [values] = insertBuilder.values.mock.calls[0]
+    expect(values.botMessagesLimit).toBe(100)
+    expect(values.monthlyBotMessagesLimit).toBe(100)
+
+    const [{ set }] = insertBuilder.onConflictDoUpdate.mock.calls[0]
+    expect(set).not.toHaveProperty("botMessagesLimit")
+    expect(set).not.toHaveProperty("monthlyBotMessagesLimit")
+  })
+
   test("applies a custom/unlimited plan's null limits as null, not zero", async () => {
     await userQuotaService.applySandboxPlan({
       userId: USER,
