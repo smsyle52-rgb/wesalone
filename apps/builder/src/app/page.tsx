@@ -8,7 +8,6 @@ import {
 import { ROOT_TENANT_ID } from "@chatbotx.io/database/schema"
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
-import { getTranslations } from "next-intl/server"
 import type { SearchParams } from "nuqs/server"
 import { ExpiredBanner } from "@/components/expired-banner"
 import { WorkspaceDeletionPendingToast } from "@/components/workspace-deletion-pending-toast"
@@ -33,7 +32,6 @@ import {
   resolveBlockReason,
   resolveTrialEndsAt,
 } from "@/lib/quota-metrics"
-import { ensureFirstWorkspace } from "@/lib/workspace/create-first-workspace"
 
 // Arabic stays the default for every visitor, but the page also exists in
 // English behind `?lang=en`. Without these alternates a crawler has no way to
@@ -72,19 +70,9 @@ export default async function MainPage({
   // else. Enforced in every protected layout/page, not just here.
   enforcePasswordCurrent(user)
 
-  // A user with no membership at all (not invited anywhere) gets a default
-  // workspace so MCP/CLI setup does not wait on connecting a channel. Invited
-  // users keep the list. A plan-limit failure yields null: fall through to the
-  // list rather than redirecting in a loop.
-  if (allWorkspaceMembers.length === 0) {
-    const t = await getTranslations("workspaces")
-    const workspace = await ensureFirstWorkspace(user.id, {
-      name: t("defaultName", { name: user.name || user.email }),
-    })
-    if (workspace) {
-      redirect(`/space/${workspace.id}/dashboard`)
-    }
-  }
+  // Wesal: no default workspace for a new user. Their first workspace is made
+  // by connecting a channel from the (empty) list, as before the upstream
+  // sync, so nobody lands in a dashboard with no channel.
 
   // Plan + usage limits only apply to the hosted cloud edition. Self-hosted
   // community/enterprise installs use every feature freely — no quota gating.
