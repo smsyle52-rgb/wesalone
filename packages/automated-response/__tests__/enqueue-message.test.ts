@@ -264,12 +264,58 @@ describe("enqueueMessage", () => {
     )
   })
 
+  describe("media without text in a workspace with an AI agent (Wesal One)", () => {
+    test.each([
+      "image",
+      "audio",
+    ] as const)("a bare %s is queued for the AI agent even when no keyword rule matches", async (fileType) => {
+      mockWorkspaceFindById.mockResolvedValue({})
+      mockAutomatedResponseGetAll.mockResolvedValue([])
+
+      await expect(
+        enqueueMessage({
+          ...enqueueProps,
+          messageText: "",
+          attachmentFileTypes: [fileType],
+        }),
+      ).resolves.toBe(true)
+
+      expect(mockAiAgentQueueAdd).toHaveBeenCalledTimes(1)
+      expect(mockSimpleQueueEnqueue).toHaveBeenCalledWith(
+        queueKey,
+        "message-1",
+        expect.any(Number),
+      )
+    })
+
+    test("a bare voice note is queued when only the Global Router can answer", async () => {
+      mockWorkspaceFindById.mockResolvedValue({})
+      mockAiAgentFindDefault.mockResolvedValue(null)
+      mockHasGlobalRouterEnabled.mockResolvedValue(true)
+
+      await expect(
+        enqueueMessage({
+          ...enqueueProps,
+          messageText: "",
+          attachmentFileTypes: ["audio"],
+        }),
+      ).resolves.toBe(true)
+
+      expect(mockAiAgentQueueAdd).toHaveBeenCalledTimes(1)
+    })
+  })
+
   describe("image/video without text", () => {
     const mediaProps = {
       ...enqueueProps,
       messageText: "",
       attachmentFileTypes: ["image" as const],
     }
+
+    // No AI agent / Global Router: only a keyword rule can answer bare media.
+    beforeEach(() => {
+      mockAiAgentFindDefault.mockResolvedValue(null)
+    })
 
     test("is not queued when no inbound keyword rule matches it", async () => {
       mockWorkspaceFindById.mockResolvedValue({})
@@ -327,6 +373,11 @@ describe("enqueueMessage", () => {
       messageText: "",
       attachmentFileTypes: ["audio" as const],
     }
+
+    // No AI agent / Global Router: only a keyword rule can answer bare audio.
+    beforeEach(() => {
+      mockAiAgentFindDefault.mockResolvedValue(null)
+    })
 
     test("is queued when an inbound audio condition matches it", async () => {
       mockWorkspaceFindById.mockResolvedValue({})

@@ -23,11 +23,25 @@ const findInboundKeywordRules = async (workspaceId: string) =>
     (rule) => rule.type === "inbound",
   )
 
+/** Whether a default AI agent or the Global Router can answer the message. */
+const hasAsyncResponder = async (workspaceId: string): Promise<boolean> => {
+  const [aiAgent, hasGlobalRouter] = await Promise.all([
+    aiAgentService.findDefault(workspaceId),
+    decisionProfileService.hasGlobalRouterEnabled(workspaceId),
+  ])
+  return Boolean(aiAgent) || hasGlobalRouter
+}
+
 /**
  * Queues a contact message for Keywords → AI. Returns false when nothing was
  * queued: an image/video/audio without text is queued only when an inbound
- * keyword rule matches it, so the AI agent / Global Router never answer a bare
- * photo or voice note.
+ * keyword rule matches it or the workspace has an async responder.
+ *
+ * Wesal One divergence: upstream never lets the AI agent / Global Router answer
+ * a bare photo or voice note. Here they do — the worker transcribes voice notes
+ * and reads images — so a media-only message reaches them whenever the
+ * workspace has a default AI agent or the Global Router; only a workspace with
+ * neither keeps the keyword-only gate.
  */
 export const enqueueMessage = async (props: {
   conversationId: string
@@ -54,7 +68,12 @@ export const enqueueMessage = async (props: {
   if (!matchInput.text && hasMatchInput) {
     try {
       const keywordRules = await loadKeywordRules()
-      if (!matchesAnyKeywordRule(matchInput, keywordRules)) {
+      if (
+        !(
+          matchesAnyKeywordRule(matchInput, keywordRules) ||
+          (await hasAsyncResponder(props.workspaceId))
+        )
+      ) {
         return false
       }
     } catch (error) {
