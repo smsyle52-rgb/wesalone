@@ -5,6 +5,8 @@ const AVATAR_STORAGE_PATH_PATTERN = /^public\/space\/ws-1\/avatars\//
 
 const mockContactInfoCaptureAdd = vi.hoisted(() => vi.fn())
 
+const mockIsWaBridgeWorkspace = vi.hoisted(() => vi.fn(() => false))
+
 const mockLockContentionPolicy = vi.hoisted(() => ({
   lockWaitSeconds: 10,
   maxDeferrals: 8,
@@ -469,6 +471,11 @@ vi.mock("@chatbotx.io/realtime-protocol", () => ({
 
 vi.mock("@chatbotx.io/sdk", () => ({
   contentTypes: { enum: { text: "text", location: "location" } },
+  WA_BRIDGE_SOURCE_ID_PREFIX: "wab.",
+  isWaBridgeWorkspace: mockIsWaBridgeWorkspace,
+  // Simplified stand-in for the real wamid decoder: `wamid.<key id>`.
+  wamidKeyId: (wamid: string) =>
+    wamid.startsWith("wamid.") ? wamid.slice("wamid.".length) : null,
   // Mirror of the real pure helper — `resolveLastUserInputTracking` calls it.
   isStoryMention: (contentAttributes: unknown) =>
     (contentAttributes as { type?: unknown } | null)?.type === "story_mention",
@@ -2086,6 +2093,106 @@ describe("receiveMessage — message repository branch", () => {
     expect(mockFindLastByConversation).not.toHaveBeenCalled()
     expect(mockRecordInboundActivity).not.toHaveBeenCalled()
     expect(mockMarkReadByOutbound).not.toHaveBeenCalled()
+  })
+
+  describe("WhatsApp Web bridge real-time echo", () => {
+    const bridgeRow = {
+      ...fakeCreatedMessage,
+      id: "msg-bridge",
+      sourceId: "wab.3EB0ABCDEF123456",
+      messageType: "outgoing",
+      senderType: "user",
+    }
+    const echoResult = {
+      message: {
+        ...baseIncomingMessage,
+        sourceId: "wamid.3EB0ABCDEF123456",
+        messageType: "outgoing",
+        attachments: [],
+      },
+      contact: { sourceId: "psid-123", firstName: "Test" },
+      postbackAction: null,
+      quickReplyAction: null,
+      ref: null,
+    }
+
+    afterEach(() => {
+      mockIsWaBridgeWorkspace.mockReturnValue(false)
+    })
+
+    test("merges the echo into the bridge row instead of storing a duplicate", async () => {
+      mockIsWaBridgeWorkspace.mockReturnValue(true)
+      const findBySourceId = vi.fn().mockResolvedValue(bridgeRow)
+      const updateSourceId = vi.fn().mockResolvedValue({ id: bridgeRow.id })
+      const findByIdForConversation = vi
+        .fn()
+        .mockResolvedValue({ ...bridgeRow, attachments: [] })
+      mockCreateMessageRepository.mockResolvedValue({
+        createOrUpdate: mockCreateOrUpdate,
+        createOrUpdateWithAttachments: mockCreateOrUpdateWithAttachments,
+        findLastByConversation: mockFindLastByConversation,
+        findBySourceId,
+        updateSourceId,
+        findByIdForConversation,
+      })
+      mockRunChannelHandler.mockResolvedValue(echoResult)
+
+      await receiveMessage(baseProps)
+
+      expect(findBySourceId).toHaveBeenCalledWith(
+        "wab.3EB0ABCDEF123456",
+        "conv-1",
+        "ws-1",
+        expect.any(Date),
+      )
+      expect(updateSourceId).toHaveBeenCalledWith(
+        "msg-bridge",
+        "wamid.3EB0ABCDEF123456",
+        "ws-1",
+        bridgeRow.createdAt,
+      )
+      expect(mockCreateOrUpdate).not.toHaveBeenCalled()
+      expect(mockCreateOrUpdateWithAttachments).not.toHaveBeenCalled()
+      expect(mockMarkReadByOutbound).not.toHaveBeenCalled()
+    })
+
+    test("stores the echo as before when no bridge row matches", async () => {
+      mockIsWaBridgeWorkspace.mockReturnValue(true)
+      const findBySourceId = vi.fn().mockResolvedValue(null)
+      const updateSourceId = vi.fn()
+      mockCreateMessageRepository.mockResolvedValue({
+        createOrUpdate: mockCreateOrUpdate,
+        createOrUpdateWithAttachments: mockCreateOrUpdateWithAttachments,
+        findLastByConversation: mockFindLastByConversation,
+        findBySourceId,
+        updateSourceId,
+      })
+      mockFindLastByConversation.mockResolvedValue([])
+      mockRunChannelHandler.mockResolvedValue(echoResult)
+
+      await receiveMessage(baseProps)
+
+      expect(findBySourceId).toHaveBeenCalled()
+      expect(updateSourceId).not.toHaveBeenCalled()
+      expect(mockCreateOrUpdate).toHaveBeenCalled()
+    })
+
+    test("does not look up bridge rows outside bridge workspaces", async () => {
+      const findBySourceId = vi.fn()
+      mockCreateMessageRepository.mockResolvedValue({
+        createOrUpdate: mockCreateOrUpdate,
+        createOrUpdateWithAttachments: mockCreateOrUpdateWithAttachments,
+        findLastByConversation: mockFindLastByConversation,
+        findBySourceId,
+      })
+      mockFindLastByConversation.mockResolvedValue([])
+      mockRunChannelHandler.mockResolvedValue(echoResult)
+
+      await receiveMessage(baseProps)
+
+      expect(findBySourceId).not.toHaveBeenCalled()
+      expect(mockCreateOrUpdate).toHaveBeenCalled()
+    })
   })
 
   test("does not mark the conversation read for an outgoing comment echo", async () => {

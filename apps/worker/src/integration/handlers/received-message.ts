@@ -104,6 +104,7 @@ import {
   type IncomingContact,
   type IncomingMessage,
   isSourceUserIdKeyedIdentity,
+  isWaBridgeWorkspace,
   type MessageLocationEntity,
   type MessageWhatsappFlowResponseEntity,
   messageTypes,
@@ -113,6 +114,8 @@ import {
   type SourceScopedIdentityMatch,
   type SourceScopedIdentityMatchedBy,
   toKeepOriginal,
+  WA_BRIDGE_SOURCE_ID_PREFIX,
+  wamidKeyId,
 } from "@chatbotx.io/sdk"
 import { createId, isEmailThreadSourceId } from "@chatbotx.io/utils"
 import { hasGoogleClick } from "@chatbotx.io/utils/google-click"
@@ -1505,12 +1508,90 @@ const emitMessageReceived = ({
   })
 }
 
+/** Bridge rows older than this are never matched to a real-time echo. */
+const WA_BRIDGE_ECHO_LOOKBACK_MS = 2 * 24 * 60 * 60 * 1000
+
+/**
+ * Wesal: an agent message sent through the WhatsApp Web bridge is stored at
+ * send time as `wab.<key id>`. Coexistence then echoes the same message back
+ * in real time with a `wamid.` wrapping that key id. Instead of inserting the
+ * echo as a second row, give the bridge row the wamid (so delivery receipts
+ * reach it) and return it as an existing message. Mirrors
+ * `adoptWaBridgeEchoes` in `coexist/bulk-historical-import.ts`.
+ */
+const adoptWaBridgeEcho = async (props: {
+  repository: IMessageRepository
+  workspaceId: string
+  conversationId: string
+  incomingMessage: IncomingMessage
+}): Promise<SavedMessage | null> => {
+  const { repository, workspaceId, conversationId, incomingMessage } = props
+  const wamid = incomingMessage.sourceId
+  if (
+    incomingMessage.messageType !== "outgoing" ||
+    !wamid ||
+    !isWaBridgeWorkspace(workspaceId)
+  ) {
+    return null
+  }
+  const keyId = wamidKeyId(wamid)
+  if (!keyId) {
+    return null
+  }
+  try {
+    const sinceTime = new Date(Date.now() - WA_BRIDGE_ECHO_LOOKBACK_MS)
+    const bridgeRow = await repository.findBySourceId(
+      `${WA_BRIDGE_SOURCE_ID_PREFIX}${keyId}`,
+      conversationId,
+      workspaceId,
+      sinceTime,
+    )
+    if (!bridgeRow) {
+      return null
+    }
+    await repository.updateSourceId(
+      bridgeRow.id,
+      wamid,
+      workspaceId,
+      bridgeRow.createdAt,
+    )
+    const adopted = await repository.findByIdForConversation(
+      bridgeRow.id,
+      conversationId,
+      workspaceId,
+      sinceTime,
+    )
+    logger.info(
+      { workspaceId, conversationId, messageId: bridgeRow.id },
+      "[wa-bridge] real-time echo merged into its sent row",
+    )
+    return adopted ?? { ...bridgeRow, sourceId: wamid, attachments: [] }
+  } catch (err) {
+    // Never lose the echo over this: worst case it is stored as before.
+    logger.warn(
+      { err, workspaceId, conversationId },
+      "[wa-bridge] could not merge real-time echo into its sent row",
+    )
+    return null
+  }
+}
+
 const persistMessage = async (
   props: SaveAndBroadcastMessageProps,
 ): Promise<SaveMessageResult> => {
   const { inbox, contactInbox, conversation, incomingMessage } = props
   const repository = await createMessageRepository()
   const inbound = incomingMessage.messageType !== "outgoing"
+
+  const adoptedBridgeRow = await adoptWaBridgeEcho({
+    repository,
+    workspaceId: inbox.workspaceId,
+    conversationId: conversation.id,
+    incomingMessage,
+  })
+  if (adoptedBridgeRow) {
+    return { message: adoptedBridgeRow, isNew: false }
+  }
 
   // Computed from the pre-update contactInbox snapshot because outbound sends
   // also set its incoming timestamps, so it cannot reliably infer first inbound
