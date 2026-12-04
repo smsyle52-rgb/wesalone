@@ -90,6 +90,8 @@ export type ChannelSendFlowStepProps<IAuth extends AuthValue> = {
   ctx: Context<IAuth>
   data: {
     contact: OutgoingContact
+    /** Wesal: the sending workspace, for per-workspace channel routing. */
+    workspaceId?: string
     flowId: string
     flowVersionId?: string
     step: SendFlowStepData
@@ -161,6 +163,8 @@ export type MessageHandlers<
       ctx: Context<IAuth>
       data: {
         contact: OutgoingContact
+        /** See {@link ChannelSendFlowStepProps}. */
+        workspaceId?: string
         flowId: string
         flowVersionId?: string
         step: TStep

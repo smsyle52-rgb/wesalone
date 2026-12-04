@@ -39,7 +39,11 @@ import {
   isBsuidRecipient,
   resolveRecipientParams,
 } from "../../../lib/recipient"
-import { sendViaWaBridge, shouldUseWaBridge } from "../../../lib/wa-bridge"
+import {
+  sendViaWaBridge,
+  shouldUseWaBridge,
+  trySendFlowStepViaWaBridge,
+} from "../../../lib/wa-bridge"
 import type {
   LocationRequestMessage,
   RawWhatsappMessage,
@@ -533,10 +537,23 @@ export const sendFlowStep: MessageHandlers<WhatsappAuthValue>["sendFlowStep"] =
   async (props) => {
     const {
       ctx,
-      data: { step, contact, sendFrom },
+      data: { step, contact, sendFrom, quickReplies, workspaceId },
     } = props
     if (step.stepType !== stepTypes.enum.sendWaTemplateMessage) {
       assertWhatsappManualSendWindowOpen({ contact, sendFrom })
+    }
+
+    // Wesal: workspaces whose Cloud API Meta no longer delivers send rich AI
+    // replies and flow messages through the WhatsApp Web bridge first.
+    const bridged = await trySendFlowStepViaWaBridge({
+      workspaceId,
+      contact,
+      step,
+      quickReplies,
+      fromPhoneNumber: ctx.auth.metadata?.phoneNumber?.display_phone_number,
+    })
+    if (bridged) {
+      return bridged
     }
     const whatsappClient = getWhatsappClient(ctx.auth)
     const messageIds: string[] = []

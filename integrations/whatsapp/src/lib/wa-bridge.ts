@@ -1,3 +1,4 @@
+import { stepTypes } from "@chatbotx.io/flow-config"
 import {
   contentTypes,
   getWhatsappCallPermissionRequest,
@@ -8,6 +9,7 @@ import {
   type OutgoingContact,
   type OutgoingMessage,
   type OutgoingSendResult,
+  type SendFlowStepData,
   toWaBridgeSourceId,
   WA_CLOUD_API_MAX_MEDIA_BYTES,
 } from "@chatbotx.io/sdk"
@@ -80,14 +82,33 @@ export const sendViaWaBridge = async (props: {
   fromPhoneNumber?: string | null
 }): Promise<OutgoingSendResult> => {
   const { contact, message, fromPhoneNumber } = props
+  return await postToWaBridge({
+    workspaceId: message.workspaceId,
+    to: contact.sourceId,
+    fromPhoneNumber,
+    text: message.text ?? "",
+    media: (message.attachments ?? [])
+      .filter((attachment) => Boolean(attachment.url))
+      .map((attachment) => ({
+        url: attachment.url,
+        mimeType: attachment.mimeType,
+        name: attachment.name ?? null,
+      })),
+    logId: message.id,
+  })
+}
+
+const postToWaBridge = async (props: {
+  workspaceId: string
+  to: string
+  fromPhoneNumber?: string | null
+  text: string
+  media: BridgeMedia[]
+  /** The Message id (or flow step id) the logs refer to. */
+  logId: string
+}): Promise<OutgoingSendResult> => {
+  const { workspaceId, to, fromPhoneNumber, text, media, logId } = props
   const from = (fromPhoneNumber ?? "").replace(/\D/g, "")
-  const media: BridgeMedia[] = (message.attachments ?? [])
-    .filter((attachment) => Boolean(attachment.url))
-    .map((attachment) => ({
-      url: attachment.url,
-      mimeType: attachment.mimeType,
-      name: attachment.name ?? null,
-    }))
 
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), BRIDGE_TIMEOUT_MS)
@@ -100,10 +121,10 @@ export const sendViaWaBridge = async (props: {
         "x-bridge-token": process.env.WA_BRIDGE_TOKEN ?? "",
       },
       body: JSON.stringify({
-        workspaceId: message.workspaceId,
-        to: contact.sourceId,
+        workspaceId,
+        to,
         from: from || undefined,
-        text: message.text ?? "",
+        text,
         media,
       }),
       signal: controller.signal,
@@ -119,7 +140,7 @@ export const sendViaWaBridge = async (props: {
   }
   if (!response.ok) {
     logger.error(
-      { status: response.status, error: body.error, messageId: message.id },
+      { status: response.status, error: body.error, messageId: logId },
       "wa-bridge send failed",
     )
     throw new Error(`WhatsApp Web: ${body.error ?? `HTTP ${response.status}`}`)
@@ -129,8 +150,137 @@ export const sendViaWaBridge = async (props: {
   // wrapping the same key id) merge into this row instead of duplicating it.
   const messageIds = (body.ids ?? []).map(toWaBridgeSourceId)
   logger.info(
-    { messageId: message.id, count: messageIds.length, from: body.from },
+    { messageId: logId, count: messageIds.length, from: body.from },
     "wa-bridge send ok",
   )
   return { messageIds, sentCount: messageIds.length }
+}
+
+const MIME_BY_EXTENSION: Record<string, string> = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  gif: "image/gif",
+  pdf: "application/pdf",
+  mp4: "video/mp4",
+  doc: "application/msword",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xls: "application/vnd.ms-excel",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+}
+
+const mediaFromUrl = (url: string, fallbackMimeType: string): BridgeMedia => {
+  const name = url.split("?")[0]?.split("/").pop() || null
+  const extension = name?.split(".").pop()?.toLowerCase() ?? ""
+  return {
+    url,
+    mimeType: MIME_BY_EXTENSION[extension] ?? fallbackMimeType,
+    name,
+  }
+}
+
+type StepButton = {
+  label: string
+  buttonType?: string | null
+  beforeStep?: unknown
+}
+
+/** Buttons cannot cross the bridge: list them under the text instead. */
+const buttonLines = (buttons: readonly StepButton[] | undefined): string[] =>
+  (buttons ?? []).map((button) => {
+    const url = (button.beforeStep as { url?: unknown } | null | undefined)?.url
+    return typeof url === "string" && url
+      ? `• ${button.label}: ${url}`
+      : `• ${button.label}`
+  })
+
+const withButtons = (
+  text: string,
+  buttons: readonly StepButton[] | undefined,
+): string => [text, ...buttonLines(buttons)].filter(Boolean).join("\n")
+
+/**
+ * Wesal: the plain text and files the bridge can carry for a flow step (rich
+ * AI replies and flows), or null when the step must stay on the Cloud API
+ * (templates, lists, carousels, products, locations, ...).
+ */
+const flowStepToBridgePayload = (
+  step: SendFlowStepData,
+): { text: string; media: BridgeMedia[] } | null => {
+  switch (step.stepType) {
+    case stepTypes.enum.sendText:
+      return { text: withButtons(step.text, step.buttons), media: [] }
+    case stepTypes.enum.sendImage:
+      return {
+        text: withButtons("", step.buttons),
+        media: [mediaFromUrl(step.url, "image/jpeg")],
+      }
+    case stepTypes.enum.sendMultipleImages:
+      return {
+        text: "",
+        media: step.images.map((image: { url: string }) =>
+          mediaFromUrl(image.url, "image/jpeg"),
+        ),
+      }
+    case stepTypes.enum.sendFile:
+      return {
+        text: withButtons("", step.buttons),
+        media: [mediaFromUrl(step.url, "application/octet-stream")],
+      }
+    default:
+      return null
+  }
+}
+
+/**
+ * Wesal: sends a flow step (a rich AI reply or a flow message) through the
+ * WhatsApp Web bridge for workspaces whose Cloud API Meta no longer delivers
+ * (`WA_BRIDGE_ALL_MESSAGES_WORKSPACE_IDS`). Returns null when the step must go
+ * to the Cloud API: another workspace, a step the bridge cannot carry, or the
+ * bridge failed (the Cloud API is the fallback, as for plain messages).
+ */
+export const trySendFlowStepViaWaBridge = async (props: {
+  workspaceId?: string | null
+  contact: OutgoingContact
+  step: SendFlowStepData
+  quickReplies?: readonly { label: string }[]
+  fromPhoneNumber?: string | null
+}): Promise<OutgoingSendResult | null> => {
+  const { workspaceId, contact, step, quickReplies, fromPhoneNumber } = props
+  if (!(workspaceId && isWaBridgeAllMessagesWorkspace(workspaceId))) {
+    return null
+  }
+  if (!(process.env.WA_BRIDGE_URL && process.env.WA_BRIDGE_TOKEN)) {
+    return null
+  }
+  if (!PHONE_DIGITS.test(contact.sourceId ?? "")) {
+    return null
+  }
+  const payload = flowStepToBridgePayload(step)
+  if (!payload) {
+    return null
+  }
+  const text = [payload.text, ...buttonLines(quickReplies)]
+    .filter(Boolean)
+    .join("\n")
+  if (!(text.trim() || payload.media.length)) {
+    return null
+  }
+  try {
+    return await postToWaBridge({
+      workspaceId,
+      to: contact.sourceId,
+      fromPhoneNumber,
+      text,
+      media: payload.media,
+      logId: step.id,
+    })
+  } catch (error) {
+    logger.warn(
+      { err: error, stepId: step.id, stepType: step.stepType },
+      "wa-bridge flow step send failed — falling back to the Cloud API",
+    )
+    return null
+  }
 }

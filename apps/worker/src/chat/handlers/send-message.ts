@@ -1664,6 +1664,7 @@ export async function sendFlowStepToChannel({
     result = await integration.runChannelHandler("message", "sendFlowStep", {
       ctx,
       data: {
+        workspaceId: conversation.workspaceId,
         contact: {
           ...dispatchContactInbox,
           sourceConversationId: resolveSourceConversationId(
