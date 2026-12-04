@@ -19,6 +19,9 @@ export const WA_BRIDGE_WORKSPACE_IDS: readonly string[] = [
   "11617037597900800",
   // Fantastic (فانتستك): bridge-only, same setup as Abu Hashem.
   "11798546055790168",
+  // Moscow Tour: Meta stopped delivering its Cloud API replies (Dec 2026);
+  // same setup as Mohammed Muftah — Cloud API inbound, replies via the bridge.
+  "11798823284731812",
 ]
 
 export const isWaBridgeWorkspace = (
@@ -58,6 +61,8 @@ export const WA_BRIDGE_ALL_MESSAGES_WORKSPACE_IDS: readonly string[] = [
   // manual WhatsApp integration, and every reply must leave through it.
   "11617037597900800",
   "11798546055790168",
+  // Moscow Tour: see WA_BRIDGE_WORKSPACE_IDS.
+  "11798823284731812",
 ]
 
 export const isWaBridgeAllMessagesWorkspace = (
