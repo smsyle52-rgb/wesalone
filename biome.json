@@ -21,6 +21,7 @@
       "!**/packages/ui/src/hooks",
       "!**/packages/ui/src/components/carousel-snap.tsx",
       "!**/packages/ui/src/types/data-table.ts",
+      "!**/apps/builder/src/components/velora",
       "!**/dist",
       "!**/coverage",
       "!**/.github/assets/readme",

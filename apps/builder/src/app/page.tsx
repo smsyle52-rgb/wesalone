@@ -10,7 +10,8 @@ import type { Metadata } from "next"
 import { ExpiredBanner } from "@/components/expired-banner"
 import { WorkspaceDeletionPendingToast } from "@/components/workspace-deletion-pending-toast"
 import { isCloud } from "@/env"
-import { MarketingHome } from "@/features/marketing/marketing-home"
+import { HomePage } from "@/features/site/home-page"
+import { buildSiteMetadata } from "@/features/site/metadata"
 import { AccountRail } from "@/features/workspaces/components/account-rail"
 import WorkspacesList from "@/features/workspaces/components/workspaces-list"
 import { hasWorkspacePermission } from "@/lib/auth/permission-routes"
@@ -23,25 +24,17 @@ import {
   resolveTrialEndsAt,
 } from "@/lib/quota-metrics"
 
-// Arabic stays the default for every visitor, but the page also exists in
-// English behind `?lang=en`. Without these alternates a crawler has no way to
-// discover it: Google reviewed wesal.one, got the Arabic page, and rejected a
-// startup-credit application saying it could not identify the product.
-export const metadata: Metadata = {
-  alternates: {
-    canonical: "/",
-    languages: {
-      ar: "/",
-      en: "/?lang=en",
-      "x-default": "/",
-    },
-  },
+// Arabic is served at "/" and English behind "?lang=en"; the alternates let a
+// crawler discover both. Google once rejected a startup-credit application
+// saying it could not identify the product from the page it was served.
+export function generateMetadata(): Promise<Metadata> {
+  return buildSiteMetadata("home", "/")
 }
 
 export default async function MainPage() {
   const userAndWorkspaces = await getCurrentUserAndAllLinkedWorkspaces()
   if (!userAndWorkspaces) {
-    return <MarketingHome />
+    return <HomePage />
   }
 
   const { user, allWorkspaces, allWorkspaceMembers } = userAndWorkspaces
