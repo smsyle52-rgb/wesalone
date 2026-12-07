@@ -34,6 +34,12 @@ const publicRoutes = [
   "/privacy",
   "/terms",
   "/contact",
+  // New public site pages (features/site): the cookie policy must be readable
+  // before anyone accepts or rejects cookies, and the trust center and
+  // industry pages are for visitors without an account.
+  "/cookies",
+  "/trust",
+  "/sectors",
   "/integrations",
   "/login",
   "/pricing",

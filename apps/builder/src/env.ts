@@ -52,6 +52,10 @@ export const env = createEnv({
       .default("http://localhost:9000/chatbotx/"),
     NEXT_PUBLIC_STORAGE_URL: z.url().optional(),
     NEXT_PUBLIC_PANCAKE_CHAT_PAGE_ID: z.string().optional(),
+    // Public-site analytics. Both load only after the visitor accepts the
+    // matching cookie category (see features/site/components/cookie-consent).
+    NEXT_PUBLIC_GA_ID: z.string().optional(),
+    NEXT_PUBLIC_META_PIXEL_ID: z.string().optional(),
     NEXT_PUBLIC_ALLOWED_DEV_ORIGINS: z
       .string()
       .optional()
@@ -79,6 +83,8 @@ export const env = createEnv({
     NEXT_PUBLIC_ALLOWED_DEV_ORIGINS: clientEnv(
       "NEXT_PUBLIC_ALLOWED_DEV_ORIGINS",
     ),
+    NEXT_PUBLIC_GA_ID: clientEnv("NEXT_PUBLIC_GA_ID"),
+    NEXT_PUBLIC_META_PIXEL_ID: clientEnv("NEXT_PUBLIC_META_PIXEL_ID"),
   },
   emptyStringAsUndefined: true,
   skipValidation: process.env.SKIP_ENV_CHECK === "true",
