@@ -14996,7 +14996,24 @@
       "eyebrow": "Pricing",
       "title": "Try 3 days free and grow as you grow",
       "description": "A 3-day free trial, then pick the plan that fits. Paid plans start at $19 per month.",
-      "viewAll": "Compare all plans"
+      "viewAll": "Compare all plans",
+      "monthly": "Monthly",
+      "yearly": "Yearly",
+      "save": "Save {percent}%",
+      "billedYearly": "Billed yearly",
+      "perMonth": "/mo",
+      "perYear": "/yr",
+      "includes": "Includes",
+      "limits": {
+        "channels": "{n, plural, one {channel} other {channels}}",
+        "contacts": "{n, plural, one {contact} other {contacts}}",
+        "teamMembers": "{n, plural, one {team member} other {team members}}",
+        "points": "{n, plural, one {AI point a month} other {AI points a month}}"
+      },
+      "popular": "Most popular",
+      "businessTitle": "Need more?",
+      "businessDescription": "Channels, contacts, team seats and AI points sized to your company, with priority support and an account manager.",
+      "trialNote": "Every plan starts with a 3-day free trial, and you can change or cancel your plan at any time."
     },
     "trust": {
       "eyebrow": "Trust and security",
