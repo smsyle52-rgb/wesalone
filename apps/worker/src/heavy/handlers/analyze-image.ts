@@ -1,8 +1,8 @@
 import { aiTimeouts } from "@chatbotx.io/ai"
-import { getPlatformCapabilityLanguageModel } from "@chatbotx.io/ai/server"
+import { getPlatformCapabilityLanguageModelChain } from "@chatbotx.io/ai/server"
 import { uploader } from "@chatbotx.io/filesystem"
 import type { HeavyJobAnalyzeImage } from "@chatbotx.io/worker-config"
-import { generateText } from "ai"
+import { generateText, type LanguageModel } from "ai"
 import { UnrecoverableError } from "bullmq"
 import { normalizeError } from "universal-error-normalizer"
 import { env } from "../../env"
@@ -39,6 +39,21 @@ async function assertImageWithinLimit(data: HeavyJobAnalyzeImage["data"]) {
   }
 }
 
+/** The vision chain when the platform has one, else the reply's own model. */
+async function readImageReaderModels(
+  data: HeavyJobAnalyzeImage["data"],
+): Promise<{ id: string; model: LanguageModel }[]> {
+  const visionModels = await getPlatformCapabilityLanguageModelChain("vision")
+  if (visionModels.length > 0) {
+    return visionModels
+  }
+  const replyModel = await createReplyModel({
+    providerInfo: data.providerInfo,
+    workspaceId: data.workspaceId,
+  })
+  return replyModel ? [{ id: "reply-model", model: replyModel.model }] : []
+}
+
 export async function analyzeImage(data: HeavyJobAnalyzeImage["data"]) {
   await assertImageWithinLimit(data)
 
@@ -47,44 +62,65 @@ export async function analyzeImage(data: HeavyJobAnalyzeImage["data"]) {
     throw new UnrecoverableError("Image is too large for image reader")
   }
 
-  // Wesal One: the platform vision model (when configured) reads every image;
+  // Wesal One: the platform vision models (when configured) read every image,
+  // in order, so one provider's capacity error falls through to the next;
   // otherwise the reply's own model does.
-  const visionModel = await getPlatformCapabilityLanguageModel("vision")
-  const modelConfig = visionModel
-    ? { model: visionModel }
-    : await createReplyModel({
-        providerInfo: data.providerInfo,
-        workspaceId: data.workspaceId,
-      })
-  if (!modelConfig) {
+  const candidates = await readImageReaderModels(data)
+  if (candidates.length === 0) {
     throw new UnrecoverableError("Image reader model is not available")
   }
 
-  const result = await generateText({
-    model: modelConfig.model,
-    messages: [
-      {
-        role: "user",
-        content: [
-          {
-            type: "text",
-            text: data.prompt,
-          },
-          {
-            type: "file",
-            data: image,
-            mediaType: data.mimeType,
-          },
-        ],
+  const readWith = (model: (typeof candidates)[number]["model"]) =>
+    generateText({
+      model,
+      messages: [
+        {
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text: data.prompt,
+            },
+            {
+              type: "file",
+              data: image,
+              mediaType: data.mimeType,
+            },
+          ],
+        },
+      ],
+      maxOutputTokens: IMAGE_READER_MAX_OUTPUT_TOKENS,
+      temperature: 0.2,
+      timeout: {
+        totalMs: aiTimeouts.aiStep,
+        stepMs: aiTimeouts.aiStep,
       },
-    ],
-    maxOutputTokens: IMAGE_READER_MAX_OUTPUT_TOKENS,
-    temperature: 0.2,
-    timeout: {
-      totalMs: aiTimeouts.aiStep,
-      stepMs: aiTimeouts.aiStep,
-    },
-  })
+    })
+
+  let result: Awaited<ReturnType<typeof readWith>> | undefined
+  let lastError: unknown
+  for (const [index, candidate] of candidates.entries()) {
+    try {
+      result = await readWith(candidate.model)
+      break
+    } catch (error) {
+      lastError = error
+      const next = candidates[index + 1]
+      if (next) {
+        logger.warn(
+          {
+            model: candidate.id,
+            fallbackModel: next.id,
+            error: error instanceof Error ? error.message : String(error),
+          },
+          "[analyze-image] image reader model failed, retrying with the next model",
+        )
+      }
+    }
+  }
+  if (!result) {
+    throw lastError
+  }
 
   return {
     analysis: result.text.trim(),

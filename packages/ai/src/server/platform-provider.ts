@@ -718,6 +718,55 @@ export async function getPlatformCapabilityLanguageModel(
   return getPlatformAzureOpenAIChatModel(capability.model, capability)
 }
 
+export type NamedPlatformLanguageModel = { id: string; model: LanguageModel }
+
+/**
+ * Wesal: the models a capability should try, in order. A Vertex capability
+ * used to stop at its first model, so one capacity error left the agent
+ * without the image it was sent. It now lists the capability's own fallback
+ * model, then the platform chat models (the proxy), so the caller can move on
+ * when one throws. Any other provider gives its single model, as before.
+ */
+export async function getPlatformCapabilityLanguageModelChain(
+  name: "extraction" | "summarization" | "vision" | "webSearch",
+): Promise<NamedPlatformLanguageModel[]> {
+  const proxyModel = await getPlatformProxyLanguageModel(name)
+  if (proxyModel !== undefined) {
+    return proxyModel ? [{ id: `proxy:${name}`, model: proxyModel }] : []
+  }
+  const capability = await getActivePlatformAiCapability(name)
+  if (!capability) {
+    return []
+  }
+  if (capability.provider !== "vertex") {
+    return [
+      {
+        id: capability.model,
+        model: getPlatformAzureOpenAIChatModel(capability.model, capability),
+      },
+    ]
+  }
+  const vertex = getPlatformVertexProvider(capability)
+  const vertexModel = (modelId: string): NamedPlatformLanguageModel => ({
+    id: modelId,
+    model: withPlatformThinking(vertex(modelId), modelId),
+  })
+  const chain = [vertexModel(capability.model)]
+  if (
+    capability.fallbackModel &&
+    capability.fallbackModel !== capability.model
+  ) {
+    chain.push(vertexModel(capability.fallbackModel))
+  }
+  for (const config of getPlatformAzureFoundryChatConfigs()) {
+    chain.push({
+      id: config.model,
+      model: getPlatformAzureFoundryChatModel(config),
+    })
+  }
+  return chain
+}
+
 export async function getPlatformCapabilityImageModel(
   name: "imageEditing" | "imageGeneration",
 ): Promise<ImageModel | null> {

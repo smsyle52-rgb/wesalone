@@ -15,11 +15,15 @@ vi.mock("@chatbotx.io/business", async (importOriginal) => ({
 const mocks = vi.hoisted(() => ({
   createReplyModel: vi.fn(),
   generateText: vi.fn(),
+  visionChain: vi.fn(),
   getObject: vi.fn(),
   headObject: vi.fn(),
 }))
 
 vi.mock("@chatbotx.io/ai", () => ({ aiTimeouts: { aiStep: 30_000 } }))
+vi.mock("@chatbotx.io/ai/server", () => ({
+  getPlatformCapabilityLanguageModelChain: mocks.visionChain,
+}))
 vi.mock("@chatbotx.io/filesystem", () => ({
   uploader: {
     getObject: mocks.getObject,
@@ -55,6 +59,7 @@ describe("analyzeImage", () => {
     mocks.getObject.mockResolvedValue(new Uint8Array([1, 2, 3]))
     mocks.createReplyModel.mockResolvedValue({ model: "vision-model" })
     mocks.generateText.mockResolvedValue({ text: "  A photo  " })
+    mocks.visionChain.mockResolvedValue([])
   })
 
   test("sends the image as a file part with its exact MIME type", async () => {
@@ -78,6 +83,45 @@ describe("analyzeImage", () => {
           },
         ],
       }),
+    )
+  })
+
+  test("moves to the next vision model when one fails", async () => {
+    mocks.visionChain.mockResolvedValue([
+      { id: "gemini-3.7-flash", model: "vertex-primary" },
+      { id: "gemini-3.5-flash", model: "vertex-fallback" },
+      { id: "proxy-chat", model: "proxy" },
+    ])
+    mocks.generateText
+      .mockRejectedValueOnce(new Error("429 capacity"))
+      .mockRejectedValueOnce(new Error("503"))
+      .mockResolvedValueOnce({ text: "From the proxy" })
+
+    await expect(analyzeImage(jobData)).resolves.toMatchObject({
+      analysis: "From the proxy",
+    })
+    expect(
+      mocks.generateText.mock.calls.map(([options]) => options.model),
+    ).toEqual(["vertex-primary", "vertex-fallback", "proxy"])
+    expect(mocks.createReplyModel).not.toHaveBeenCalled()
+  })
+
+  test("throws the last error when every model fails", async () => {
+    mocks.visionChain.mockResolvedValue([
+      { id: "a", model: "a" },
+      { id: "b", model: "b" },
+    ])
+    mocks.generateText
+      .mockRejectedValueOnce(new Error("first"))
+      .mockRejectedValueOnce(new Error("last"))
+
+    await expect(analyzeImage(jobData)).rejects.toThrow("last")
+  })
+
+  test("uses the reply model when the platform has no vision chain", async () => {
+    await analyzeImage(jobData)
+    expect(mocks.generateText).toHaveBeenCalledWith(
+      expect.objectContaining({ model: "vision-model" }),
     )
   })
 })
