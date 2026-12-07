@@ -61,6 +61,7 @@ import {
 import { cn } from "@/lib/utils"
 import { IntegrationsBento } from "./integrations-bento"
 import { LiveFeed, type LiveFeedItem } from "./live-feed"
+import { PricingTable, type PricingTier } from "./pricing-table"
 import { Section, SectionHeading } from "./section-heading"
 import { ShimmerLink } from "./shimmer-link"
 import { JsonLd } from "./site-json-ld"
@@ -434,84 +435,69 @@ export async function StorySection() {
 }
 
 export async function PricingPlans() {
-  const [t, locale] = await Promise.all([getTranslations("plans"), getLocale()])
+  const [t, site, locale] = await Promise.all([
+    getTranslations("plans"),
+    getTranslations("site.pricing"),
+    getLocale(),
+  ])
+  // A custom (null) limit reads as "many", the plural that fits "∞".
+  const limit = (
+    key: "channels" | "contacts" | "teamMembers" | "points",
+    value: number | null,
+  ) => ({ value, label: site(`limits.${key}`, { n: value ?? 100 }) })
+  const toTier = (plan: (typeof WESAL_ONE_PLANS)[number]): PricingTier => ({
+    slug: plan.slug,
+    name: locale === "ar" ? plan.nameAr : plan.nameEn,
+    audience: t(`audience.${plan.audience}`),
+    monthly: plan.priceMonthlyUsd,
+    yearly: plan.priceYearlyUsd,
+    highlighted: plan.highlighted ?? false,
+    limits: {
+      channels: limit("channels", plan.limits.channels),
+      contacts: limit("contacts", plan.limits.contacts),
+      teamMembers: limit("teamMembers", plan.limits.teamMembers),
+      points: limit("points", plan.monthlyPoints),
+    },
+    features: plan.features.map((feature) => t(`features.${feature}`)),
+    cta: plan.priceMonthlyUsd === 0 ? t("selectFree") : t("selectPlan"),
+  })
+  const selfServe = WESAL_ONE_PLANS.filter(
+    (plan) => plan.priceMonthlyUsd !== null,
+  )
+  const custom = WESAL_ONE_PLANS.find((plan) => plan.priceMonthlyUsd === null)
+  // The switch advertises the best yearly saving across the paid plans.
+  const bestSaving = Math.max(
+    ...selfServe.map((plan) =>
+      plan.priceMonthlyUsd && plan.priceYearlyUsd
+        ? Math.round(
+            (1 - plan.priceYearlyUsd / (plan.priceMonthlyUsd * 12)) * 100,
+          )
+        : 0,
+    ),
+  )
+
   return (
-    <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-5">
-      {WESAL_ONE_PLANS.map((plan) => (
-        <article
-          className={cn(
-            "relative flex flex-col overflow-hidden rounded-2xl border p-6",
-            plan.highlighted
-              ? "border-brand bg-brand/10"
-              : "border-border bg-card/50",
-          )}
-          key={plan.slug}
-        >
-          <GlowingEffect />
-          {plan.highlighted && (
-            <>
-              <span className="mb-4 w-fit rounded-full bg-brand px-3 py-1 font-semibold text-brand-foreground text-xs">
-                {t("recommended")}
-              </span>
-              <BorderBeam duration={8} size={100} />
-            </>
-          )}
-          <h3 className="font-bold text-xl">
-            {locale === "ar" ? plan.nameAr : plan.nameEn}
-          </h3>
-          <div className="mt-4">
-            {plan.priceMonthlyUsd === null ? (
-              <span className="font-bold text-3xl">{t("custom")}</span>
-            ) : (
-              <>
-                <span className="font-bold text-4xl" dir="ltr">
-                  ${plan.priceMonthlyUsd}
-                </span>
-                <span className="text-muted-foreground text-sm">
-                  {t("perMonth")}
-                </span>
-              </>
-            )}
-          </div>
-          <p className="mt-4 text-muted-foreground text-xs leading-6">
-            {plan.limits.channels === null
-              ? t("summaryCustom")
-              : t("summary", {
-                  channels: plan.limits.channels,
-                  contacts: plan.limits.contacts ?? "∞",
-                  teamMembers: plan.limits.teamMembers ?? "∞",
-                  points: plan.monthlyPoints ?? "∞",
-                })}
-          </p>
-          <ul className="mt-6 flex-1 space-y-3 text-sm">
-            {plan.features.map((feature) => (
-              <li className="flex gap-2" key={feature}>
-                <Check
-                  aria-hidden
-                  className="size-4 shrink-0 site-dark:text-emerald-400 text-emerald-600"
-                />
-                {t(`features.${feature}`)}
-              </li>
-            ))}
-          </ul>
-          <Link
-            className={cn(
-              "mt-7 rounded-full px-4 py-3 text-center font-semibold text-sm",
-              plan.highlighted
-                ? "bg-brand text-brand-foreground"
-                : "border border-border hover:bg-card",
-            )}
-            href={plan.priceMonthlyUsd === null ? "/contact" : "/auth/sign-up"}
-          >
-            {plan.priceMonthlyUsd === null && t("contactSales")}
-            {plan.priceMonthlyUsd === 0 && t("selectFree")}
-            {typeof plan.priceMonthlyUsd === "number" &&
-              plan.priceMonthlyUsd > 0 &&
-              t("selectPlan")}
-          </Link>
-        </article>
-      ))}
-    </div>
+    <PricingTable
+      business={custom ? toTier(custom) : null}
+      labels={{
+        monthly: site("monthly"),
+        yearly: site("yearly"),
+        save: site("save", { percent: bestSaving }),
+        billedYearly: site("billedYearly"),
+        perMonth: site("perMonth"),
+        perYear: site("perYear"),
+        includes: site("includes"),
+        popular: site("popular"),
+        business: {
+          title: site("businessTitle"),
+          description: site("businessDescription"),
+          cta: t("contactSales"),
+        },
+        trialNote: site("trialNote"),
+      }}
+      locale={locale}
+      tiers={selfServe.map(toTier)}
+    />
   )
 }
 
