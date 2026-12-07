@@ -25,7 +25,7 @@ export async function SiteJsonLd() {
       name: "Wesal One",
       alternateName: "وصال ون",
       url: siteConfig.url,
-      logo: `${siteConfig.url}/brand/favicon/web-app-manifest-512x512.png`,
+      logo: `${siteConfig.url}/assets/wesal/wesal-logo.png`,
       description: t("meta.homeDescription"),
       email: SUPPORT_EMAIL,
       sameAs: activeSocialLinks()

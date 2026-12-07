@@ -53,7 +53,7 @@ export async function buildSiteMetadata(
       url,
       siteName: "Wesal One",
       type: "website",
-      images: [{ url: "/brand/favicon/web-app-manifest-512x512.png" }],
+      images: [{ url: "/assets/wesal/wesal-logo.png" }],
     },
     twitter: { card: "summary", title, description },
   }

@@ -139,16 +139,16 @@ function ChannelsVisual() {
           </Node>
         </div>
         <div
-          className="relative z-10 grid size-16 place-items-center rounded-2xl border-2 border-brand/50 bg-white shadow-brand/40 shadow-xl sm:size-20"
+          className="relative z-10 grid size-16 place-items-center rounded-2xl border-2 border-cyan-400/50 bg-[#0b1020] shadow-cyan-400/30 shadow-xl sm:size-20"
           ref={hub}
         >
-          <span className="absolute inset-0 rounded-2xl bg-brand/20 [animation-duration:2.5s] motion-safe:animate-ping" />
+          <span className="absolute inset-0 rounded-2xl bg-cyan-400/20 [animation-duration:2.5s] motion-safe:animate-ping" />
           <Image
             alt=""
-            className="relative size-10 sm:size-12"
-            height={48}
-            src="/brand/favicon/favicon.svg"
-            width={48}
+            className="relative h-8 w-auto sm:h-10"
+            height={498}
+            src="/assets/wesal/wesal-w.png"
+            width={742}
           />
         </div>
         <div className="flex h-full flex-col justify-between py-2">
