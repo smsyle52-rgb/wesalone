@@ -6448,7 +6448,8 @@
       "openMenu": "Open menu",
       "closeMenu": "Close menu",
       "language": "العربية",
-      "home": "Wesal One — home"
+      "home": "Wesal One — home",
+      "toggleTheme": "Switch light and dark mode"
     },
     "hero": {
       "badge": "Meta-approved Tech Provider",
@@ -6992,8 +6993,8 @@
           "description": "Official connection through Meta's APIs for WhatsApp, Messenger and Instagram — no unofficial tools that put your number at risk of a ban."
         },
         {
-          "title": "Hosted on Google Cloud",
-          "description": "The platform runs on Google Cloud infrastructure, with data encrypted in transit and at rest."
+          "title": "Trusted cloud hosting",
+          "description": "The platform runs on AWS and Google Cloud infrastructure, with every connection encrypted (HTTPS)."
         },
         {
           "title": "Full isolation between businesses",
@@ -7004,8 +7005,8 @@
           "description": "We never sell or share your data or your customers' data for advertising."
         },
         {
-          "title": "No training on your data",
-          "description": "Your conversations are not used to train AI models."
+          "title": "Access only with your permission",
+          "description": "Only your team sees your conversations; our support team enters your workspace only if you switch access on yourself."
         },
         {
           "title": "You own your data",
@@ -7059,7 +7060,7 @@
         },
         {
           "q": "Where is my data stored?",
-          "a": "On Google Cloud infrastructure, encrypted in transit and at rest, and isolated per business. We don't sell your data or use your conversations to train models. Details are in the trust center and privacy policy."
+          "a": "On trusted cloud infrastructure from AWS and Google Cloud, over encrypted connections, and isolated per business. We never sell your data or share it for advertising. Details are in the trust center and privacy policy."
         },
         {
           "q": "How much does it cost?",
@@ -7096,7 +7097,11 @@
       "cookies": "Cookies",
       "cookieSettings": "Cookie settings",
       "dataDeletion": "Data deletion",
-      "channels": "Channels"
+      "channels": "Channels",
+      "followUs": "Follow us",
+      "facebook": "Wesal One on Facebook",
+      "instagram": "Wesal One on Instagram",
+      "whatsapp": "Wesal One on WhatsApp"
     },
     "cookies": {
       "title": "We use cookies",
@@ -7179,7 +7184,7 @@
             "bullets": [
               "Official connections only, through Meta's approved APIs",
               "Full isolation of every business's data",
-              "We never sell data or use it for training",
+              "We never sell data or share it for advertising",
               "Arabic first, with real human support"
             ]
           },
@@ -7199,13 +7204,13 @@
           {
             "title": "Where data is hosted",
             "body": [
-              "The platform runs on Google Cloud infrastructure. Application servers are hosted in Google Cloud data centers in the United States, and data is encrypted in transit (HTTPS/TLS) and at rest."
+              "The platform runs on trusted cloud infrastructure from Amazon Web Services (AWS) and Google Cloud, and every connection is encrypted over HTTPS."
             ]
           },
           {
             "title": "Artificial intelligence",
             "body": [
-              "AI employee replies are generated with Google Vertex AI. Only what is needed to write the reply is sent to the model, and your conversations are not used to train AI models."
+              "AI employee replies are generated with AI models from trusted providers such as Google and OpenAI. We send them only what is needed from the conversation and your knowledge base to write the reply."
             ]
           },
           {
@@ -7218,16 +7223,16 @@
             "title": "Service providers (sub-processors)",
             "body": ["We rely on trusted providers only to run the service:"],
             "bullets": [
-              "Google Cloud — hosting, database, storage and AI (Vertex AI)",
+              "Amazon Web Services and Google Cloud — hosting and storage",
+              "AI providers such as Google and OpenAI — generating replies",
               "Meta Platforms — WhatsApp, Messenger and Instagram channels",
-              "Brevo — account emails",
-              "Google Analytics and Meta Pixel — public website analytics, only with your consent"
+              "An email provider for account emails, and Google Analytics and Meta Pixel for website analytics — only with your consent"
             ]
           },
           {
-            "title": "Tokens and secrets",
+            "title": "Permissions and access",
             "body": [
-              "Channel connection keys and secrets are kept in dedicated secret-management systems and never appear in code or logs."
+              "Each member of your team has defined permissions, and our support team can enter your workspace only if you switch it on in settings, for a limited time."
             ]
           },
           {
@@ -7284,7 +7289,7 @@
           {
             "title": "Artificial intelligence",
             "body": [
-              "To generate replies we send the model (Google Vertex AI) only what is needed from the conversation and your knowledge base. We do not use your conversations or your customers' data to train AI models."
+              "To generate replies we send the AI provider (such as Google or OpenAI) only what is needed from the conversation and your knowledge base, and we never sell or share this data for any other purpose."
             ]
           },
           {
@@ -7296,19 +7301,19 @@
           {
             "title": "Service providers",
             "body": [
-              "Google Cloud (hosting, storage and AI), Meta Platforms (channels), Brevo (email), and Google Analytics and Meta Pixel (public website analytics, with your consent). Each is bound to protect data under its own terms."
+              "Hosting providers (AWS and Google Cloud), AI providers (such as Google and OpenAI), Meta Platforms (channels), an email provider, and Google Analytics and Meta Pixel (public website analytics, with your consent). Each is bound to protect data under its own terms."
             ]
           },
           {
             "title": "Hosting and data transfers",
             "body": [
-              "Data is hosted on Google Cloud, with application servers in the United States, and AI requests may be processed within Google's global infrastructure. By using the service you agree to this transfer."
+              "Data is hosted with trusted cloud providers such as AWS and Google Cloud and may be processed in data centers outside your country. By using the service you agree to this transfer."
             ]
           },
           {
             "title": "Security",
             "body": [
-              "Encryption in transit and at rest, isolation between workspaces, restricted access permissions, and secrets kept in dedicated systems."
+              "Encrypted connections (HTTPS), isolation between workspaces, restricted access permissions, and ongoing review of our safeguards."
             ]
           },
           {
@@ -7400,7 +7405,7 @@
           {
             "title": "Necessary cookies",
             "body": [
-              "Required to run the site and cannot be turned off: your sign-in session, chosen language, your cookie choice, and protection against attacks."
+              "Required to run the site and cannot be turned off: your sign-in session, chosen language, light or dark mode, your cookie choice, and protection against attacks."
             ]
           },
           {

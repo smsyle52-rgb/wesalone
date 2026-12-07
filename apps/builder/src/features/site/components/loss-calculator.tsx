@@ -75,7 +75,7 @@ export function LossCalculator({ labels }: { labels: Labels }) {
           <p className="text-muted-foreground text-sm">{labels.lostTitle}</p>
           <p
             aria-live="polite"
-            className="mt-2 font-bold text-5xl text-red-400 tabular-nums"
+            className="mt-2 font-bold site-dark:text-red-400 text-5xl text-red-600 tabular-nums"
           >
             ${format(lost)}
           </p>

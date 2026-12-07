@@ -12,6 +12,23 @@ export const whatsappUrl = (text?: string) =>
     ? `https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(text)}`
     : `https://wa.me/${SUPPORT_WHATSAPP}`
 
+/**
+ * Official social accounts. An empty URL is left out of the footer and the
+ * Organization JSON-LD, so an account can be added here when it exists.
+ */
+export const SOCIAL_LINKS = {
+  facebook: "https://www.facebook.com/WesalOneAI",
+  instagram: "https://www.instagram.com/wesal_one/",
+  whatsapp: whatsappUrl(),
+} as const
+
+export type SocialNetwork = keyof typeof SOCIAL_LINKS
+
+export const activeSocialLinks = () =>
+  (Object.entries(SOCIAL_LINKS) as [SocialNetwork, string][]).filter(
+    ([, url]) => url.length > 0,
+  )
+
 /** URL slug → key under `site.sectors.items`. */
 export const SECTORS = {
   clinics: "clinics",

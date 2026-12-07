@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl"
 import { type ReactNode, useEffect, useState } from "react"
 import { cn } from "@/lib/utils"
 import { LanguageSwitch } from "./language-switch"
+import { ThemeSwitch } from "./theme-switch"
 
 const links = [
   { href: "/features", key: "features" },
@@ -51,6 +52,7 @@ export function SiteNavbar({ logo }: { logo: ReactNode }) {
           ))}
         </ul>
         <div className="ms-auto hidden items-center gap-3 lg:flex">
+          <ThemeSwitch />
           <LanguageSwitch />
           <Link
             className="px-2 font-medium text-sm hover:text-brand"
@@ -112,7 +114,10 @@ export function SiteNavbar({ logo }: { logo: ReactNode }) {
             >
               {t("signIn")}
             </Link>
-            <LanguageSwitch className="self-center" />
+            <div className="flex items-center justify-center gap-3">
+              <ThemeSwitch />
+              <LanguageSwitch />
+            </div>
           </div>
         </div>
       )}

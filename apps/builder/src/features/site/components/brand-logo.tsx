@@ -13,10 +13,17 @@ export function BrandLogo() {
     >
       <Image
         alt={t("home")}
-        className="h-9 w-auto"
+        className="site-light:hidden h-9 w-auto"
         height={96}
         priority
         src="/brand/logo_white.svg"
+        width={330}
+      />
+      <Image
+        alt={t("home")}
+        className="site-light:block hidden h-9 w-auto"
+        height={96}
+        src="/brand/logo_black.svg"
         width={330}
       />
     </Link>

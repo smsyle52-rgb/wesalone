@@ -26,7 +26,7 @@ export async function Hero() {
     <section className="relative isolate overflow-hidden">
       <AuroraBackground intensity="medium" />
       <GridPattern
-        className="absolute inset-0 -z-10 stroke-white/5 [mask-image:radial-gradient(70%_60%_at_50%_30%,white,transparent)]"
+        className="absolute inset-0 -z-10 stroke-foreground/5 [mask-image:radial-gradient(70%_60%_at_50%_30%,white,transparent)]"
         height={56}
         width={56}
       />
@@ -57,14 +57,14 @@ export async function Hero() {
                 {t("hero.primaryCta")}
               </Link>
               <a
-                className="inline-flex items-center gap-2 rounded-full border border-border bg-background/40 px-6 py-3.5 font-semibold backdrop-blur transition hover:border-emerald-400/60"
+                className="inline-flex items-center gap-2 rounded-full border border-border bg-background/40 px-6 py-3.5 font-semibold backdrop-blur transition hover:border-emerald-500/60"
                 href={whatsappUrl()}
                 rel="noopener"
                 target="_blank"
               >
                 <MessageCircle
                   aria-hidden
-                  className="size-5 text-emerald-400"
+                  className="size-5 site-dark:text-emerald-400 text-emerald-600"
                 />
                 {t("hero.whatsappCta")}
               </a>
@@ -72,7 +72,10 @@ export async function Hero() {
             <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-muted-foreground text-sm lg:justify-start">
               {(["point1", "point2", "point3"] as const).map((key) => (
                 <li className="inline-flex items-center gap-1.5" key={key}>
-                  <Check aria-hidden className="size-4 text-emerald-400" />
+                  <Check
+                    aria-hidden
+                    className="size-4 site-dark:text-emerald-400 text-emerald-600"
+                  />
                   {t(`hero.${key}`)}
                 </li>
               ))}

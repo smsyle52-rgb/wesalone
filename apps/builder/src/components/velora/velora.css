@@ -2,8 +2,8 @@
  * Velora UI theme tokens (MIT, see ./LICENSE), trimmed to what the public
  * site uses. The app-wide shadcn tokens (background, card, border, ...) come
  * from @chatbotx.io/ui; this file only adds Velora's brand ramp and motion
- * utilities, and scopes a dark palette to `.wesal-site` so the marketing
- * pages look the same whatever theme the signed-in app uses.
+ * utilities, and scopes light and dark palettes to `.wesal-site` so the
+ * marketing pages follow their own theme switch, not the signed-in app.
  */
 
 @theme inline {
@@ -31,6 +31,11 @@
   --brand-to: oklch(0.79 0.14 210);
 }
 
+/*
+ * The public site has its own light and dark palettes. `data-theme` on
+ * `.wesal-site` is "light", "dark" or "system" (follow the device); the
+ * server sets it from the `wesal_theme` cookie so the first paint is right.
+ */
 .wesal-site {
   --background: oklch(0.15 0.02 260);
   --foreground: oklch(0.985 0 0);
@@ -58,6 +63,81 @@
   color: var(--foreground);
   color-scheme: dark;
   background: var(--background);
+}
+
+.wesal-site[data-theme="light"] {
+  --background: oklch(0.985 0.004 260);
+  --foreground: oklch(0.2 0.03 262);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.2 0.03 262);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.2 0.03 262);
+  --primary: oklch(0.546 0.215 262);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.955 0.01 260);
+  --secondary-foreground: oklch(0.2 0.03 262);
+  --muted: oklch(0.955 0.01 260);
+  --muted-foreground: oklch(0.46 0.03 260);
+  --accent: oklch(0.955 0.01 260);
+  --accent-foreground: oklch(0.2 0.03 262);
+  --border: oklch(0.25 0.03 260 / 12%);
+  --input: oklch(0.25 0.03 260 / 18%);
+  --ring: oklch(0.546 0.215 262);
+  --brand: oklch(0.546 0.215 262);
+  --brand-from: oklch(0.546 0.215 262);
+  --brand-via: oklch(0.58 0.19 250);
+  --brand-to: oklch(0.62 0.13 215);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: light) {
+  .wesal-site[data-theme="system"] {
+    --background: oklch(0.985 0.004 260);
+    --foreground: oklch(0.2 0.03 262);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.2 0.03 262);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.2 0.03 262);
+    --primary: oklch(0.546 0.215 262);
+    --primary-foreground: oklch(0.985 0 0);
+    --secondary: oklch(0.955 0.01 260);
+    --secondary-foreground: oklch(0.2 0.03 262);
+    --muted: oklch(0.955 0.01 260);
+    --muted-foreground: oklch(0.46 0.03 260);
+    --accent: oklch(0.955 0.01 260);
+    --accent-foreground: oklch(0.2 0.03 262);
+    --border: oklch(0.25 0.03 260 / 12%);
+    --input: oklch(0.25 0.03 260 / 18%);
+    --ring: oklch(0.546 0.215 262);
+    --brand: oklch(0.546 0.215 262);
+    --brand-from: oklch(0.546 0.215 262);
+    --brand-via: oklch(0.58 0.19 250);
+    --brand-to: oklch(0.62 0.13 215);
+    color-scheme: light;
+  }
+}
+
+/* `site-light:` / `site-dark:` utilities for the public site's own theme. */
+@custom-variant site-light {
+  .wesal-site[data-theme="light"] & {
+    @slot;
+  }
+  @media (prefers-color-scheme: light) {
+    .wesal-site[data-theme="system"] & {
+      @slot;
+    }
+  }
+}
+
+@custom-variant site-dark {
+  .wesal-site[data-theme="dark"] & {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    .wesal-site[data-theme="system"] & {
+      @slot;
+    }
+  }
 }
 
 @keyframes marquee {

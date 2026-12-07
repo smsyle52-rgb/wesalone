@@ -370,7 +370,7 @@ export async function StorySection() {
             >
               <Check
                 aria-hidden
-                className="mt-0.5 size-5 shrink-0 text-emerald-400"
+                className="mt-0.5 size-5 shrink-0 site-dark:text-emerald-400 text-emerald-600"
               />
               {point}
             </li>
@@ -442,7 +442,7 @@ export async function PricingPlans() {
               <li className="flex gap-2" key={feature}>
                 <Check
                   aria-hidden
-                  className="size-4 shrink-0 text-emerald-400"
+                  className="size-4 shrink-0 site-dark:text-emerald-400 text-emerald-600"
                 />
                 {t(`features.${feature}`)}
               </li>

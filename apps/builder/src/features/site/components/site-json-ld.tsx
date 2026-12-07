@@ -1,6 +1,10 @@
 import { WESAL_ONE_PLANS } from "@chatbotx.io/business"
 import { getTranslations } from "next-intl/server"
-import { SUPPORT_EMAIL, SUPPORT_WHATSAPP } from "@/features/site/data"
+import {
+  activeSocialLinks,
+  SUPPORT_EMAIL,
+  SUPPORT_WHATSAPP,
+} from "@/features/site/data"
 import { siteConfig } from "@/lib/site-config"
 
 /**
@@ -24,6 +28,9 @@ export async function SiteJsonLd() {
       logo: `${siteConfig.url}/brand/favicon/web-app-manifest-512x512.png`,
       description: t("meta.homeDescription"),
       email: SUPPORT_EMAIL,
+      sameAs: activeSocialLinks()
+        .filter(([network]) => network !== "whatsapp")
+        .map(([, url]) => url),
       contactPoint: {
         "@type": "ContactPoint",
         contactType: "customer support",

@@ -11,8 +11,8 @@
 - Status with Meta: Meta-approved Tech Provider
 - Languages: Arabic (including dialects) and English
 - Pricing: 3-day free trial; paid plans (USD/month) Starter $19, Growth $49, Professional $140, Business custom. Yearly billing is discounted.
-- Hosting: Google Cloud (application servers in the United States); data encrypted in transit and at rest; every business's data isolated in its own workspace
-- AI: Google Vertex AI; customer conversations are not used to train AI models; data is never sold
+- Hosting: trusted cloud infrastructure from AWS and Google Cloud; connections over HTTPS; every business's data isolated in its own workspace
+- AI: replies use models from leading providers such as Google and OpenAI; data is never sold or shared for advertising
 - Support: support@wesal.one, WhatsApp +967 775 324 950
 - First customer: the company's own store, Brayd, where the AI employee handled hundreds of conversations without intervention
 
@@ -48,5 +48,11 @@
 - [Cookie policy](https://wesal.one/cookies)
 - [Data deletion](https://wesal.one/data-deletion)
 - [Contact](https://wesal.one/contact)
+
+## Official accounts
+
+- Facebook: https://www.facebook.com/WesalOneAI
+- Instagram: https://www.instagram.com/wesal_one/
+- WhatsApp support: https://wa.me/967775324950
 
 English versions: add `?lang=en` to any page URL.

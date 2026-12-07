@@ -1,7 +1,13 @@
+import {
+  SiFacebook,
+  SiInstagram,
+  SiWhatsapp,
+} from "@icons-pack/react-simple-icons"
 import { BadgeCheck, Mail, MessageCircle } from "lucide-react"
 import Link from "next/link"
 import { getTranslations } from "next-intl/server"
 import {
+  activeSocialLinks,
   SECTOR_SLUGS,
   SECTORS,
   SUPPORT_EMAIL,
@@ -9,6 +15,12 @@ import {
 } from "@/features/site/data"
 import { BrandLogo } from "./brand-logo"
 import { CookieSettingsButton } from "./cookie-consent"
+
+const socialIcons = {
+  facebook: SiFacebook,
+  instagram: SiInstagram,
+  whatsapp: SiWhatsapp,
+} as const
 
 export async function SiteFooter() {
   const t = await getTranslations("site")
@@ -32,7 +44,7 @@ export async function SiteFooter() {
   ]
 
   return (
-    <footer className="border-border border-t bg-black/20">
+    <footer className="border-border border-t bg-muted/40">
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:grid-cols-2 lg:grid-cols-6 lg:px-8">
         <div className="space-y-4 lg:col-span-2">
           <BrandLogo />
@@ -60,6 +72,27 @@ export async function SiteFooter() {
               <Mail aria-hidden className="size-4" />
               {SUPPORT_EMAIL}
             </a>
+          </div>
+          <div>
+            <p className="mb-3 font-semibold text-sm">{t("footer.followUs")}</p>
+            <ul className="flex items-center gap-3">
+              {activeSocialLinks().map(([network, url]) => {
+                const Icon = socialIcons[network]
+                return (
+                  <li key={network}>
+                    <a
+                      aria-label={t(`footer.${network}`)}
+                      className="flex size-10 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-brand/60 hover:text-foreground"
+                      href={url}
+                      rel="noopener"
+                      target="_blank"
+                    >
+                      <Icon aria-hidden className="size-4" />
+                    </a>
+                  </li>
+                )
+              })}
+            </ul>
           </div>
         </div>
         <FooterColumn links={product} title={t("footer.product")} />
