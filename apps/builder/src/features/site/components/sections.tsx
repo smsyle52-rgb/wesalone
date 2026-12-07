@@ -262,7 +262,7 @@ export async function AiSection() {
       />
       <div className="relative mt-14 grid items-center gap-10 overflow-hidden rounded-3xl border border-border bg-card/40 p-6 sm:p-10 lg:grid-cols-2">
         <div>
-          <span className="inline-flex items-center gap-2 rounded-full bg-emerald-500/10 px-3 py-1 font-semibold site-dark:text-emerald-400 text-emerald-600 text-xs">
+          <span className="inline-flex items-center gap-2 rounded-full bg-emerald-500/10 px-3 py-1 font-semibold site-dark:text-emerald-400 text-emerald-700 text-xs">
             <span aria-hidden className="relative flex size-2">
               <span className="absolute inline-flex size-full rounded-full bg-emerald-500 opacity-60 motion-safe:animate-ping" />
               <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
@@ -416,7 +416,7 @@ export async function StorySection() {
             >
               <Check
                 aria-hidden
-                className="mt-0.5 size-5 shrink-0 site-dark:text-emerald-400 text-emerald-600"
+                className="mt-0.5 size-5 shrink-0 site-dark:text-emerald-400 text-emerald-700"
               />
               {point}
             </li>

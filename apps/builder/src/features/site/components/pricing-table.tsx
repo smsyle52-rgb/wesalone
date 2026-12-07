@@ -100,7 +100,7 @@ export function PricingTable({
             </button>
           ))}
         </div>
-        <span className="rounded-full bg-emerald-500/10 px-3 py-1 font-semibold site-dark:text-emerald-400 text-emerald-600 text-xs">
+        <span className="rounded-full bg-emerald-500/10 px-3 py-1 font-semibold site-dark:text-emerald-400 text-emerald-700 text-xs">
           {labels.save}
         </span>
       </div>
@@ -192,7 +192,7 @@ export function PricingTable({
                   <li className="flex items-start gap-2" key={feature}>
                     <Check
                       aria-hidden
-                      className="mt-0.5 size-4 shrink-0 site-dark:text-emerald-400 text-emerald-600"
+                      className="mt-0.5 size-4 shrink-0 site-dark:text-emerald-400 text-emerald-700"
                     />
                     {feature}
                   </li>

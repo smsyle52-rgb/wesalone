@@ -214,7 +214,7 @@ export async function SectorPage({ slug }: { slug: string }) {
                 <li className="flex gap-3 leading-7" key={item}>
                   <Check
                     aria-hidden
-                    className="mt-1 size-5 shrink-0 site-dark:text-emerald-400 text-emerald-600"
+                    className="mt-1 size-5 shrink-0 site-dark:text-emerald-400 text-emerald-700"
                   />
                   {item}
                 </li>

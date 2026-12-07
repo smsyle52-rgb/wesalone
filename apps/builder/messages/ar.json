@@ -7008,10 +7008,10 @@
       "perYear": "/سنة",
       "includes": "يشمل",
       "limits": {
-        "channels": "{n, plural, one {قناة} two {قناتان} few {قنوات} other {قناة}}",
-        "contacts": "{n, plural, one {جهة اتصال} two {جهتا اتصال} few {جهات اتصال} other {جهة اتصال}}",
-        "teamMembers": "{n, plural, one {عضو فريق} two {عضوا فريق} few {أعضاء فريق} other {عضو فريق}}",
-        "points": "{n, plural, few {نقاط ذكاء شهرياً} other {نقطة ذكاء شهرياً}}"
+        "channels": "{n, plural, one {قناة} other {قنوات}}",
+        "contacts": "{n, plural, one {جهة اتصال} other {جهة اتصال}}",
+        "teamMembers": "{n, plural, one {عضو فريق} other {أعضاء فريق}}",
+        "points": "{n, plural, one {نقطة ذكاء شهرياً} other {نقطة ذكاء شهرياً}}"
       },
       "popular": "الأكثر اختياراً",
       "businessTitle": "تحتاج أكثر؟",

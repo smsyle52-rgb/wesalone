@@ -79,7 +79,7 @@ export async function Hero() {
               >
                 <MessageCircle
                   aria-hidden
-                  className="size-5 site-dark:text-emerald-400 text-emerald-600"
+                  className="size-5 site-dark:text-emerald-400 text-emerald-700"
                 />
                 {t("hero.whatsappCta")}
               </a>
@@ -89,7 +89,7 @@ export async function Hero() {
                 <li className="inline-flex items-center gap-1.5" key={key}>
                   <Check
                     aria-hidden
-                    className="size-4 site-dark:text-emerald-400 text-emerald-600"
+                    className="size-4 site-dark:text-emerald-400 text-emerald-700"
                   />
                   {t(`hero.${key}`)}
                 </li>
