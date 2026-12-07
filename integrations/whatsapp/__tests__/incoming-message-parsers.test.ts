@@ -232,14 +232,31 @@ describe("WhatsApp receiveMessage — location / contacts / order", () => {
     expect(result.message?.text).toBe("Received location")
   })
 
-  test("contacts sets a fixed text and carries the contacts payload", async () => {
-    const contacts = [{ name: { formatted_name: "Jane Doe" } }]
+  test("contacts shows each card's name and numbers and carries the payload", async () => {
+    const contacts = [
+      {
+        name: { formatted_name: "Jane Doe" },
+        phones: [{ phone: "+967 777 111 222" }, { wa_id: "967733444555" }],
+      },
+      { name: { first_name: "Ali" } },
+      { phones: [{ phone: "+966500000000" }] },
+    ]
     const result = await receiveMessage(
       buildProps({ type: "contacts", contacts }),
     )
 
-    expect(result.message?.text).toBe("Received contacts")
+    expect(result.message?.text).toBe(
+      "📇 Jane Doe: +967 777 111 222 ، 967733444555\n📇 Ali\n📇 +966500000000",
+    )
     expect(result.message?.contentAttributes).toEqual({ contacts })
+  })
+
+  test("contacts with nothing readable falls back to the fixed text", async () => {
+    const result = await receiveMessage(
+      buildProps({ type: "contacts", contacts: [{}] }),
+    )
+
+    expect(result.message?.text).toBe("Received contacts")
   })
 
   describe("order", () => {

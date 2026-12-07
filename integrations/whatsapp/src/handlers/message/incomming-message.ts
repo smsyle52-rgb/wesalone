@@ -19,6 +19,7 @@ import {
   parseStandbyEcho,
   readThreadControlReceiveInfo,
 } from "../../lib/conversation-routing"
+import { describePlaceholderMessage } from "../../lib/placeholder-messages"
 import { extractWhatsappUserIdentity } from "../../lib/raw-identity"
 import {
   buildSmbEchoContact,
@@ -28,7 +29,7 @@ import {
   type SmbMessageEchoEnvelope,
   type SmbMessageEchoPayload,
 } from "../../lib/smb-message-echo"
-import { asString } from "../../lib/value"
+import { asString, isRecord } from "../../lib/value"
 import type { WhatsappAuthValue, WhatsappWebhookEvent } from "../../schema"
 import { readFlowResponseMedia } from "./incoming-flow-media"
 import {
@@ -131,8 +132,49 @@ const parseLocationMessage: WhatsappMessageParser<"location"> = (message) => {
   }
 }
 
+type SharedContact = {
+  name?: { formatted_name?: unknown; first_name?: unknown; last_name?: unknown }
+  phones?: { phone?: unknown; wa_id?: unknown }[]
+}
+
+const readSharedContactName = (contact: SharedContact): string | null =>
+  asString(contact.name?.formatted_name) ??
+  asString(
+    [asString(contact.name?.first_name), asString(contact.name?.last_name)]
+      .filter(Boolean)
+      .join(" "),
+  )
+
+const readSharedContactPhones = (contact: SharedContact): string[] =>
+  (Array.isArray(contact.phones) ? contact.phones : []).flatMap((entry) => {
+    const phone = asString(entry?.phone) ?? asString(entry?.wa_id)
+    return phone ? [phone] : []
+  })
+
+/**
+ * One line per shared contact card: its name and phone numbers. A fixed
+ * "Received contacts" left the inbox and the AI agent with no way to see the
+ * numbers the customer sent; the full payload stays in `contentAttributes`.
+ */
+export const describeSharedContacts = (contacts: unknown): string => {
+  const lines = (Array.isArray(contacts) ? contacts : []).flatMap(
+    (candidate: unknown) => {
+      if (!isRecord(candidate)) {
+        return []
+      }
+      const contact = candidate as SharedContact
+      const name = readSharedContactName(contact)
+      const phones = readSharedContactPhones(contact)
+      const parts = name ? [name, phones.join(" ، ")] : [phones.join(" ، ")]
+      const line = parts.filter(Boolean).join(": ")
+      return line ? [`📇 ${line}`] : []
+    },
+  )
+  return lines.length > 0 ? lines.join("\n") : "Received contacts"
+}
+
 const parseContactsMessage: WhatsappMessageParser<"contacts"> = (message) => ({
-  text: "Received contacts",
+  text: describeSharedContacts(message.contacts),
   contentAttributes: { contacts: message.contacts },
 })
 
@@ -453,7 +495,11 @@ export const receiveMessage: MessageHandlers<WhatsappAuthValue>["receiveMessage"
           whatsappClient,
           receivedAt: whatsappTimestampToDate(data.message.timestamp),
         })
-      : { text: `Received ${data.message.type}` }
+      : {
+          text:
+            describePlaceholderMessage(data.message) ??
+            `Received ${data.message.type}`,
+        }
 
     const referral: MessageReferral | null = fragment.googleClick
       ? {

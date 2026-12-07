@@ -35,6 +35,7 @@ import {
   type ThreadControlJobPayload,
 } from "../lib/conversation-routing"
 import { logger } from "../lib/logger"
+import { isIgnoredPlaceholderMessage } from "../lib/placeholder-messages"
 import {
   extractWhatsappStatusRecipientUserId,
   extractWhatsappUserIdentity,
@@ -693,7 +694,13 @@ const buildMessagesChangeBuffers = (
       const nonSystemValue = {
         ...typedValue,
         messages: Array.isArray(typedValue.messages)
-          ? typedValue.messages.filter((message) => !isSystemMessage(message))
+          ? typedValue.messages.filter(
+              (message) =>
+                !(
+                  isSystemMessage(message) ||
+                  isIgnoredPlaceholderMessage(message)
+                ),
+            )
           : typedValue.messages,
       }
       for (const singleValue of splitMessagesChangeValue(nonSystemValue)) {

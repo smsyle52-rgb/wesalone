@@ -24,10 +24,43 @@ export const WA_BRIDGE_WORKSPACE_IDS: readonly string[] = [
   "11798823284731812",
 ]
 
+/**
+ * Wesal: workspaces added to a bridge list from the environment, so a new
+ * customer can be given the QR link (and its routing) by editing `app.env`
+ * instead of shipping code. Comma-separated workspace ids. Read on each call;
+ * in a browser bundle `process.env` has none of these, which only leaves the
+ * client's larger-attachment allowance on the hardcoded lists.
+ */
+const readEnvWorkspaceIds = (name: string): readonly string[] => {
+  const raw = typeof process === "undefined" ? undefined : process.env?.[name]
+  return raw
+    ? raw
+        .split(",")
+        .map((id) => id.trim())
+        .filter(Boolean)
+    : []
+}
+
+const ENV_WORKSPACE_IDS = "WA_BRIDGE_WORKSPACE_IDS"
+const ENV_ALL_MESSAGES_WORKSPACE_IDS = "WA_BRIDGE_ALL_MESSAGES_WORKSPACE_IDS"
+const ENV_OUT_OF_WINDOW_WORKSPACE_IDS = "WA_BRIDGE_OUT_OF_WINDOW_WORKSPACE_IDS"
+
 export const isWaBridgeWorkspace = (
   workspaceId: string | null | undefined,
-): boolean =>
-  Boolean(workspaceId) && WA_BRIDGE_WORKSPACE_IDS.includes(String(workspaceId))
+): boolean => {
+  if (!workspaceId) {
+    return false
+  }
+  const id = String(workspaceId)
+  // An id listed for all-messages or out-of-window routing is a bridge
+  // workspace too, so one env entry is enough to switch a workspace on.
+  return (
+    WA_BRIDGE_WORKSPACE_IDS.includes(id) ||
+    readEnvWorkspaceIds(ENV_WORKSPACE_IDS).includes(id) ||
+    readEnvWorkspaceIds(ENV_ALL_MESSAGES_WORKSPACE_IDS).includes(id) ||
+    readEnvWorkspaceIds(ENV_OUT_OF_WINDOW_WORKSPACE_IDS).includes(id)
+  )
+}
 
 /**
  * Wesal: bridge workspaces whose inbox agents may still send a WhatsApp
@@ -43,7 +76,10 @@ export const isWaBridgeOutOfWindowWorkspace = (
   workspaceId: string | null | undefined,
 ): boolean =>
   Boolean(workspaceId) &&
-  WA_BRIDGE_OUT_OF_WINDOW_WORKSPACE_IDS.includes(String(workspaceId))
+  (WA_BRIDGE_OUT_OF_WINDOW_WORKSPACE_IDS.includes(String(workspaceId)) ||
+    readEnvWorkspaceIds(ENV_OUT_OF_WINDOW_WORKSPACE_IDS).includes(
+      String(workspaceId),
+    ))
 
 /**
  * Wesal: bridge workspaces whose Cloud API accepts messages but Meta never
@@ -69,7 +105,10 @@ export const isWaBridgeAllMessagesWorkspace = (
   workspaceId: string | null | undefined,
 ): boolean =>
   Boolean(workspaceId) &&
-  WA_BRIDGE_ALL_MESSAGES_WORKSPACE_IDS.includes(String(workspaceId))
+  (WA_BRIDGE_ALL_MESSAGES_WORKSPACE_IDS.includes(String(workspaceId)) ||
+    readEnvWorkspaceIds(ENV_ALL_MESSAGES_WORKSPACE_IDS).includes(
+      String(workspaceId),
+    ))
 
 /**
  * A message the bridge sends is stored with sourceId `wab.<key id>`, where the
