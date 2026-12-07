@@ -6461,7 +6461,9 @@
       "whatsappCta": "Chat with our AI employee on WhatsApp",
       "point1": "3-day free trial",
       "point2": "Arabic first",
-      "point3": "Official Meta integration"
+      "point3": "Official Meta integration",
+      "titleOn": "on",
+      "rotating": ["WhatsApp", "Messenger", "Instagram"]
     },
     "simulator": {
       "label": "Try your industry",
@@ -6932,7 +6934,23 @@
         "Mailchimp",
         "Klaviyo",
         "SendGrid"
-      ]
+      ],
+      "bento": {
+        "cta": "Learn more",
+        "channels": {
+          "name": "Every channel in one inbox",
+          "description": "WhatsApp, Messenger and Instagram flow into Wesal One, and the AI employee replies and sends the data to your tools."
+        },
+        "automations": {
+          "name": "Automation that runs itself",
+          "description": "Broadcasts, follow-up sequences, reminders and drag-and-drop conversation flows."
+        },
+        "analytics": {
+          "name": "Live reports",
+          "description": "Follow conversations, orders and team performance from one dashboard.",
+          "chartLabel": "Conversations this week"
+        }
+      }
     },
     "day": {
       "eyebrow": "A day in the life of your AI employee",
@@ -7469,6 +7487,37 @@
           }
         ]
       }
+    },
+    "live": {
+      "eyebrow": "Live",
+      "title": "Watch your AI employee at work",
+      "description": "A sample of an ordinary day: every line is a task the AI employee finished without you stepping in.",
+      "items": [
+        {
+          "title": "Booked a dentist appointment for tomorrow at 4:00pm",
+          "meta": "WhatsApp · Clinic"
+        },
+        {
+          "title": "New order: evening dress, size M",
+          "meta": "Instagram · Store"
+        },
+        {
+          "title": "Handed the chat to Ahmed in sales",
+          "meta": "Messenger · Auto-assignment"
+        },
+        {
+          "title": "Sent an appointment reminder two hours before",
+          "meta": "WhatsApp · Reminder"
+        },
+        {
+          "title": "Replied to a comment and sent details by DM",
+          "meta": "Facebook · Comments"
+        },
+        {
+          "title": "Enrolled a new student in the English course",
+          "meta": "WhatsApp · Institute"
+        }
+      ]
     }
   }
 }

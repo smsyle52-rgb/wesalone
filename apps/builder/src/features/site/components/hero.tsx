@@ -1,9 +1,11 @@
 import { BadgeCheck, Check, MessageCircle } from "lucide-react"
-import Link from "next/link"
 import { getTranslations } from "next-intl/server"
+import { AnimatedGradientText } from "@/components/velora/animated-gradient-text"
 import { AuroraBackground } from "@/components/velora/aurora-background"
 import { BlurFade } from "@/components/velora/blur-fade"
 import { GridPattern } from "@/components/velora/grid-pattern"
+import { Particles } from "@/components/velora/particles"
+import { WordRotate } from "@/components/velora/word-rotate"
 import {
   SECTOR_SLUGS,
   SECTORS,
@@ -11,6 +13,7 @@ import {
   whatsappUrl,
 } from "@/features/site/data"
 import { SectorSimulator } from "./sector-simulator"
+import { ShimmerLink } from "./shimmer-link"
 
 export async function Hero() {
   const t = await getTranslations("site")
@@ -30,32 +33,44 @@ export async function Hero() {
         height={56}
         width={56}
       />
+      <Particles className="absolute inset-0 -z-10 text-brand" quantity={70} />
       <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 pt-14 pb-20 lg:grid-cols-[1.15fr_1fr] lg:px-8 lg:pt-20 lg:pb-28">
         <div className="text-center lg:text-start">
           <BlurFade>
-            <span className="inline-flex items-center gap-2 rounded-full border border-brand/40 bg-brand/10 px-4 py-1.5 font-medium text-brand text-sm">
+            <span className="inline-flex items-center gap-2 rounded-full border border-brand/40 bg-brand/10 px-4 py-1.5 font-medium text-brand text-sm backdrop-blur">
+              <span aria-hidden className="relative flex size-2">
+                <span className="absolute inline-flex size-full rounded-full bg-brand opacity-60 motion-safe:animate-ping" />
+                <span className="relative inline-flex size-2 rounded-full bg-brand" />
+              </span>
               <BadgeCheck aria-hidden className="size-4" />
               {t("hero.badge")}
             </span>
           </BlurFade>
-          <h1 className="mt-6 text-balance font-bold text-4xl leading-[1.2] tracking-tight sm:text-5xl lg:text-6xl">
-            {t("hero.titleBefore")}{" "}
-            <span className="bg-gradient-to-r from-brand-from via-brand-via to-brand-to bg-clip-text text-transparent">
-              {t("hero.titleHighlight")}
-            </span>{" "}
-            {t("hero.titleAfter")}
-          </h1>
+          <BlurFade delay={0.05}>
+            <h1 className="mt-6 text-balance font-bold text-4xl leading-[1.25] tracking-tight sm:text-5xl lg:text-6xl">
+              {t("hero.titleBefore")}{" "}
+              <AnimatedGradientText>
+                {t("hero.titleHighlight")}
+              </AnimatedGradientText>{" "}
+              <span className="sr-only">{t("hero.titleAfter")}</span>
+              <span aria-hidden>
+                {t("hero.titleOn")}{" "}
+                <WordRotate
+                  className="pb-2 text-brand"
+                  interval={2.2}
+                  words={t.raw("hero.rotating") as string[]}
+                />
+              </span>
+            </h1>
+          </BlurFade>
           <p className="mx-auto mt-6 max-w-2xl text-pretty text-lg text-muted-foreground leading-8 lg:mx-0">
             {t("hero.description")}
           </p>
           <BlurFade delay={0.15}>
             <div className="mt-9 flex flex-wrap justify-center gap-3 lg:justify-start">
-              <Link
-                className="rounded-full bg-brand px-7 py-3.5 font-semibold text-brand-foreground shadow-brand/40 shadow-xl transition hover:brightness-110"
-                href="/auth/sign-up"
-              >
+              <ShimmerLink href="/auth/sign-up">
                 {t("hero.primaryCta")}
-              </Link>
+              </ShimmerLink>
               <a
                 className="inline-flex items-center gap-2 rounded-full border border-border bg-background/40 px-6 py-3.5 font-semibold backdrop-blur transition hover:border-emerald-500/60"
                 href={whatsappUrl()}

@@ -31,13 +31,21 @@ export function SiteNavbar({ logo }: { logo: ReactNode }) {
   return (
     <header
       className={cn(
-        "sticky top-0 z-50 border-b transition-colors",
-        scrolled || open
-          ? "border-border bg-background/80 backdrop-blur-xl"
-          : "border-transparent",
+        "sticky top-0 z-50 transition-[padding] duration-500",
+        scrolled && !open ? "lg:px-5 lg:pt-3" : "",
+        open && "border-border border-b bg-background/90 backdrop-blur-xl",
       )}
     >
-      <nav className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-5 lg:px-8">
+      {/* Velora's resizable navbar: full width at the top, a floating pill once you scroll. */}
+      <nav
+        className={cn(
+          "mx-auto flex h-16 items-center gap-6 border px-5 transition-all duration-500 ease-out lg:px-8",
+          scrolled && !open
+            ? "max-w-5xl border-border bg-background/70 shadow-foreground/5 shadow-xl backdrop-blur-xl lg:rounded-full"
+            : "max-w-7xl border-transparent",
+          scrolled && !open && "max-lg:border-x-0 max-lg:border-t-0",
+        )}
+      >
         {logo}
         <ul className="hidden flex-1 items-center gap-1 lg:flex">
           {links.map((link) => (

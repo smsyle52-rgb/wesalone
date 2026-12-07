@@ -10,7 +10,6 @@ import {
   Car,
   Check,
   Cloud,
-  Code2,
   EyeOff,
   FileStack,
   GitBranch,
@@ -42,11 +41,16 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import { getLocale, getTranslations } from "next-intl/server"
+import { AnimatedGradientText } from "@/components/velora/animated-gradient-text"
 import { BlurFade } from "@/components/velora/blur-fade"
 import { BorderBeam } from "@/components/velora/border-beam"
+import { GlowingEffect } from "@/components/velora/glowing-effect"
 import { Marquee } from "@/components/velora/marquee"
+import { Meteors } from "@/components/velora/meteors"
 import { NumberTicker } from "@/components/velora/number-ticker"
 import { SpotlightCard } from "@/components/velora/spotlight-card"
+import { TextReveal } from "@/components/velora/text-reveal"
+import { Timeline } from "@/components/velora/timeline"
 import {
   SECTOR_SLUGS,
   SECTORS,
@@ -55,7 +59,10 @@ import {
   whatsappUrl,
 } from "@/features/site/data"
 import { cn } from "@/lib/utils"
+import { IntegrationsBento } from "./integrations-bento"
+import { LiveFeed, type LiveFeedItem } from "./live-feed"
 import { Section, SectionHeading } from "./section-heading"
+import { ShimmerLink } from "./shimmer-link"
 import { JsonLd } from "./site-json-ld"
 
 export const sectorIcons: Record<SectorSlug, LucideIcon> = {
@@ -90,7 +97,8 @@ function FeatureCards({
         return (
           <BlurFade delay={index * 0.05} key={item.title}>
             <SpotlightCard className="h-full p-6">
-              <span className="grid size-11 place-items-center rounded-xl bg-brand/15 text-brand">
+              <GlowingEffect />
+              <span className="grid size-11 place-items-center rounded-xl bg-brand/15 text-brand transition-transform duration-300 group-hover/spotlight:-translate-y-0.5 group-hover/spotlight:scale-110">
                 <Icon aria-hidden className="size-5" />
               </span>
               <h3 className="mt-5 font-semibold text-lg">{item.title}</h3>
@@ -176,9 +184,10 @@ export async function StepsSection() {
             <li key={item.title}>
               <BlurFade delay={index * 0.08}>
                 <div className="relative h-full rounded-2xl border border-border bg-card/50 p-6">
-                  <span className="absolute end-5 top-5 font-bold text-5xl text-brand/15 tabular-nums">
+                  <GlowingEffect />
+                  <AnimatedGradientText className="absolute end-5 top-4 font-bold text-5xl tabular-nums opacity-40">
                     {index + 1}
-                  </span>
+                  </AnimatedGradientText>
                   <Icon aria-hidden className="size-6 text-brand" />
                   <h3 className="mt-5 font-semibold text-lg">{item.title}</h3>
                   <p className="mt-2 text-muted-foreground leading-7">
@@ -213,7 +222,11 @@ export async function SectorCards({ heading = true }: { heading?: boolean }) {
             <BlurFade delay={index * 0.04} key={slug}>
               <Link className="group block h-full" href={`/sectors/${slug}`}>
                 <SpotlightCard className="flex h-full flex-col p-6 transition-colors group-hover:border-brand/50">
-                  <Icon aria-hidden className="size-7 text-brand" />
+                  <GlowingEffect />
+                  <Icon
+                    aria-hidden
+                    className="size-7 text-brand transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110"
+                  />
                   <h3 className="mt-4 font-semibold">
                     {t(`items.${key}.name`)}
                   </h3>
@@ -235,7 +248,10 @@ export async function SectorCards({ heading = true }: { heading?: boolean }) {
 }
 
 export async function AiSection() {
-  const t = await getTranslations("site.ai")
+  const [t, live] = await Promise.all([
+    getTranslations("site.ai"),
+    getTranslations("site.live"),
+  ])
   return (
     <Section id="ai">
       <SectionHeading
@@ -243,6 +259,25 @@ export async function AiSection() {
         eyebrow={t("eyebrow")}
         title={t("title")}
       />
+      <div className="relative mt-14 grid items-center gap-10 overflow-hidden rounded-3xl border border-border bg-card/40 p-6 sm:p-10 lg:grid-cols-2">
+        <div>
+          <span className="inline-flex items-center gap-2 rounded-full bg-emerald-500/10 px-3 py-1 font-semibold site-dark:text-emerald-400 text-emerald-600 text-xs">
+            <span aria-hidden className="relative flex size-2">
+              <span className="absolute inline-flex size-full rounded-full bg-emerald-500 opacity-60 motion-safe:animate-ping" />
+              <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
+            </span>
+            {live("eyebrow")}
+          </span>
+          <h3 className="mt-4 text-balance font-bold text-2xl sm:text-3xl">
+            {live("title")}
+          </h3>
+          <p className="mt-4 text-muted-foreground leading-8">
+            {live("description")}
+          </p>
+        </div>
+        <LiveFeed items={live.raw("items") as LiveFeedItem[]} />
+        <BorderBeam duration={14} size={180} />
+      </div>
       <FeatureCards
         icons={[BrainCircuit, Wrench, PlugZap, Mic, Users, Hand]}
         items={t.raw("items") as TitledItem[]}
@@ -294,7 +329,6 @@ export async function TeamSection() {
 
 export async function IntegrationsSection() {
   const t = await getTranslations("site.integrations")
-  const items = t.raw("items") as string[]
   return (
     <Section id="integrations">
       <SectionHeading
@@ -302,25 +336,31 @@ export async function IntegrationsSection() {
         eyebrow={t("eyebrow")}
         title={t("title")}
       />
-      <div className="mt-12 flex flex-wrap justify-center gap-3">
-        {items.map((name) => (
-          <span
-            className="rounded-xl border border-border bg-card/60 px-5 py-3 font-medium"
-            dir="ltr"
-            key={name}
-          >
-            {name}
-          </span>
-        ))}
-      </div>
-      <div className="relative mx-auto mt-10 max-w-3xl overflow-hidden rounded-2xl border border-border bg-card/60 p-8 text-center">
-        <Code2 aria-hidden className="mx-auto size-8 text-brand" />
-        <h3 className="mt-4 font-semibold text-xl">{t("developersTitle")}</h3>
-        <p className="mt-3 text-muted-foreground leading-7">
-          {t("developersDescription")}
-        </p>
-        <BorderBeam duration={10} size={120} />
-      </div>
+      <BlurFade delay={0.1}>
+        <IntegrationsBento
+          copy={{
+            cta: t("bento.cta"),
+            channels: {
+              name: t("bento.channels.name"),
+              description: t("bento.channels.description"),
+            },
+            automations: {
+              name: t("bento.automations.name"),
+              description: t("bento.automations.description"),
+            },
+            developers: {
+              name: t("developersTitle"),
+              description: t("developersDescription"),
+            },
+            analytics: {
+              name: t("bento.analytics.name"),
+              description: t("bento.analytics.description"),
+              chartLabel: t("bento.analytics.chartLabel"),
+            },
+            integrations: t.raw("items") as string[],
+          }}
+        />
+      </BlurFade>
     </Section>
   )
 }
@@ -331,19 +371,21 @@ export async function DaySection() {
   return (
     <Section id="day">
       <SectionHeading eyebrow={t("eyebrow")} title={t("title")} />
-      <ol className="relative mx-auto mt-14 max-w-3xl space-y-6 border-border border-s ps-8">
-        {items.map((item, index) => (
-          <li className="relative" key={item.time}>
-            <span className="absolute -start-[2.53rem] top-1.5 grid size-4 place-items-center rounded-full bg-brand ring-4 ring-background" />
-            <BlurFade delay={index * 0.06} direction="none">
-              <p className="font-bold font-mono text-brand" dir="ltr">
-                {item.time}
-              </p>
-              <p className="mt-1 text-lg leading-8">{item.text}</p>
-            </BlurFade>
-          </li>
-        ))}
-      </ol>
+      <Timeline
+        className="mx-auto mt-14 max-w-4xl"
+        items={items.map((item) => ({
+          title: (
+            <span className="font-bold font-mono text-brand text-lg" dir="ltr">
+              {item.time}
+            </span>
+          ),
+          content: (
+            <div className="rounded-2xl border border-border bg-card/50 p-5 text-lg leading-8">
+              {item.text}
+            </div>
+          ),
+        }))}
+      />
     </Section>
   )
 }
@@ -359,9 +401,12 @@ export async function StorySection() {
         <h2 className="mt-3 max-w-2xl text-balance font-bold text-3xl sm:text-4xl">
           {t("title")}
         </h2>
-        <p className="mt-6 max-w-3xl text-lg text-muted-foreground leading-8">
-          {t("body")}
-        </p>
+        <TextReveal
+          as="p"
+          className="mt-6 max-w-3xl text-lg text-muted-foreground leading-8"
+          stagger={0.02}
+          text={t("body")}
+        />
         <ul className="mt-8 grid gap-3 sm:grid-cols-3">
           {points.map((point) => (
             <li
@@ -402,6 +447,7 @@ export async function PricingPlans() {
           )}
           key={plan.slug}
         >
+          <GlowingEffect />
           {plan.highlighted && (
             <>
               <span className="mb-4 w-fit rounded-full bg-brand px-3 py-1 font-semibold text-brand-foreground text-xs">
@@ -568,6 +614,7 @@ export async function FinalCta() {
   return (
     <Section>
       <div className="relative overflow-hidden rounded-3xl border border-brand/40 bg-gradient-to-br from-brand-from/30 via-background to-brand-to/25 px-6 py-16 text-center lg:py-20">
+        <Meteors number={18} />
         <h2 className="mx-auto max-w-2xl text-balance font-bold text-3xl sm:text-5xl">
           {t("title")}
         </h2>
@@ -575,12 +622,7 @@ export async function FinalCta() {
           {t("description")}
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <Link
-            className="rounded-full bg-brand px-7 py-3.5 font-semibold text-brand-foreground shadow-brand/40 shadow-xl"
-            href="/auth/sign-up"
-          >
-            {t("primary")}
-          </Link>
+          <ShimmerLink href="/auth/sign-up">{t("primary")}</ShimmerLink>
           <a
             className="rounded-full border border-border bg-background/40 px-7 py-3.5 font-semibold"
             href={whatsappUrl()}
