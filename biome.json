@@ -22,6 +22,7 @@
       "!**/packages/ui/src/hooks",
       "!**/packages/ui/src/components/carousel-snap.tsx",
       "!**/packages/ui/src/types/data-table.ts",
+      "!**/apps/builder/src/components/velora",
       "!**/dist",
       "!**/apps/mcp-server/src/profiles/openai-manifest.json",
       "!**/coverage",

@@ -3,16 +3,18 @@
 import {
   SiInstagram,
   SiMessenger,
-  SiTelegram,
   SiWhatsapp,
 } from "@icons-pack/react-simple-icons"
-import { Check } from "lucide-react"
+import { BadgeCheck, Check } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useTranslations } from "next-intl"
 import type { ReactNode } from "react"
 import { LanguageGlobe } from "@/components/language-globe"
+import { AuroraBackground } from "@/components/velora/aurora-background"
+import { BorderBeam } from "@/components/velora/border-beam"
+import { GridPattern } from "@/components/velora/grid-pattern"
 
 const channelIcons = [
   { Icon: SiWhatsapp, background: "#25D366" },
@@ -21,14 +23,6 @@ const channelIcons = [
     background: "linear-gradient(135deg,#F58529,#DD2A7B,#515BD4)",
   },
   { Icon: SiMessenger, background: "#0084FF" },
-  { Icon: SiTelegram, background: "#2AABEE" },
-] as const
-
-const iconPositions = [
-  "left-1/2 top-[8%] -translate-x-1/2",
-  "right-[6%] top-1/2 -translate-y-1/2",
-  "bottom-[8%] left-1/2 -translate-x-1/2",
-  "left-[6%] top-1/2 -translate-y-1/2",
 ] as const
 
 export function WesalAuthShell({ children }: { children: ReactNode }) {
@@ -63,7 +57,7 @@ export function WesalAuthShell({ children }: { children: ReactNode }) {
         <header className="mb-8 flex items-center justify-between gap-4">
           <Link className="shrink-0" href="/">
             <Image
-              alt={t("marketing.brandName")}
+              alt={t("site.brand")}
               className="h-14 w-auto object-contain"
               height={80}
               priority
@@ -92,86 +86,65 @@ export function WesalAuthShell({ children }: { children: ReactNode }) {
         </div>
 
         <footer className="legacy-auth-footer mt-8 text-center text-[11px]">
-          <span>{t("marketing.footer.copyright")}</span>
+          <span>{t("site.footer.rights")}</span>
           <span aria-hidden="true"> · </span>
-          <Link href="/privacy">{t("marketing.footer.privacy")}</Link>
+          <Link href="/privacy">{t("site.footer.privacy")}</Link>
           <span aria-hidden="true"> · </span>
-          <Link href="/data-deletion">
-            {t("marketing.footer.dataDeletion")}
-          </Link>
+          <Link href="/data-deletion">{t("site.footer.dataDeletion")}</Link>
           <span aria-hidden="true"> · </span>
-          <Link href="/terms">{t("marketing.footer.terms")}</Link>
+          <Link href="/terms">{t("site.footer.terms")}</Link>
         </footer>
       </section>
 
-      <aside className="legacy-auth-visual relative order-2 hidden min-h-svh overflow-hidden lg:block">
-        <div className="legacy-auth-glow-blue pointer-events-none absolute -top-[10%] -right-[10%] h-[520px] w-[520px] rounded-full" />
-        <div className="legacy-auth-glow-cyan pointer-events-none absolute -bottom-[15%] -left-[10%] h-[440px] w-[440px] rounded-full" />
-        <div className="legacy-auth-grid pointer-events-none absolute inset-0 opacity-40" />
-
-        <div className="pointer-events-none absolute inset-0 grid place-items-center">
-          <div className="relative aspect-square w-[min(560px,80%)]">
-            <div className="legacy-orbit-ring--slow absolute inset-0 rounded-full border border-[rgba(90,140,255,0.28)]">
-              <div className="absolute top-0 left-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan-300 shadow-[0_0_14px_#22D3EE]" />
+      <aside className="wesal-site relative order-2 hidden min-h-svh overflow-hidden lg:flex lg:flex-col">
+        <AuroraBackground intensity="vivid" />
+        <GridPattern
+          className="absolute inset-0 stroke-white/5 [mask-image:radial-gradient(70%_60%_at_50%_40%,white,transparent)]"
+          height={56}
+          width={56}
+        />
+        <div className="relative flex flex-1 flex-col justify-center p-10 lg:p-14">
+          <div className="relative max-w-md overflow-hidden rounded-3xl border border-white/10 bg-background/50 p-8 backdrop-blur-xl">
+            <div className="flex gap-3">
+              {channelIcons.map(({ Icon, background }) => (
+                <span
+                  className="grid size-11 place-items-center rounded-2xl border border-white/10 shadow-xl"
+                  key={Icon.displayName}
+                  style={{ background }}
+                >
+                  <Icon className="size-5" color="white" />
+                </span>
+              ))}
             </div>
-            <div className="legacy-orbit-ring--rev absolute inset-[12%] rounded-full border border-[rgba(90,140,255,0.22)] border-dashed" />
-            {channelIcons.map(({ Icon, background }, index) => (
-              <span
-                className={`legacy-float-y absolute grid h-12 w-12 place-items-center rounded-2xl border border-white/10 text-white shadow-xl ${iconPositions[index]}`}
-                key={Icon.displayName ?? String(index)}
-                style={{ animationDelay: `${index * 0.4}s`, background }}
-              >
-                <Icon className="h-5 w-5" color="white" />
-              </span>
-            ))}
-            <div className="absolute inset-0 grid place-items-center">
-              <div className="relative">
-                <div className="legacy-orb-pulse absolute h-[140px] w-[140px] rounded-full" />
-                <div className="legacy-auth-mark grid h-[112px] w-[112px] place-items-center rounded-full">
-                  <Image
-                    alt=""
-                    className="h-[76px] w-[76px] rounded-full object-cover"
-                    height={96}
-                    src="/assets/wesal/wesal-mark.png"
-                    width={96}
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="relative flex min-h-svh flex-col p-8 lg:p-12">
-          <div className="mt-auto max-w-md">
             {visual.badge && (
-              <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-[rgba(90,140,255,0.22)] bg-white/6 px-3 py-1.5 font-bold text-[11px] text-cyan-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 shadow-[0_0_8px_#22D3EE]" />
+              <span className="mt-6 inline-flex items-center gap-2 rounded-full border border-brand/40 bg-brand/10 px-3 py-1.5 font-semibold text-brand text-xs">
                 {visual.badge}
               </span>
             )}
-            <h2 className="font-extrabold text-2xl text-white leading-[1.3] lg:text-3xl">
+            <h2 className="mt-6 font-bold text-3xl text-white leading-snug">
               {visual.title}
             </h2>
-            <p className="mt-3 text-[14px] text-slate-300 leading-[1.9]">
+            <p className="mt-3 text-muted-foreground leading-7">
               {visual.subtitle}
             </p>
-            <ul className="mt-5 space-y-2.5">
+            <ul className="mt-6 space-y-3">
               {visual.bullets.map((bullet, index) => (
                 <li
-                  className="flex items-center gap-2.5 text-[13px] text-slate-200"
+                  className="flex items-center gap-2.5 text-sm text-white/90"
                   key={String(index)}
                 >
-                  <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-cyan-300/15 text-cyan-300">
-                    <Check className="h-3 w-3" />
+                  <span className="grid size-5 shrink-0 place-items-center rounded-full bg-brand/20 text-brand">
+                    <Check className="size-3" />
                   </span>
                   {bullet}
                 </li>
               ))}
             </ul>
-            <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-[rgba(90,140,255,0.22)] bg-white/6 px-3 py-1.5 font-bold text-[11px] text-slate-300">
-              <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 shadow-[0_0_8px_#22D3EE]" />
-              {t("marketing.brandName")}
-            </div>
+            <p className="mt-8 inline-flex items-center gap-2 text-brand text-sm">
+              <BadgeCheck aria-hidden className="size-4" />
+              {t("site.footer.metaBadge")}
+            </p>
+            <BorderBeam duration={10} size={140} />
           </div>
         </div>
       </aside>

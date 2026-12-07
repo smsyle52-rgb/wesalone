@@ -30,6 +30,12 @@ export const PUBLIC_ROUTES = [
   "/privacy",
   "/terms",
   "/contact",
+  // Public site pages (features/site): the cookie policy must be readable
+  // before anyone accepts or rejects cookies, and the trust center and
+  // industry pages are for visitors without an account.
+  "/cookies",
+  "/trust",
+  "/sectors",
   // Wesal: staff open it on their phone to install the app (PWA).
   "/install",
   "/login",

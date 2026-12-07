@@ -12,7 +12,8 @@ import type { SearchParams } from "nuqs/server"
 import { ExpiredBanner } from "@/components/expired-banner"
 import { WorkspaceDeletionPendingToast } from "@/components/workspace-deletion-pending-toast"
 import { isCloud } from "@/env"
-import { MarketingHome } from "@/features/marketing/marketing-home"
+import { HomePage } from "@/features/site/home-page"
+import { buildSiteMetadata } from "@/features/site/metadata"
 import { AccountRail } from "@/features/workspaces/components/account-rail"
 import { DeletedWorkspaces } from "@/features/workspaces/components/deleted-workspaces"
 import { HomeTemplatesPanel } from "@/features/workspaces/components/home-templates-panel"
@@ -37,15 +38,10 @@ import {
 // English behind `?lang=en`. Without these alternates a crawler has no way to
 // discover it: Google reviewed wesal.one, got the Arabic page, and rejected a
 // startup-credit application saying it could not identify the product.
-export const metadata: Metadata = {
-  alternates: {
-    canonical: "/",
-    languages: {
-      ar: "/",
-      en: "/?lang=en",
-      "x-default": "/",
-    },
-  },
+// buildSiteMetadata adds the alternates plus title, description and sharing
+// cards from `site.meta`.
+export function generateMetadata(): Promise<Metadata> {
+  return buildSiteMetadata("home", "/")
 }
 
 /** The Templates tab is wider so its store cards keep a readable width. */
@@ -61,7 +57,7 @@ export default async function MainPage({
 }) {
   const userAndWorkspaces = await getCurrentUserAndHostScopedWorkspaces()
   if (!userAndWorkspaces) {
-    return <MarketingHome />
+    return <HomePage />
   }
 
   const { user, allWorkspaces, allWorkspaceMembers } = userAndWorkspaces

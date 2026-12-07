@@ -126,6 +126,7 @@
     "lodash.unset": "^4.18.0",
     "lucide-react": "catalog:",
     "mime-types": "catalog:",
+    "motion": "catalog:",
     "next": "catalog:",
     "next-intl": "^4.14.8",
     "next-safe-action": "^8.7.3",
