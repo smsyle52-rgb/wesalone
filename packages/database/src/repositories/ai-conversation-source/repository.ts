@@ -4,7 +4,11 @@ import type {
   AIConversationSourceStatus,
   AIConversationSourceType,
 } from "../../partials"
-import { aiConversationSourceModel, attachmentModel } from "../../schema"
+import {
+  aiConversationSourceModel,
+  attachmentModel,
+  messageModel,
+} from "../../schema"
 import type { AttachmentModel } from "../../types"
 
 export type AiConversationSourceModel =
@@ -171,5 +175,26 @@ export class ConversationSourceRepository {
       orderBy: { createdAt: "desc" },
       limit: params.limit,
     })
+  }
+
+  /** The subset of `messageIds` that the contact sent (incoming messages). */
+  async findIncomingMessageIds(params: {
+    messageIds: string[]
+    workspaceId: string
+  }): Promise<Set<string>> {
+    if (params.messageIds.length === 0) {
+      return new Set()
+    }
+    const rows = await this.client
+      .select({ id: messageModel.id })
+      .from(messageModel)
+      .where(
+        and(
+          eq(messageModel.workspaceId, params.workspaceId),
+          inArray(messageModel.id, params.messageIds),
+          eq(messageModel.messageType, "incoming"),
+        ),
+      )
+    return new Set(rows.map((row) => row.id))
   }
 }

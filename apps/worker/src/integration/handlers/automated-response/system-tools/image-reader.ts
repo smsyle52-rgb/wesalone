@@ -28,7 +28,7 @@ import {
   type ReplyModelProviderInfo,
 } from "../../../../lib/ai/reply-model"
 import { logger } from "../../../../lib/logger"
-import { resolveImageAttachment } from "./context-sources/image-source"
+import { resolveImageAttachments } from "./context-sources/image-source"
 
 function isArabicLanguage(language?: string): boolean {
   return language?.toLowerCase().startsWith("ar") ?? false
@@ -51,6 +51,8 @@ function getImageReaderCopy(language?: string) {
         "إذا لم يطرح المستخدم سؤالًا محددًا، فصف باختصار ما في الصورة واذكر ما يبدو أن العميل يريده منها بحسب سياق المحادثة (صنف يسأل عنه، إيصال دفع، مشكلة، مستند).",
       outputImage: "الصورة",
       outputAnalysis: "التحليل",
+      burstIntro: (count: number) =>
+        `العميل أرسل ${count} صور مع بعض، وهذا تحليل كل صورة بترتيب الإرسال. رد عليها كلها مع بعض:`,
       outputFollowUp:
         "متابعة: استخدم هذا التحليل لتكمل خدمة العميل ضمن المحادثة نفسها وبحسب تعليماتك: اربط الصورة بما كان يطلبه وأجب أو اتخذ الخطوة التالية. لا تسأله أي تفصيل يريد معرفته عن الصورة إلا إذا كان قصده غير واضح فعلًا.",
       missingContext: "يمكنني قراءة الصور فقط عند توفر سياق المحادثة.",
@@ -79,6 +81,8 @@ function getImageReaderCopy(language?: string) {
       "If the user did not ask a specific question, briefly describe the image and say what the customer most likely wants from it given the conversation (a product they are asking about, a payment receipt, a problem, a document).",
     outputImage: "Image",
     outputAnalysis: "Analysis",
+    burstIntro: (count: number) =>
+      `The customer sent ${count} images together; here is each one in the order sent. Answer them all together:`,
     outputFollowUp:
       "Follow-up: Use this analysis to keep serving the customer in the same conversation and under your instructions: tie the image to what they were asking for and answer or take the next step. Do not ask which detail of the image they want unless their intent is genuinely unclear.",
     missingContext:
@@ -238,6 +242,33 @@ function buildImageReaderJobId(input: {
   )}`
 }
 
+type ImageReadResult =
+  | { analysis: string; ok: true }
+  | { message: string; ok: false }
+
+/** Several images read in one call: one analysis each, in the order sent. */
+export function formatBurstToolOutput(props: {
+  fileOnlyTrigger: boolean
+  language?: string
+  results: { attachment: AttachmentModel; result: ImageReadResult }[]
+}): string {
+  const copy = getImageReaderCopy(props.language)
+  const total = props.results.length
+  const output = [copy.burstIntro(total)]
+  props.results.forEach(({ attachment, result }, index) => {
+    const title = getReadableImageTitle(attachment, props.language)
+    output.push(
+      `${copy.outputImage} ${index + 1}/${total} (${title}): ${
+        result.ok ? result.analysis : result.message
+      }`,
+    )
+  })
+  if (props.fileOnlyTrigger) {
+    output.push(copy.outputFollowUp)
+  }
+  return output.join("\n")
+}
+
 export function createImageReaderExecutor(options: {
   abortSignal?: AbortSignal
   conversationContext?: string
@@ -253,136 +284,179 @@ export function createImageReaderExecutor(options: {
       return copy.missingContext
     }
 
-    let reservation:
-      | Awaited<ReturnType<typeof usageMeteringService.reserve>>
-      | undefined
+    const readOne = async (
+      attachment: AttachmentModel,
+    ): Promise<ImageReadResult> => {
+      let reservation:
+        | Awaited<ReturnType<typeof usageMeteringService.reserve>>
+        | undefined
+      try {
+        // A lazily-ingested image is still a provider URL: store it now, the
+        // analysis job reads the object from storage.
+        const stored = await ensureAttachmentStored({
+          attachmentId: attachment.id,
+          workspaceId: context.workspaceId,
+          messageCreatedAt: attachment.messageCreatedAt,
+          originPath: attachment.originPath,
+        })
+        if (!stored) {
+          return {
+            ok: false,
+            message:
+              "I couldn't find a supported image in this conversation yet.",
+          }
+        }
+
+        const prompt = buildVisionPrompt({
+          attachment,
+          conversationContext: options.conversationContext,
+          fileOnlyTrigger: options.fileOnlyTrigger,
+          input: args,
+          language: options.language,
+        })
+
+        const queryHash = createHash("sha256")
+          .update(`${args.query}:${args.imageContext ?? ""}`)
+          .digest("hex")
+          .slice(0, 16)
+        reservation = await usageMeteringService.reserve({
+          workspaceId: context.workspaceId,
+          operationId: `image-reader:${context.conversationId}:${options.triggerMessageId ?? attachment.id}:${attachment.id}:${queryHash}`,
+          category: "image_analysis",
+          provider: getProviderName(options.providerInfo),
+          model: options.modelId,
+          metadata: {
+            conversationId: context.conversationId,
+            attachmentId: attachment.id,
+          },
+        })
+
+        const job = await heavyQueue.add(
+          HeavyJobAction.analyzeImage,
+          {
+            type: HeavyJobAction.analyzeImage,
+            data: {
+              workspaceId: context.workspaceId,
+              originPath: stored.originPath,
+              mimeType: stored.mimeType ?? attachment.mimeType,
+              sizeBytes: stored.size ?? attachment.size,
+              prompt,
+              providerInfo: options.providerInfo,
+            },
+          },
+          {
+            ...getHeavyJobOptions(HeavyJobAction.analyzeImage),
+            jobId: buildImageReaderJobId({
+              attachmentId: attachment.id,
+              conversationId: context.conversationId,
+              prompt,
+              providerInfo: options.providerInfo,
+            }),
+          },
+        )
+
+        if (!(job && typeof job === "object" && "waitUntilFinished" in job)) {
+          throw new Error("Heavy queue did not return a waitable image job")
+        }
+
+        const rawResult = await waitForJobCompletionWithRetries(
+          job,
+          heavyQueue,
+          getQueueEvents(queueNames.enum.heavy),
+          getHeavyJobCompletionWaitTimeoutMs(
+            HeavyJobAction.analyzeImage,
+            env.HEAVY_JOB_WAIT_TIMEOUT_MS,
+          ),
+        )
+        const result = heavyAnalyzeImageResultSchema.parse(rawResult)
+        const analysis = result.analysis.trim()
+        // The model ran in the heavy worker; it reports the tokens back so the
+        // merchant is billed here, where the reservation lives.
+        await usageMeteringService.settleLanguage(reservation, {
+          inputTokens: result.usage?.inputTokens,
+          outputTokens: result.usage?.outputTokens,
+          cachedInputTokens: result.usage?.cachedInputTokens,
+          reasoningTokens: result.usage?.reasoningTokens,
+        })
+        reservation = undefined
+        if (!analysis) {
+          return { ok: false, message: copy.emptyAnalysis }
+        }
+        return { ok: true, analysis }
+      } catch (error) {
+        if (reservation) {
+          await usageMeteringService.release(reservation, error)
+        }
+        if (error instanceof MediaNotReadyError) {
+          return {
+            ok: false,
+            message:
+              "The image is still being fetched. Please ask again in a moment.",
+          }
+        }
+        logger.error(
+          {
+            error: normalizeError(error),
+            conversationId: context.conversationId,
+            workspaceId: context.workspaceId,
+            provider: getProviderName(options.providerInfo),
+            modelId: options.modelId,
+          },
+          "[image-reader] image tool execution failed",
+        )
+        return { ok: false, message: copy.failedAnalysis }
+      }
+    }
+
+    let attachments: AttachmentModel[]
     try {
-      const attachment = await resolveImageAttachment({
+      attachments = await resolveImageAttachments({
         workspaceId: context.workspaceId,
         conversationId: context.conversationId,
         messageId: options.triggerMessageId,
         query: args.query,
         sourceHint: args.imageContext,
       })
-
-      if (!attachment) {
-        return copy.unsupportedImage
-      }
-
-      // A lazily-ingested image is still a provider URL: store it now, the
-      // analysis job reads the object from storage.
-      const stored = await ensureAttachmentStored({
-        attachmentId: attachment.id,
-        workspaceId: context.workspaceId,
-        messageCreatedAt: attachment.messageCreatedAt,
-        originPath: attachment.originPath,
-      })
-      if (!stored) {
-        return "I couldn't find a supported image in this conversation yet."
-      }
-
-      const prompt = buildVisionPrompt({
-        attachment,
-        conversationContext: options.conversationContext,
-        fileOnlyTrigger: options.fileOnlyTrigger,
-        input: args,
-        language: options.language,
-      })
-
-      const queryHash = createHash("sha256")
-        .update(`${args.query}:${args.imageContext ?? ""}`)
-        .digest("hex")
-        .slice(0, 16)
-      reservation = await usageMeteringService.reserve({
-        workspaceId: context.workspaceId,
-        operationId: `image-reader:${context.conversationId}:${options.triggerMessageId ?? attachment.id}:${attachment.id}:${queryHash}`,
-        category: "image_analysis",
-        provider: getProviderName(options.providerInfo),
-        model: options.modelId,
-        metadata: {
-          conversationId: context.conversationId,
-          attachmentId: attachment.id,
-        },
-      })
-
-      const job = await heavyQueue.add(
-        HeavyJobAction.analyzeImage,
-        {
-          type: HeavyJobAction.analyzeImage,
-          data: {
-            workspaceId: context.workspaceId,
-            originPath: stored.originPath,
-            mimeType: stored.mimeType ?? attachment.mimeType,
-            sizeBytes: stored.size ?? attachment.size,
-            prompt,
-            providerInfo: options.providerInfo,
-          },
-        },
-        {
-          ...getHeavyJobOptions(HeavyJobAction.analyzeImage),
-          jobId: buildImageReaderJobId({
-            attachmentId: attachment.id,
-            conversationId: context.conversationId,
-            prompt,
-            providerInfo: options.providerInfo,
-          }),
-        },
-      )
-
-      if (!(job && typeof job === "object" && "waitUntilFinished" in job)) {
-        throw new Error("Heavy queue did not return a waitable image job")
-      }
-
-      const rawResult = await waitForJobCompletionWithRetries(
-        job,
-        heavyQueue,
-        getQueueEvents(queueNames.enum.heavy),
-        getHeavyJobCompletionWaitTimeoutMs(
-          HeavyJobAction.analyzeImage,
-          env.HEAVY_JOB_WAIT_TIMEOUT_MS,
-        ),
-      )
-      const result = heavyAnalyzeImageResultSchema.parse(rawResult)
-      const analysis = result.analysis.trim()
-      // The model ran in the heavy worker; it reports the tokens back so the
-      // merchant is billed here, where the reservation lives.
-      await usageMeteringService.settleLanguage(reservation, {
-        inputTokens: result.usage?.inputTokens,
-        outputTokens: result.usage?.outputTokens,
-        cachedInputTokens: result.usage?.cachedInputTokens,
-        reasoningTokens: result.usage?.reasoningTokens,
-      })
-      reservation = undefined
-      if (!analysis) {
-        return copy.emptyAnalysis
-      }
-
-      return formatToolOutput({
-        attachment,
-        analysis,
-        fileOnlyTrigger: options.fileOnlyTrigger,
-        language: options.language,
-      })
     } catch (error) {
-      if (reservation) {
-        await usageMeteringService.release(reservation, error)
-      }
-      if (error instanceof MediaNotReadyError) {
-        return "The image is still being fetched. Please ask again in a moment."
-      }
-      const normalizedError = normalizeError(error)
       logger.error(
         {
-          error: normalizedError,
+          error: normalizeError(error),
           conversationId: context.conversationId,
           workspaceId: context.workspaceId,
-          provider: getProviderName(options.providerInfo),
-          modelId: options.modelId,
         },
-        "[image-reader] image tool execution failed",
+        "[image-reader] image lookup failed",
       )
-
       return copy.failedAnalysis
     }
+
+    const [first] = attachments
+    if (!first) {
+      return copy.unsupportedImage
+    }
+
+    if (attachments.length === 1) {
+      const result = await readOne(first)
+      if (!result.ok) {
+        return result.message
+      }
+      return formatToolOutput({
+        attachment: first,
+        analysis: result.analysis,
+        fileOnlyTrigger: options.fileOnlyTrigger,
+        language: options.language,
+      })
+    }
+
+    const results = await Promise.all(
+      attachments.map(async (attachment) => ({
+        attachment,
+        result: await readOne(attachment),
+      })),
+    )
+    return formatBurstToolOutput({
+      fileOnlyTrigger: options.fileOnlyTrigger,
+      language: options.language,
+      results,
+    })
   }
 }

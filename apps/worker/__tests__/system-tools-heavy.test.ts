@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest"
 const mocks = vi.hoisted(() => ({
   getContextSourceAdapter: vi.fn(),
   heavyQueueAdd: vi.fn(),
-  resolveImageAttachment: vi.fn(),
+  resolveImageAttachments: vi.fn(),
 }))
 
 vi.mock("@chatbotx.io/worker-config", async (importOriginal) => {
@@ -34,7 +34,7 @@ vi.mock(
 vi.mock(
   "../src/integration/handlers/automated-response/system-tools/context-sources/image-source",
   () => ({
-    resolveImageAttachment: mocks.resolveImageAttachment,
+    resolveImageAttachments: mocks.resolveImageAttachments,
   }),
 )
 
@@ -111,14 +111,16 @@ describe("heavy system tools", () => {
       integrationId: "integration-1",
       model: "vision-model",
     }
-    mocks.resolveImageAttachment.mockResolvedValue({
-      id: "attachment-1",
-      messageId: "message-1",
-      name: "receipt.png",
-      originPath: "images/receipt.png",
-      mimeType: "image/png",
-      size: 1024,
-    })
+    mocks.resolveImageAttachments.mockResolvedValue([
+      {
+        id: "attachment-1",
+        messageId: "message-1",
+        name: "receipt.png",
+        originPath: "images/receipt.png",
+        mimeType: "image/png",
+        size: 1024,
+      },
+    ])
     mocks.heavyQueueAdd.mockResolvedValue({
       waitUntilFinished: vi.fn().mockResolvedValue({
         analysis: "The image shows a receipt total.",
@@ -157,14 +159,16 @@ describe("heavy system tools", () => {
       integrationId: "integration-1",
       model: "vision-model",
     }
-    mocks.resolveImageAttachment.mockResolvedValue({
-      id: "attachment-1",
-      messageId: "message-1",
-      name: "receipt.png",
-      originPath: "images/receipt.png",
-      mimeType: "image/png",
-      size: 1024,
-    })
+    mocks.resolveImageAttachments.mockResolvedValue([
+      {
+        id: "attachment-1",
+        messageId: "message-1",
+        name: "receipt.png",
+        originPath: "images/receipt.png",
+        mimeType: "image/png",
+        size: 1024,
+      },
+    ])
     mocks.heavyQueueAdd.mockResolvedValue({
       waitUntilFinished: vi.fn().mockResolvedValue({
         analysis: "The image shows a receipt total.",

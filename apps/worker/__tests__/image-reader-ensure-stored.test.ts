@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(() => ({
   ensureAttachmentStored: vi.fn(),
-  resolveImageAttachment: vi.fn(),
+  resolveImageAttachments: vi.fn(),
   heavyAdd: vi.fn(),
   loggerError: vi.fn(),
 }))
@@ -15,7 +15,7 @@ vi.mock("@chatbotx.io/channel-registry/media-hydration", () => ({
 }))
 vi.mock(
   "../src/integration/handlers/automated-response/system-tools/context-sources/image-source",
-  () => ({ resolveImageAttachment: mocks.resolveImageAttachment }),
+  () => ({ resolveImageAttachments: mocks.resolveImageAttachments }),
 )
 vi.mock("@chatbotx.io/worker-config", () => ({
   HeavyJobAction: { analyzeImage: "analyzeImage" },
@@ -70,7 +70,7 @@ const run = () =>
 describe("image reader — ensure stored", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mocks.resolveImageAttachment.mockResolvedValue(attachment)
+    mocks.resolveImageAttachments.mockResolvedValue([attachment])
     mocks.heavyAdd.mockResolvedValue({ waitUntilFinished: vi.fn() })
   })
 
@@ -142,5 +142,37 @@ describe("image reader — ensure stored", () => {
     )
     expect(mocks.heavyAdd).not.toHaveBeenCalled()
     expect(mocks.loggerError).not.toHaveBeenCalled()
+  })
+})
+
+describe("image reader — a burst of images", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mocks.heavyAdd.mockResolvedValue({ waitUntilFinished: vi.fn() })
+    mocks.ensureAttachmentStored.mockImplementation(
+      async ({ originPath }: { originPath: string }) => ({
+        originPath,
+        mimeType: "image/jpeg",
+        size: 10,
+      }),
+    )
+  })
+
+  it("reads every image the customer sent together, in order", async () => {
+    mocks.resolveImageAttachments.mockResolvedValue([
+      { ...attachment, id: "passport", originPath: "a/passport.jpg" },
+      { ...attachment, id: "residence", originPath: "a/residence.jpg" },
+    ])
+
+    const output = await run()
+
+    expect(mocks.heavyAdd).toHaveBeenCalledTimes(2)
+    const paths = mocks.heavyAdd.mock.calls.map(
+      (call) => (call[1] as { data: { originPath: string } }).data.originPath,
+    )
+    expect(paths).toEqual(["a/passport.jpg", "a/residence.jpg"])
+    expect(output).toContain("2 images")
+    expect(output).toContain("Image 1/2")
+    expect(output).toContain("Image 2/2")
   })
 })
