@@ -47,21 +47,26 @@ export async function Hero() {
             </span>
           </BlurFade>
           <BlurFade delay={0.05}>
+            {/* The H1 is one fixed sentence; the rotating channel line under
+                it is decoration, hidden from screen readers and crawlers. */}
             <h1 className="mt-6 text-balance font-bold text-4xl leading-[1.25] tracking-tight sm:text-5xl lg:text-6xl">
               {t("hero.titleBefore")}{" "}
               <AnimatedGradientText>
                 {t("hero.titleHighlight")}
-              </AnimatedGradientText>{" "}
-              <span className="sr-only">{t("hero.titleAfter")}</span>
-              <span aria-hidden>
-                {t("hero.titleOn")}{" "}
-                <WordRotate
-                  className="pb-2 text-brand"
-                  interval={2.2}
-                  words={t.raw("hero.rotating") as string[]}
-                />
-              </span>
+              </AnimatedGradientText>
+              <span className="sr-only"> {t("hero.titleAfter")}</span>
             </h1>
+            <p
+              aria-hidden
+              className="text-balance font-bold text-4xl leading-[1.25] tracking-tight sm:text-5xl lg:text-6xl"
+            >
+              {t("hero.titleOn")}{" "}
+              <WordRotate
+                className="pb-2 text-brand"
+                interval={2.2}
+                words={t.raw("hero.rotating") as string[]}
+              />
+            </p>
           </BlurFade>
           <p className="mx-auto mt-6 max-w-2xl text-pretty text-lg text-muted-foreground leading-8 lg:mx-0">
             {t("hero.description")}

@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { getTranslations } from "next-intl/server"
 import { SECTOR_SLUGS } from "@/features/site/data"
 import { buildSiteMetadata } from "@/features/site/metadata"
 import { getSectorCopy, SectorPage } from "@/features/site/pages"
@@ -12,11 +13,12 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
   const sector = await getSectorCopy(slug)
+  const t = await getTranslations("site.meta")
   return buildSiteMetadata(
     "sectors",
     `/sectors/${slug}`,
     sector
-      ? { title: `${sector.name} | Wesal One`, description: sector.intro }
+      ? { title: `${sector.name} | ${t("brand")}`, description: sector.intro }
       : undefined,
   )
 }

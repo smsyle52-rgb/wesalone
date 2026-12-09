@@ -1,8 +1,8 @@
 "use client"
 
-import Link from "next/link"
 import { useLocale } from "next-intl"
 import { useId, useState } from "react"
+import { SiteLink } from "@/features/site/components/site-link"
 
 type Labels = {
   messagesLabel: string
@@ -86,12 +86,12 @@ export function LossCalculator({ labels }: { labels: Labels }) {
             {format(hours)}
           </p>
         </div>
-        <Link
+        <SiteLink
           className="mx-auto rounded-full bg-brand px-6 py-3 font-semibold text-brand-foreground"
           href="/auth/sign-up"
         >
           {labels.cta}
-        </Link>
+        </SiteLink>
         <p className="text-muted-foreground text-xs">{labels.note}</p>
       </div>
     </div>

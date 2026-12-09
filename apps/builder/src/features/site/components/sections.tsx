@@ -52,6 +52,7 @@ import { SpotlightCard } from "@/components/velora/spotlight-card"
 import { TextReveal } from "@/components/velora/text-reveal"
 import { Timeline } from "@/components/velora/timeline"
 import {
+  REGISTERED_BUSINESSES,
   SECTOR_SLUGS,
   SECTORS,
   type SectorSlug,
@@ -117,12 +118,26 @@ function FeatureCards({
 export async function StatsBar() {
   const t = await getTranslations("site.stats")
   const stats = [
-    { value: 500, prefix: "+", label: t("companiesLabel") },
+    // Left out until the owner confirms the number (see REGISTERED_BUSINESSES).
+    ...(REGISTERED_BUSINESSES === null
+      ? []
+      : [
+          {
+            value: REGISTERED_BUSINESSES,
+            prefix: "+",
+            label: t("companiesLabel"),
+          },
+        ]),
     { value: 3, label: t("channelsLabel") },
-    { value: 8, label: t("sectorsLabel") },
+    { value: SECTOR_SLUGS.length, label: t("sectorsLabel") },
   ]
   return (
-    <div className="mx-auto grid max-w-5xl grid-cols-2 gap-6 px-5 lg:grid-cols-4">
+    <div
+      className={cn(
+        "mx-auto grid max-w-5xl gap-6 px-5",
+        stats.length === 3 ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-3",
+      )}
+    >
       {stats.map((stat) => (
         <div className="text-center" key={stat.label}>
           <p className="font-bold text-4xl tabular-nums" dir="ltr">

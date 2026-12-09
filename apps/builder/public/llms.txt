@@ -1,8 +1,8 @@
 # Wesal One (وصال ون)
 
-> Wesal One is an Arabic-first SaaS platform that gives businesses an AI employee for sales and customer service on WhatsApp, Facebook Messenger and Instagram. The AI employee answers customers 24/7 from the business's own knowledge base, books appointments, creates orders, and hands conversations to human staff when needed. Wesal One is a Meta-approved Tech Provider and connects channels only through Meta's official APIs (WhatsApp Business Platform). More than 500 businesses have signed up.
+> Wesal One is an Arabic-first SaaS platform that gives businesses an AI employee for sales and customer service on WhatsApp, Facebook Messenger and Instagram. The AI employee answers customers 24/7 from the business's own knowledge base, books appointments, creates orders, and hands conversations to human staff when needed. Wesal One is a Meta-approved Tech Provider and connects channels only through Meta's official APIs (WhatsApp Business Platform).
 
-وصال ون منصة عربية تعطي الشركات موظفاً ذكياً للمبيعات وخدمة العملاء على واتساب وماسنجر وإنستغرام. يرد على العملاء على مدار الساعة من معلومات الشركة نفسها، يحجز المواعيد، ينشئ الطلبات، ويحوّل المحادثة للموظف البشري عند الحاجة. وصال ون مزوّد تقني معتمد من ميتا، وسجّلت فيها أكثر من 500 شركة.
+وصال ون منصة عربية تعطي الشركات موظفاً ذكياً للمبيعات وخدمة العملاء على واتساب وماسنجر وإنستغرام. يرد على العملاء على مدار الساعة من معلومات الشركة نفسها، يحجز المواعيد، ينشئ الطلبات، ويحوّل المحادثة للموظف البشري عند الحاجة. وصال ون مزوّد تقني معتمد من ميتا.
 
 ## Key facts
 
@@ -13,7 +13,7 @@
 - Pricing: 3-day free trial; paid plans (USD/month) Starter $19, Growth $49, Professional $140, Business custom. Yearly billing is discounted.
 - Hosting: trusted cloud infrastructure from AWS and Google Cloud; connections over HTTPS; every business's data isolated in its own workspace
 - AI: replies use models from leading providers such as Google and OpenAI; data is never sold or shared for advertising
-- Support: support@wesal.one, WhatsApp +967 775 324 950
+- Support: admin@wesal.one, WhatsApp +967 775 324 950
 - First customer: the company's own store, Brayd, where the AI employee handled hundreds of conversations without intervention
 
 ## Features

@@ -1,9 +1,9 @@
 "use client"
 
 import { Menu, X } from "lucide-react"
-import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { type ReactNode, useEffect, useState } from "react"
+import { SiteLink } from "@/features/site/components/site-link"
 import { cn } from "@/lib/utils"
 import { LanguageSwitch } from "./language-switch"
 import { ThemeSwitch } from "./theme-switch"
@@ -50,30 +50,30 @@ export function SiteNavbar({ logo }: { logo: ReactNode }) {
         <ul className="hidden flex-1 items-center gap-1 lg:flex">
           {links.map((link) => (
             <li key={link.href}>
-              <Link
+              <SiteLink
                 className="rounded-full px-3 py-2 text-muted-foreground text-sm transition-colors hover:text-foreground"
                 href={link.href}
               >
                 {t(link.key)}
-              </Link>
+              </SiteLink>
             </li>
           ))}
         </ul>
         <div className="ms-auto hidden items-center gap-3 lg:flex">
           <ThemeSwitch />
           <LanguageSwitch />
-          <Link
+          <SiteLink
             className="px-2 font-medium text-sm hover:text-brand"
             href="/auth/sign-in"
           >
             {t("signIn")}
-          </Link>
-          <Link
+          </SiteLink>
+          <SiteLink
             className="rounded-full bg-brand px-4 py-2 font-semibold text-brand-foreground text-sm shadow-brand/30 shadow-lg transition hover:brightness-110"
             href="/auth/sign-up"
           >
             {t("start")}
-          </Link>
+          </SiteLink>
         </div>
         <button
           aria-expanded={open}
@@ -90,38 +90,38 @@ export function SiteNavbar({ logo }: { logo: ReactNode }) {
           <ul className="flex flex-col py-3">
             {links.map((link) => (
               <li key={link.href}>
-                <Link
+                <SiteLink
                   className="block rounded-lg px-2 py-3 font-medium"
                   href={link.href}
                   onClick={() => setOpen(false)}
                 >
                   {t(link.key)}
-                </Link>
+                </SiteLink>
               </li>
             ))}
             <li>
-              <Link
+              <SiteLink
                 className="block rounded-lg px-2 py-3 font-medium"
                 href="/contact"
                 onClick={() => setOpen(false)}
               >
                 {t("contact")}
-              </Link>
+              </SiteLink>
             </li>
           </ul>
           <div className="flex flex-col gap-3">
-            <Link
+            <SiteLink
               className="rounded-full bg-brand px-4 py-3 text-center font-semibold text-brand-foreground"
               href="/auth/sign-up"
             >
               {t("start")}
-            </Link>
-            <Link
+            </SiteLink>
+            <SiteLink
               className="rounded-full border border-border px-4 py-3 text-center font-medium"
               href="/auth/sign-in"
             >
               {t("signIn")}
-            </Link>
+            </SiteLink>
             <div className="flex items-center justify-center gap-3">
               <ThemeSwitch />
               <LanguageSwitch />

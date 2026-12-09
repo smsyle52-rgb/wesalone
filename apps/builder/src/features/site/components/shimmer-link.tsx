@@ -1,5 +1,5 @@
-import Link from "next/link"
 import type { ReactNode } from "react"
+import { SiteLink } from "@/features/site/components/site-link"
 import { cn } from "@/lib/utils"
 
 /**
@@ -17,7 +17,7 @@ export function ShimmerLink({
   className?: string
 }) {
   return (
-    <Link
+    <SiteLink
       className={cn(
         "group/shimmer relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-brand px-7 py-3.5 font-semibold text-brand-foreground shadow-brand/40 shadow-xl transition-[transform,box-shadow] duration-300 hover:scale-[1.03] hover:shadow-2xl hover:shadow-brand/50 active:scale-[0.98]",
         className,
@@ -29,6 +29,6 @@ export function ShimmerLink({
         className="absolute inset-0 bg-[length:250%_100%] bg-[linear-gradient(110deg,transparent_30%,rgba(255,255,255,0.35)_50%,transparent_70%)] motion-safe:animate-shimmer"
       />
       <span className="relative">{children}</span>
-    </Link>
+    </SiteLink>
   )
 }

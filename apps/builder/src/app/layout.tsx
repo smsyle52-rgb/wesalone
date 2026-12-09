@@ -1,7 +1,8 @@
 import { UiProvider } from "@chatbotx.io/ui"
 import type { Metadata, Viewport } from "next"
+import { headers } from "next/headers"
 import { NextIntlClientProvider } from "next-intl"
-import { getLocale } from "next-intl/server"
+import { getLocale, getMessages } from "next-intl/server"
 import type { ReactNode } from "react"
 import { DataTableLabelsBridge } from "@/components/data-table-labels-bridge"
 import { FormOptionalLabelBridge } from "@/components/form-optional-label-bridge"
@@ -9,6 +10,8 @@ import { PublicEnvScript } from "@/components/public-env-script"
 import { SupportChatScript } from "@/components/support-chat-script"
 import { TimezoneSync } from "@/components/timezone-sync"
 import { env } from "@/env"
+import { pickSiteClientMessages } from "@/features/site/client-messages"
+import { isSitePath } from "@/features/site/data"
 import { TemplateInstallIntentGuard } from "@/features/templates/components/template-install-intent-guard"
 import { TenantProvider } from "@/features/tenant"
 import { getTenantSettings } from "@/features/tenant/utils"
@@ -51,6 +54,19 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 
+/** The request's pathname, from the `x-url` header the middleware sets. */
+async function getRequestPathname() {
+  const url = (await headers()).get("x-url")
+  if (!url) {
+    return ""
+  }
+  try {
+    return new URL(url).pathname
+  } catch {
+    return ""
+  }
+}
+
 type Props = {
   children: ReactNode
 }
@@ -64,6 +80,11 @@ export default async function RootLayout({ children }: Props) {
   const isBuilderDomain =
     domain === new URL(env.NEXT_PUBLIC_BUILDER_URL).hostname
   const pancakeChatPageId = env.NEXT_PUBLIC_PANCAKE_CHAT_PAGE_ID
+  // Public site pages send only the site's messages to the browser; every
+  // other page inherits the whole catalog (undefined = inherit).
+  const clientMessages = isSitePath(await getRequestPathname())
+    ? pickSiteClientMessages(await getMessages())
+    : undefined
 
   return (
     <html dir={dir} lang={locale} suppressHydrationWarning>
@@ -94,7 +115,7 @@ export default async function RootLayout({ children }: Props) {
         <TenantProvider settings={tenantSettings}>
           <DirectionProvider direction={dir}>
             <UiProvider>
-              <NextIntlClientProvider>
+              <NextIntlClientProvider messages={clientMessages}>
                 <FormOptionalLabelBridge>
                   <DataTableLabelsBridge>
                     <QueryProvider>

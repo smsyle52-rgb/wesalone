@@ -28,6 +28,11 @@ export async function SiteJsonLd() {
       logo: `${siteConfig.url}/assets/wesal/wesal-logo.png`,
       description: t("meta.homeDescription"),
       email: SUPPORT_EMAIL,
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: "Sana'a",
+        addressCountry: "YE",
+      },
       sameAs: activeSocialLinks()
         .filter(([network]) => network !== "whatsapp")
         .map(([, url]) => url),

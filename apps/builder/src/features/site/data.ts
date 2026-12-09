@@ -5,7 +5,28 @@
  */
 
 export const SUPPORT_WHATSAPP = "967775324950"
-export const SUPPORT_EMAIL = "support@wesal.one"
+export const SUPPORT_EMAIL = "admin@wesal.one"
+
+/**
+ * The founder card on the About page. A missing photo shows initials and a
+ * missing LinkedIn URL hides the link, so the card is complete either way.
+ */
+export const FOUNDER = {
+  name: "Sadeq Hussein Saleh Alotumi",
+  initials: "SA",
+  // TODO(owner): add the photo as public/brand/founder.jpg, then set
+  // "/brand/founder.jpg" here.
+  photo: null as string | null,
+  // TODO(owner): the LinkedIn profile URL.
+  linkedin: null as string | null,
+}
+
+/**
+ * Registered businesses, shown on the home stats bar and the About page.
+ * TODO(owner): confirm the number. Until then it is null and every place that
+ * would show it is left out, so no unconfirmed figure is published.
+ */
+export const REGISTERED_BUSINESSES: number | null = null
 
 export const whatsappUrl = (text?: string) =>
   text
@@ -92,3 +113,8 @@ export const PUBLIC_PATHS = [
   "/cookies",
   "/data-deletion",
 ] as const
+
+const publicPathSet = new Set<string>(PUBLIC_PATHS)
+
+/** Whether a pathname is one of the public site's pages. */
+export const isSitePath = (pathname: string) => publicPathSet.has(pathname)

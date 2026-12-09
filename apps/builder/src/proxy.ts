@@ -8,7 +8,7 @@ import { headers } from "next/headers"
 import { type NextRequest, NextResponse } from "next/server"
 import { LOCALE_COOKIE, LOCALE_QUERY_PARAM, parseLocale } from "@/i18n/config"
 import { auth } from "@/lib/auth/auth"
-import { isPublicRoute } from "@/lib/public-routes"
+import { isPublicRoute, isUnknownRoute } from "@/lib/public-routes"
 import { httpLogger } from "./lib/log"
 
 const signinPath = "/auth/sign-in"
@@ -41,7 +41,7 @@ export async function proxy(request: NextRequest) {
 
   const { pathname, search } = request.nextUrl
 
-  if (isPublicRoute(pathname)) {
+  if (isPublicRoute(pathname) || isUnknownRoute(pathname)) {
     return attachProxyUrl(request)
   }
 

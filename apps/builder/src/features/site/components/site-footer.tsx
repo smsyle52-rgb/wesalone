@@ -3,9 +3,9 @@ import {
   SiInstagram,
   SiWhatsapp,
 } from "@icons-pack/react-simple-icons"
-import { BadgeCheck, Mail, MessageCircle } from "lucide-react"
-import Link from "next/link"
+import { BadgeCheck, Mail, MapPin, MessageCircle } from "lucide-react"
 import { getTranslations } from "next-intl/server"
+import { SiteLink } from "@/features/site/components/site-link"
 import {
   activeSocialLinks,
   SECTOR_SLUGS,
@@ -72,6 +72,10 @@ export async function SiteFooter() {
               <Mail aria-hidden className="size-4" />
               {SUPPORT_EMAIL}
             </a>
+            <span className="inline-flex items-center gap-2">
+              <MapPin aria-hidden className="size-4" />
+              {t("pages.contact.addressValue")}
+            </span>
           </div>
           <div>
             <p className="mb-3 font-semibold text-sm">{t("footer.followUs")}</p>
@@ -133,9 +137,9 @@ function FooterColumn({
       <ul className="space-y-3 text-muted-foreground text-sm">
         {links.map((link) => (
           <li key={link.href}>
-            <Link className="hover:text-foreground" href={link.href}>
+            <SiteLink className="hover:text-foreground" href={link.href}>
               {link.label}
-            </Link>
+            </SiteLink>
           </li>
         ))}
       </ul>

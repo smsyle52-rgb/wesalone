@@ -36,6 +36,11 @@ export const PUBLIC_ROUTES = [
   "/cookies",
   "/trust",
   "/sectors",
+  // Crawler files. Behind the session gate a visitor without cookies got the
+  // sign-in page's HTML instead of robots.txt and the sitemap.
+  "/robots.txt",
+  "/sitemap.xml",
+  "/llms.txt",
   // Wesal: staff open it on their phone to install the app (PWA).
   "/install",
   "/login",
@@ -115,4 +120,71 @@ export function isPublicRoute(pathname: string) {
     return false
   }
   return PUBLIC_ROUTES.some((route) => matchesRoute(pathname, route))
+}
+
+/**
+ * Every top-level segment the app serves a page or route under: the folders
+ * of `src/app` (and of its route groups, whose folders sit at the top level of
+ * the URL). A test pins this list to the folders on disk.
+ */
+export const APP_TOP_LEVEL_SEGMENTS = [
+  ".well-known",
+  "about",
+  "account",
+  "admin",
+  "api",
+  "auth",
+  "booking",
+  "bs",
+  "channels",
+  "connect",
+  "contact",
+  "cookies",
+  "data-deletion",
+  "delete-account",
+  "developer",
+  "dynamic-images",
+  "email-topic",
+  "extensions",
+  "features",
+  "go",
+  "install",
+  "integrations",
+  "invitations",
+  "l",
+  "leaderboards",
+  "login",
+  "manage",
+  "media",
+  "mini-apps",
+  "minigames",
+  "oauth",
+  "pricing",
+  "privacy",
+  "r",
+  "rpc",
+  "sectors",
+  "shop",
+  "signup",
+  "space",
+  "store",
+  "t",
+  "terms",
+  "trust",
+  "unsubscribe",
+  "webchat",
+]
+
+const appTopLevelSegments = new Set<string>(APP_TOP_LEVEL_SEGMENTS)
+
+/**
+ * Whether no page can live at this path, because its first segment is not one
+ * the app serves. The middleware lets such a path through without a session so
+ * Next answers it with the not-found page and a real 404; sending the visitor
+ * to sign in first told crawlers every mistyped link was a login page. Files
+ * in `public/` (llms.txt, images) pass the same way and are served as files.
+ */
+export function isUnknownRoute(pathname: string) {
+  const segment = pathname.split("/")[1] ?? ""
+  return segment !== "" && !appTopLevelSegments.has(segment)
 }

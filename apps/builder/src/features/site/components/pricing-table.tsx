@@ -9,10 +9,10 @@ import {
   UsersRound,
 } from "lucide-react"
 import { AnimatePresence, motion } from "motion/react"
-import Link from "next/link"
 import { useState } from "react"
 import { BorderBeam } from "@/components/velora/border-beam"
 import { GlowingEffect } from "@/components/velora/glowing-effect"
+import { SiteLink } from "@/features/site/components/site-link"
 import { cn } from "@/lib/utils"
 
 export type PricingTier = {
@@ -152,7 +152,7 @@ export function PricingTable({
                 {showYearly ? labels.billedYearly : ""}
               </p>
 
-              <Link
+              <SiteLink
                 className={cn(
                   "mt-6 rounded-full px-4 py-3 text-center font-semibold text-sm transition",
                   tier.highlighted
@@ -162,7 +162,7 @@ export function PricingTable({
                 href="/auth/sign-up"
               >
                 {tier.cta}
-              </Link>
+              </SiteLink>
 
               <ul className="mt-7 space-y-3 border-border border-t pt-6 text-sm">
                 {(Object.keys(limitIcons) as (keyof typeof limitIcons)[]).map(
@@ -217,12 +217,12 @@ export function PricingTable({
               {labels.business.description}
             </p>
           </div>
-          <Link
+          <SiteLink
             className="shrink-0 rounded-full border border-border px-6 py-3 font-semibold text-sm transition hover:border-brand/60 hover:bg-brand/5"
             href="/contact"
           >
             {labels.business.cta}
-          </Link>
+          </SiteLink>
         </div>
       )}
 

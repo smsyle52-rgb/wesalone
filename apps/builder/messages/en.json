@@ -14409,6 +14409,7 @@
     "brand": "Wesal One",
     "brandAlt": "وصال ون",
     "meta": {
+      "brand": "Wesal One",
       "homeTitle": "Wesal One | AI sales and support employee for WhatsApp, Messenger and Instagram",
       "homeDescription": "Wesal One gives your business an AI employee that answers customers 24/7 on WhatsApp, Messenger and Instagram, books appointments, creates orders and hands over to your team when needed. Meta-approved Tech Provider.",
       "featuresTitle": "Features | Wesal One",
@@ -15105,7 +15106,7 @@
         },
         {
           "q": "How do I reach support?",
-          "a": "On WhatsApp or at support@wesal.one. Our team replies in Arabic and English."
+          "a": "On WhatsApp or at admin@wesal.one. Our team replies in Arabic and English."
         }
       ]
     },
@@ -15202,7 +15203,7 @@
           {
             "title": "Our story",
             "body": [
-              "Wesal One started from a real retail business: a store owner watching customers leave every day because replies came too late. We built the AI employee first for our own store, Brayd, and once it proved itself we opened it to other businesses. Today more than 500 businesses have signed up to the platform."
+              "Wesal One grew out of a real business: a shop owner watching customers slip away every day because replies came too late. We built the AI employee for our own store, Pride, first, and opened it to other businesses once it had proven itself."
             ]
           },
           {
@@ -15227,7 +15228,23 @@
               "Wesal One is a Meta-approved Tech Provider and connects WhatsApp, Messenger and Instagram through Meta's official APIs and in line with Meta's Platform Terms."
             ]
           }
-        ]
+        ],
+        "storyCount": "Today more than {count} businesses have signed up.",
+        "founder": {
+          "title": "Founder",
+          "name": "Sadeq Hussein Saleh Alotumi",
+          "role": "Founder",
+          "bio": "A trader from Sana'a who started out in clothing and fabric shops and went on to run fabric and car businesses. Watching customers slip away because replies came too late, he built an AI employee for his own store, Pride, and once it had proven itself founded Wesal One to offer it to businesses across the Arab world.",
+          "linkedin": "LinkedIn"
+        },
+        "entity": {
+          "title": "Company",
+          "nameLabel": "Name",
+          "nameValue": "Wesal One (وصال ون)",
+          "locationLabel": "Location",
+          "emailLabel": "Email",
+          "businessesLabel": "Registered businesses"
+        }
       },
       "trust": {
         "eyebrow": "Trust center",
@@ -15271,7 +15288,7 @@
           {
             "title": "Control over your data",
             "body": [
-              "You can request a copy of your data or its deletion at any time through support@wesal.one, as described on the data deletion page."
+              "You can request a copy of your data or its deletion at any time through admin@wesal.one, as described on the data deletion page."
             ]
           }
         ]
@@ -15284,10 +15301,24 @@
         "whatsappValue": "+967 775 324 950",
         "whatsappAction": "Start a chat",
         "emailTitle": "Email",
-        "emailValue": "support@wesal.one",
+        "emailValue": "admin@wesal.one",
         "emailAction": "Send an email",
         "hoursTitle": "Support hours",
-        "hoursValue": "The AI employee is available 24/7; human support during business hours."
+        "hoursValue": "The AI employee is available 24/7; human support during business hours.",
+        "addressTitle": "Address",
+        "addressValue": "Sana'a, Yemen",
+        "form": {
+          "title": "Send us a message",
+          "intro": "Write your message and we will get back to you as soon as we can.",
+          "name": "Name",
+          "contact": "Phone or email",
+          "message": "Your message",
+          "sendWhatsapp": "Send on WhatsApp",
+          "sendEmail": "Send by email",
+          "greeting": "Hello Wesal One, this is {name}.",
+          "contactLine": "Reach me at: {contact}",
+          "subject": "Message from the Wesal One website"
+        }
       },
       "privacy": {
         "eyebrow": "Privacy",
@@ -15358,7 +15389,7 @@
           {
             "title": "Your rights",
             "body": [
-              "You can access, correct, export and delete your data, and withdraw consent to analytics and marketing cookies at any time. Contact us at support@wesal.one."
+              "You can access, correct, export and delete your data, and withdraw consent to analytics and marketing cookies at any time. Contact us at admin@wesal.one."
             ]
           },
           {
@@ -15370,7 +15401,7 @@
           {
             "title": "Updates and contact",
             "body": [
-              "We may update this policy and will show the date at the top of the page. Questions: support@wesal.one."
+              "We may update this policy and will show the date at the top of the page. Questions: admin@wesal.one."
             ]
           }
         ]
@@ -15469,7 +15500,7 @@
           {
             "title": "How to ask",
             "body": [
-              "Email support@wesal.one from the account owner's address with the workspace name and what should be deleted."
+              "Email admin@wesal.one from the account owner's address with the workspace name and what should be deleted."
             ],
             "bullets": [
               "Subject: Wesal One data deletion request",

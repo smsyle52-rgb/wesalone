@@ -1,10 +1,19 @@
-import { Check, Clock, Mail, MessageCircle } from "lucide-react"
-import Link from "next/link"
+import {
+  Check,
+  Clock,
+  ExternalLink,
+  Mail,
+  MapPin,
+  MessageCircle,
+} from "lucide-react"
+import Image from "next/image"
 import { notFound } from "next/navigation"
 import { getTranslations } from "next-intl/server"
 import { AuroraBackground } from "@/components/velora/aurora-background"
 import { BlurFade } from "@/components/velora/blur-fade"
 import { SpotlightCard } from "@/components/velora/spotlight-card"
+import { SiteLink } from "@/features/site/components/site-link"
+import { ContactForm } from "./components/contact-form"
 import { Section } from "./components/section-heading"
 import {
   AiSection,
@@ -22,7 +31,9 @@ import { SiteShell } from "./components/site-shell"
 import {
   type ContentPageKey,
   type ContentSection,
+  FOUNDER,
   isSectorSlug,
+  REGISTERED_BUSINESSES,
   SECTOR_SLUGS,
   SECTORS,
   type SectorCopy,
@@ -110,9 +121,109 @@ export async function ContentPage({ page }: { page: ContentPageKey }) {
             </section>
           </BlurFade>
         ))}
+        {page === "about" && <AboutDetails />}
       </article>
       {page === "about" || page === "channels" ? <FinalCta /> : null}
     </SiteShell>
+  )
+}
+
+/** Founder card, company facts and the confirmed business count on About. */
+async function AboutDetails() {
+  const t = await getTranslations("site.pages.about")
+  const tc = await getTranslations("site.pages.contact")
+  const facts = [
+    { label: t("entity.nameLabel"), value: t("entity.nameValue") },
+    { label: t("entity.locationLabel"), value: tc("addressValue") },
+    {
+      label: t("entity.emailLabel"),
+      value: SUPPORT_EMAIL,
+      href: `mailto:${SUPPORT_EMAIL}`,
+      ltr: true,
+    },
+    ...(REGISTERED_BUSINESSES === null
+      ? []
+      : [
+          {
+            label: t("entity.businessesLabel"),
+            value: `+${REGISTERED_BUSINESSES}`,
+            ltr: true,
+          },
+        ]),
+  ]
+
+  return (
+    <>
+      {REGISTERED_BUSINESSES !== null && (
+        <p className="text-center text-muted-foreground leading-8">
+          {t("storyCount", { count: REGISTERED_BUSINESSES })}
+        </p>
+      )}
+      <section className="rounded-2xl border border-border bg-card/40 p-6 sm:p-8">
+        <h2 className="font-semibold text-xl">{t("founder.title")}</h2>
+        <div className="mt-5 flex flex-col items-center gap-5 text-center sm:flex-row sm:items-start sm:text-start">
+          {FOUNDER.photo ? (
+            <Image
+              alt={t("founder.name")}
+              className="size-28 shrink-0 rounded-full object-cover"
+              height={112}
+              src={FOUNDER.photo}
+              width={112}
+            />
+          ) : (
+            <span
+              aria-hidden
+              className="flex size-28 shrink-0 items-center justify-center rounded-full bg-brand/15 font-bold text-3xl text-brand"
+            >
+              {FOUNDER.initials}
+            </span>
+          )}
+          <div>
+            <p className="font-semibold text-lg">{t("founder.name")}</p>
+            <p className="text-muted-foreground text-sm" dir="ltr">
+              {FOUNDER.name}
+            </p>
+            <p className="mt-1 text-brand text-sm">{t("founder.role")}</p>
+            <p className="mt-3 text-muted-foreground leading-8">
+              {t("founder.bio")}
+            </p>
+            {FOUNDER.linkedin && (
+              <a
+                className="mt-4 inline-flex items-center gap-2 font-medium text-brand text-sm hover:underline"
+                href={FOUNDER.linkedin}
+                rel="noopener"
+                target="_blank"
+              >
+                <ExternalLink aria-hidden className="size-4" />
+                {t("founder.linkedin")}
+              </a>
+            )}
+          </div>
+        </div>
+      </section>
+      <section className="rounded-2xl border border-border bg-card/40 p-6 sm:p-8">
+        <h2 className="font-semibold text-xl">{t("entity.title")}</h2>
+        <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+          {facts.map((fact) => (
+            <div key={fact.label}>
+              <dt className="text-muted-foreground text-sm">{fact.label}</dt>
+              <dd
+                className="mt-1 font-medium"
+                dir={fact.ltr ? "ltr" : undefined}
+              >
+                {"href" in fact ? (
+                  <a className="hover:text-brand" href={fact.href}>
+                    {fact.value}
+                  </a>
+                ) : (
+                  fact.value
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    </>
   )
 }
 
@@ -175,12 +286,12 @@ export async function SectorPage({ slug }: { slug: string }) {
             <p className="mt-6 text-lg text-muted-foreground leading-8">
               {sector.intro}
             </p>
-            <Link
+            <SiteLink
               className="mt-8 inline-flex rounded-full bg-brand px-7 py-3.5 font-semibold text-brand-foreground"
               href="/auth/sign-up"
             >
               {t("ctaTitle")}
-            </Link>
+            </SiteLink>
           </div>
           <div className="rounded-3xl border border-border bg-[#0b141a] p-5 shadow-2xl">
             <p className="mb-4 text-[#8696a0] text-sm">
@@ -241,14 +352,14 @@ export async function SectorPage({ slug }: { slug: string }) {
         <h2 className="font-semibold text-2xl">{t("otherSectors")}</h2>
         <div className="mt-6 flex flex-wrap gap-3">
           {others.map((other) => (
-            <Link
+            <SiteLink
               className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm hover:border-brand/60"
               href={`/sectors/${other}`}
               key={other}
             >
               {t(`items.${SECTORS[other]}.name`)}
               <ForwardArrow className="size-3.5" />
-            </Link>
+            </SiteLink>
           ))}
         </div>
       </Section>
@@ -294,12 +405,17 @@ export async function ContactPage() {
       title: t("hoursTitle"),
       value: t("hoursValue"),
     },
+    {
+      icon: MapPin,
+      title: t("addressTitle"),
+      value: t("addressValue"),
+    },
   ]
   return (
     <SiteShell>
       <PageHero eyebrow={t("eyebrow")} intro={t("intro")} title={t("title")} />
       <Section>
-        <div className="grid gap-5 md:grid-cols-3">
+        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
           {cards.map((card) => (
             <SpotlightCard className="flex flex-col p-8" key={card.title}>
               <card.icon aria-hidden className="size-7 text-brand" />
@@ -322,6 +438,9 @@ export async function ContactPage() {
               )}
             </SpotlightCard>
           ))}
+        </div>
+        <div className="mx-auto mt-12 max-w-2xl">
+          <ContactForm />
         </div>
       </Section>
     </SiteShell>

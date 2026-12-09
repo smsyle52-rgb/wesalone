@@ -17,6 +17,14 @@ const metaKeys = {
   channels: ["channelsTitle", "channelsDescription"],
 } as const
 
+/** The 1200x630 share card (public/brand/og-image.jpg). */
+const OG_IMAGE = {
+  url: "/brand/og-image.jpg",
+  width: 1200,
+  height: 630,
+  alt: "وصال ون — Wesal One",
+} as const
+
 export type SitePageKey = keyof typeof metaKeys
 
 /**
@@ -37,6 +45,9 @@ export async function buildSiteMetadata(
   const url = `${siteConfig.url}${path === "/" ? "" : path}`
 
   return {
+    // Without a base, Next resolves relative image URLs against the server's
+    // own address and og:image comes out as http://localhost:3000/....
+    metadataBase: new URL(siteConfig.url),
     title,
     description,
     alternates: {
@@ -53,8 +64,13 @@ export async function buildSiteMetadata(
       url,
       siteName: "Wesal One",
       type: "website",
-      images: [{ url: "/assets/wesal/wesal-logo.png" }],
+      images: [OG_IMAGE],
     },
-    twitter: { card: "summary", title, description },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [OG_IMAGE.url],
+    },
   }
 }
