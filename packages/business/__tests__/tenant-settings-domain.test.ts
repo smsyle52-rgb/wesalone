@@ -79,7 +79,7 @@ describe("resolveTenantSettingsByDomain", () => {
     expect(settings.publicRealtimeUrl).toBe(`https://${CUSTOM_DOMAIN}/ws/`)
     expect(settings.storageUrl).toBe(`https://${CUSTOM_DOMAIN}/storage/`)
     expect(settings.faviconUrl).toBe(
-      `https://${CUSTOM_DOMAIN}/brand/icon_black.svg`,
+      `https://${CUSTOM_DOMAIN}/brand/wesal-icon.png`,
     )
   })
 
