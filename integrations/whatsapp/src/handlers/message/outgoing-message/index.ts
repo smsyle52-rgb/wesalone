@@ -19,6 +19,7 @@ import {
   getWhatsappCallPermissionRequest,
   isMessageProductEntity,
   isWaBridgeAllMessagesWorkspace,
+  isWaBridgeOutOfWindowWorkspace,
   isWhatsappNativeLocationRequest,
   type MessageButtonTemplate,
   type MessageHandlers,
@@ -40,8 +41,10 @@ import {
   resolveRecipientParams,
 } from "../../../lib/recipient"
 import {
+  isOutOfWindowBridgeSend,
   sendViaWaBridge,
   shouldUseWaBridge,
+  tryResendMessageViaWaBridge,
   trySendFlowStepViaWaBridge,
 } from "../../../lib/wa-bridge"
 import type {
@@ -522,6 +525,18 @@ export const sendMessage: MessageHandlers<WhatsappAuthValue>["sendMessage"] =
       }
     } catch (error) {
       logger.error(error, "An error occurred while sending the message")
+      // Wesal: nothing reached the customer yet — an out-of-window bridge
+      // workspace sends it again through WhatsApp Web right away.
+      if (sentCount === 0) {
+        const resent = await tryResendMessageViaWaBridge({
+          contact,
+          message,
+          fromPhoneNumber: ctx.auth.metadata?.phoneNumber?.display_phone_number,
+        })
+        if (resent) {
+          return resent
+        }
+      }
       throw mapToChannelError(error)
     }
 
@@ -539,7 +554,30 @@ export const sendFlowStep: MessageHandlers<WhatsappAuthValue>["sendFlowStep"] =
       ctx,
       data: { step, contact, sendFrom, quickReplies, workspaceId },
     } = props
-    if (step.stepType !== stepTypes.enum.sendWaTemplateMessage) {
+    const fromPhoneNumber = ctx.auth.metadata?.phoneNumber?.display_phone_number
+    const isTemplateStep =
+      step.stepType === stepTypes.enum.sendWaTemplateMessage
+
+    // Wesal: a flow an agent sends by hand after the 24h window closed goes
+    // through the WhatsApp Web bridge in an out-of-window bridge workspace.
+    if (
+      !isTemplateStep &&
+      isOutOfWindowBridgeSend({ workspaceId, contact, sendFrom })
+    ) {
+      const outOfWindow = await trySendFlowStepViaWaBridge({
+        workspaceId,
+        contact,
+        step,
+        quickReplies,
+        fromPhoneNumber,
+        force: true,
+      })
+      if (outOfWindow) {
+        return outOfWindow
+      }
+    }
+
+    if (!isTemplateStep) {
       assertWhatsappManualSendWindowOpen({ contact, sendFrom })
     }
 
@@ -550,7 +588,7 @@ export const sendFlowStep: MessageHandlers<WhatsappAuthValue>["sendFlowStep"] =
       contact,
       step,
       quickReplies,
-      fromPhoneNumber: ctx.auth.metadata?.phoneNumber?.display_phone_number,
+      fromPhoneNumber,
     })
     if (bridged) {
       return bridged
@@ -621,6 +659,25 @@ export const sendFlowStep: MessageHandlers<WhatsappAuthValue>["sendFlowStep"] =
       }
     } catch (error) {
       logger.error(error, "An error occurred while sending the message")
+      // Wesal: nothing reached the customer yet — an out-of-window bridge
+      // workspace sends the step again through WhatsApp Web right away.
+      if (
+        sentCount === 0 &&
+        workspaceId &&
+        isWaBridgeOutOfWindowWorkspace(workspaceId)
+      ) {
+        const resent = await trySendFlowStepViaWaBridge({
+          workspaceId,
+          contact,
+          step,
+          quickReplies,
+          fromPhoneNumber,
+          force: true,
+        })
+        if (resent) {
+          return resent
+        }
+      }
       throw mapToChannelError(error)
     }
 

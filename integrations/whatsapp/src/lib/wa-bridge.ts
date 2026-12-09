@@ -4,6 +4,7 @@ import {
   getWhatsappCallPermissionRequest,
   isMessageProductEntity,
   isWaBridgeAllMessagesWorkspace,
+  isWaBridgeOutOfWindowWorkspace,
   isWaBridgeWorkspace,
   isWaServiceWindowClosed,
   type OutgoingContact,
@@ -75,6 +76,54 @@ export const shouldUseWaBridge = (props: {
   )
 }
 
+/**
+ * Wesal: in an out-of-window bridge workspace, a message (or flow step) an
+ * agent sends by hand after the 24h window closed goes through the bridge:
+ * the Cloud API would refuse it.
+ */
+export const isOutOfWindowBridgeSend = (props: {
+  workspaceId?: string | null
+  contact: OutgoingContact
+  sendFrom?: "inbox" | "api"
+}): boolean =>
+  Boolean(props.workspaceId) &&
+  props.sendFrom !== undefined &&
+  isWaBridgeOutOfWindowWorkspace(String(props.workspaceId)) &&
+  isWaServiceWindowClosed(props.contact.lastIncomingMessageAt)
+
+/**
+ * Wesal: in an out-of-window bridge workspace, a message the Cloud API
+ * refused (payment hold, media upload, ...) is sent again at once through the
+ * bridge. Null when the bridge cannot carry it or fails too.
+ */
+export const tryResendMessageViaWaBridge = async (props: {
+  contact: OutgoingContact
+  message: OutgoingMessage
+  fromPhoneNumber?: string | null
+}): Promise<OutgoingSendResult | null> => {
+  const { contact, message } = props
+  if (
+    !(
+      isWaBridgeOutOfWindowWorkspace(message.workspaceId) &&
+      process.env.WA_BRIDGE_URL &&
+      process.env.WA_BRIDGE_TOKEN &&
+      PHONE_DIGITS.test(contact.sourceId ?? "") &&
+      isBridgeable(message)
+    )
+  ) {
+    return null
+  }
+  try {
+    return await sendViaWaBridge(props)
+  } catch (error) {
+    logger.warn(
+      { err: error, messageId: message.id },
+      "wa-bridge resend after a Cloud API failure failed",
+    )
+    return null
+  }
+}
+
 export const sendViaWaBridge = async (props: {
   contact: OutgoingContact
   message: OutgoingMessage
@@ -98,7 +147,7 @@ export const sendViaWaBridge = async (props: {
   })
 }
 
-const postToWaBridge = async (props: {
+export const postToWaBridge = async (props: {
   workspaceId: string
   to: string
   fromPhoneNumber?: string | null
@@ -246,9 +295,17 @@ export const trySendFlowStepViaWaBridge = async (props: {
   step: SendFlowStepData
   quickReplies?: readonly { label: string }[]
   fromPhoneNumber?: string | null
+  /**
+   * Bridge this step even outside the all-messages list: an out-of-window
+   * send, or a resend after the Cloud API refused the step.
+   */
+  force?: boolean
 }): Promise<OutgoingSendResult | null> => {
-  const { workspaceId, contact, step, quickReplies, fromPhoneNumber } = props
-  if (!(workspaceId && isWaBridgeAllMessagesWorkspace(workspaceId))) {
+  const { workspaceId, contact, step, quickReplies, fromPhoneNumber, force } =
+    props
+  if (
+    !(workspaceId && (force || isWaBridgeAllMessagesWorkspace(workspaceId)))
+  ) {
     return null
   }
   if (!(process.env.WA_BRIDGE_URL && process.env.WA_BRIDGE_TOKEN)) {

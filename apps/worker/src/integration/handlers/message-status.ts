@@ -30,6 +30,7 @@ import {
 } from "../../services/integrations"
 import { normalizeEpochTimestamp } from "../utils/message"
 import { runFlowPostback } from "./flow"
+import { resendFailedWhatsappViaBridge } from "./wa-bridge-failed-resend"
 
 type StatusContactInboxWhere = { inboxId: string } & (
   | { sourceId: string }
@@ -184,6 +185,28 @@ export const handleMessageStatus = async (
       })
 
       await emit(messageEventTypeSchema.enum["message:seen"], eventLog)
+    }
+
+    // Wesal: an out-of-window bridge workspace sends a message Meta refused
+    // again through WhatsApp Web right away; nothing is marked failed then.
+    if (
+      eventStatus === "failed" &&
+      message &&
+      (await resendFailedWhatsappViaBridge({
+        workspaceId: inbox.workspaceId,
+        channel: inbox.channel,
+        to: contactInbox.sourceId,
+        fromPhoneNumber: (
+          ctx as {
+            auth?: {
+              metadata?: { phoneNumber?: { display_phone_number?: string } }
+            }
+          }
+        ).auth?.metadata?.phoneNumber?.display_phone_number,
+        message,
+      }))
+    ) {
+      return
     }
 
     if (eventStatus === "failed") {

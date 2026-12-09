@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   findContactInbox: vi.fn(),
   identifyIntegration: vi.fn(),
   runChannelHandler: vi.fn(),
+  resendViaBridge: vi.fn().mockResolvedValue(false),
   runFlowPostback: vi.fn().mockResolvedValue(undefined),
   settleFailedOutgoingMessage: vi.fn().mockResolvedValue("removed"),
 }))
@@ -57,6 +58,10 @@ vi.mock("../src/integration/handlers/flow", () => ({
   runFlowPostback: mocks.runFlowPostback,
 }))
 
+vi.mock("../src/integration/handlers/wa-bridge-failed-resend", () => ({
+  resendFailedWhatsappViaBridge: mocks.resendViaBridge,
+}))
+
 vi.mock("../src/chat/handlers/send-message", () => ({
   settleFailedOutgoingMessage: mocks.settleFailedOutgoingMessage,
 }))
@@ -103,6 +108,21 @@ describe("handleMessageStatus — a provider reports a send failed", () => {
       contact: { id: "contact-1" },
     })
     mocks.findBySourceId.mockResolvedValue(storedMessage())
+    mocks.resendViaBridge.mockResolvedValue(false)
+  })
+
+  test("a message the wa-bridge sent again is neither failed nor settled", async () => {
+    mocks.resendViaBridge.mockResolvedValueOnce(true)
+    await failedStatus()
+    expect(mocks.resendViaBridge).toHaveBeenCalledWith(
+      expect.objectContaining({
+        workspaceId: "ws-1",
+        channel: "whatsapp",
+        to: "contact-source-1",
+      }),
+    )
+    expect(mocks.emit).not.toHaveBeenCalled()
+    expect(mocks.settleFailedOutgoingMessage).not.toHaveBeenCalled()
   })
 
   test("emits message:failed, then settles the message by the shared rule", async () => {
