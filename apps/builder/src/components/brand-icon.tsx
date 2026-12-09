@@ -6,6 +6,10 @@ import { useEffect, useState } from "react"
 import { useTenantSettings } from "@/features/tenant"
 import { useCurrentTheme } from "@/hooks/use-current-theme"
 
+// The default Wesal icon is full-colour on its own dark tile, so it must not be
+// inverted in dark mode like a monochrome tenant favicon.
+const DEFAULT_ICON_PATH = "/brand/wesal-icon.png"
+
 type BrandIconProps = {
   alt?: string
   className?: string
@@ -47,7 +51,8 @@ export const BrandIcon = ({
         alt={alt}
         className={cn(
           className,
-          "brand-collapsed hidden h-8 w-(--sidebar-width-icon) group-data-[collapsible=icon]:block dark:invert",
+          "brand-collapsed hidden h-8 w-(--sidebar-width-icon) group-data-[collapsible=icon]:block",
+          !faviconUrl.endsWith(DEFAULT_ICON_PATH) && "dark:invert",
         )}
         height={5}
         loading="eager"

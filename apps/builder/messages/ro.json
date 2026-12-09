@@ -6003,8 +6003,8 @@
       }
     },
     "signUpVisual": {
-      "trialBadge": "14-day free trial",
-      "title": "Start with a 14-day free trial - no card required.",
+      "trialBadge": "3-day free trial",
+      "title": "Start with a 3-day free trial - no card required.",
       "subtitle": "Create your workspace and connect your channels in one unified Arabic experience.",
       "bullets": {
         "0": "Fast setup, no code",
@@ -14370,265 +14370,6 @@
       "products": "{count} catalog products"
     }
   },
-  "marketing": {
-    "brandName": "Wesal One",
-    "nav": {
-      "features": "Features",
-      "channels": "Channels",
-      "pricing": "Pricing",
-      "about": "About",
-      "contact": "Contact"
-    },
-    "actions": {
-      "signIn": "Sign in",
-      "start": "Get started"
-    },
-    "hero": {
-      "badge": "Arabic-first customer service and sales platform",
-      "titleBefore": "AI agents that run",
-      "titleHighlight": "sales and conversations",
-      "titleAfter": "professionally",
-      "description": "Wesal One brings customer channels, teams, products and orders into one platform, with clear human control whenever a conversation needs an employee.",
-      "learnMore": "Explore the platform",
-      "trial": "Free trial",
-      "noCard": "No payment card",
-      "fastSetup": "Fast setup"
-    },
-    "demo": {
-      "title": "Live sales conversation",
-      "subtitle": "WhatsApp · Demo store",
-      "active": "Agent active",
-      "customer": "I need four units of the available product. What is the price?",
-      "agent": "The product is available. I will use the approved price and help confirm the order.",
-      "handoffTitle": "Controlled human handoff",
-      "handoffDescription": "The agent pauses only when an employee takes over or an explicit handoff rule matches."
-    },
-    "features": {
-      "eyebrow": "Everything your team needs",
-      "title": "Customer service and sales in one workspace",
-      "description": "From the first conversation through ordering and follow-up, with clear team tools and agents governed by your business rules.",
-      "items": [
-        {
-          "title": "Unified inbox",
-          "description": "WhatsApp, Instagram, Messenger and Telegram in one interface."
-        },
-        {
-          "title": "AI sales agents",
-          "description": "Understand requests, search products and reply using platform settings."
-        },
-        {
-          "title": "Clear human handoff",
-          "description": "The agent pauses when an employee takes over, preventing overlapping replies."
-        },
-        {
-          "title": "Products and orders",
-          "description": "Read inventory and create orders through trusted platform services."
-        },
-        {
-          "title": "Automation and campaigns",
-          "description": "Flows, scheduled messages and campaigns that help you grow."
-        },
-        {
-          "title": "Reports and permissions",
-          "description": "Track performance, manage teams and isolate every workspace."
-        }
-      ]
-    },
-    "control": {
-      "eyebrow": "Human control",
-      "title": "AI accelerates the work while your team owns the decision",
-      "description": "Clear rules prevent overlap and preserve human review for sensitive situations.",
-      "items": [
-        "Pause automation when staff take over",
-        "Separate team-member permissions",
-        "Conversation and action history",
-        "Strong workspace isolation"
-      ],
-      "cardTitle": "Built for sales and support",
-      "cardDescription": "Agents use your products and rules to complete conversations and orders without changing channel logic or blocking manual work."
-    },
-    "cta": {
-      "title": "Run every customer conversation from one place",
-      "description": "Create your account, connect channels, and prepare your team and agents in Wesal One."
-    },
-    "footer": {
-      "description": "An Arabic-first platform for customer conversations, teams, products and automation.",
-      "product": "Product",
-      "legal": "Legal",
-      "privacy": "Privacy policy",
-      "dataDeletion": "Data deletion",
-      "terms": "Terms of use",
-      "copyright": "© 2026 Wesal One. All rights reserved."
-    }
-  },
-  "publicPages": {
-    "features": {
-      "eyebrow": "Features",
-      "title": "One platform for customer service and sales",
-      "intro": "Conversations, agents, teams, products, orders and campaigns in one place.",
-      "sections": [
-        {
-          "title": "Conversations and teams",
-          "body": ["A unified inbox with assignment and permissions."]
-        },
-        {
-          "title": "Agents and commerce",
-          "body": [
-            "AI agents use products and orders with controlled human handoff."
-          ]
-        }
-      ]
-    },
-    "channels": {
-      "eyebrow": "Channels",
-      "title": "Customer channels in one place",
-      "intro": "Connect approved channels and retain customer context in the workspace.",
-      "sections": [
-        {
-          "title": "Meta channels",
-          "body": ["WhatsApp, Instagram and Messenger in a unified inbox."]
-        },
-        {
-          "title": "Telegram and web",
-          "body": [
-            "Telegram, Webchat and other integrations from one dashboard."
-          ]
-        }
-      ]
-    },
-    "about": {
-      "eyebrow": "About",
-      "title": "Wesal One for businesses in Yemen and the region",
-      "intro": "We bring conversations, follow-up, knowledge and products into one Arabic-first workspace.",
-      "sections": [
-        {
-          "title": "Mission",
-          "body": ["Give businesses a clear customer service and sales system."]
-        },
-        {
-          "title": "Commitment",
-          "body": [
-            "Data isolation, permissions and transparency while humans retain control."
-          ]
-        }
-      ]
-    },
-    "contact": {
-      "eyebrow": "Contact",
-      "title": "We would love to hear from you",
-      "intro": "For questions, trial requests or plan guidance.",
-      "sections": [
-        {
-          "title": "Email",
-          "body": ["support@wesal.one"]
-        },
-        {
-          "title": "WhatsApp",
-          "body": ["+967 775 324 950"]
-        }
-      ]
-    },
-    "privacy": {
-      "eyebrow": "Privacy",
-      "title": "Wesal One privacy policy",
-      "intro": "The data we process and how it is used and protected.",
-      "updated": "Last updated: July 18, 2026",
-      "sections": [
-        {
-          "title": "Data and use",
-          "body": [
-            "We process account, workspace, channel, conversation, file, product and order data to operate, authenticate, automate and support the service."
-          ]
-        },
-        {
-          "title": "Channels and providers",
-          "body": [
-            "Channel data may pass through the channel provider and cloud infrastructure according to your configuration."
-          ]
-        },
-        {
-          "title": "Security and retention",
-          "body": [
-            "We use access controls and workspace isolation and retain data as needed to operate the service."
-          ]
-        },
-        {
-          "title": "Your rights",
-          "body": [
-            "Request access, correction or deletion through support@wesal.one."
-          ]
-        }
-      ]
-    },
-    "terms": {
-      "eyebrow": "Terms",
-      "title": "Wesal One terms of use",
-      "intro": "Using the platform means accepting the account, trial and subscription terms.",
-      "updated": "Last updated: July 18, 2026",
-      "sections": [
-        {
-          "title": "Service use",
-          "body": [
-            "Use the platform lawfully. Account owners are responsible for members, content and channels."
-          ]
-        },
-        {
-          "title": "Subscriptions",
-          "body": [
-            "Features and limits follow the plan. Payments activate only after confirmation."
-          ]
-        },
-        {
-          "title": "Content and data",
-          "body": [
-            "You must have the right to use data and content entered or sent through the platform."
-          ]
-        },
-        {
-          "title": "Artificial intelligence",
-          "body": [
-            "AI assists teams and does not replace human review for sensitive decisions."
-          ]
-        }
-      ]
-    },
-    "dataDeletion": {
-      "eyebrow": "Data deletion",
-      "title": "How to delete your data",
-      "intro": "Request deletion of an account, workspace or specific channel data.",
-      "updated": "Last updated: July 18, 2026",
-      "sections": [
-        {
-          "title": "How to request",
-          "body": [
-            "Email support@wesal.one from the owner's address with the workspace name and scope."
-          ],
-          "bullets": [
-            "Subject: Wesal One data deletion request",
-            "Specify full account, channel or selected data."
-          ]
-        },
-        {
-          "title": "Verification and time",
-          "body": [
-            "We verify authority and usually process requests within 7 to 30 days."
-          ]
-        },
-        {
-          "title": "Backups",
-          "body": [
-            "Temporary backups may remain until their backup cycle completes."
-          ]
-        },
-        {
-          "title": "After deletion",
-          "body": [
-            "Access to channels, conversations and reports may be lost and recovery is not guaranteed."
-          ]
-        }
-      ]
-    }
-  },
   "voiceNote": {
     "record": "Înregistrează mesaj vocal",
     "stop": "Oprește și atașează",
@@ -14663,5 +14404,1135 @@
     "sales": "Vânzări",
     "automation": "Automatizare",
     "marketing": "Marketing"
+  },
+  "site": {
+    "brand": "Wesal One",
+    "brandAlt": "وصال ون",
+    "meta": {
+      "homeTitle": "Wesal One | AI sales and support employee for WhatsApp, Messenger and Instagram",
+      "homeDescription": "Wesal One gives your business an AI employee that answers customers 24/7 on WhatsApp, Messenger and Instagram, books appointments, creates orders and hands over to your team when needed. Meta-approved Tech Provider.",
+      "featuresTitle": "Features | Wesal One",
+      "featuresDescription": "The AI employee, advanced WhatsApp automation, conversation routing and team permissions, MCP servers and integrations — every Wesal One feature.",
+      "sectorsTitle": "Industries we serve | Wesal One",
+      "sectorsDescription": "Clinics, education, e-commerce, real estate, restaurants, beauty, automotive and service companies — Wesal One serves any business that sells and supports customers through chat.",
+      "pricingTitle": "Pricing | Wesal One",
+      "pricingDescription": "Start with a 3-day free trial; paid plans start at $19 per month. Clear pricing for every business size.",
+      "aboutTitle": "About us | Wesal One",
+      "aboutDescription": "Wesal One is an Arabic-first platform and Meta-approved Tech Provider that helps businesses sell and support customers through chat with an AI employee.",
+      "trustTitle": "Trust and security center | Wesal One",
+      "trustDescription": "Where your data is hosted, who processes it, and how we protect and isolate it. Full transparency.",
+      "contactTitle": "Contact us | Wesal One",
+      "contactDescription": "Reach the Wesal One team on WhatsApp or by email.",
+      "privacyTitle": "Privacy policy | Wesal One",
+      "privacyDescription": "How Wesal One collects, uses, protects and hosts data.",
+      "termsTitle": "Terms of use | Wesal One",
+      "termsDescription": "Terms of use for the Wesal One platform.",
+      "cookiesTitle": "Cookie policy | Wesal One",
+      "cookiesDescription": "The cookies the Wesal One website uses and how to control them.",
+      "dataDeletionTitle": "Data deletion | Wesal One",
+      "dataDeletionDescription": "How to request deletion of your data from Wesal One.",
+      "channelsTitle": "Channels | Wesal One",
+      "channelsDescription": "WhatsApp, Messenger and Instagram through Meta's official integration."
+    },
+    "nav": {
+      "features": "Features",
+      "sectors": "Industries",
+      "pricing": "Pricing",
+      "trust": "Security",
+      "about": "About",
+      "contact": "Contact",
+      "signIn": "Sign in",
+      "start": "Try free",
+      "openMenu": "Open menu",
+      "closeMenu": "Close menu",
+      "language": "العربية",
+      "home": "Wesal One — home",
+      "toggleTheme": "Switch light and dark mode"
+    },
+    "hero": {
+      "badge": "Meta-approved Tech Provider",
+      "titleBefore": "Your AI employee answers and sells",
+      "titleHighlight": "around the clock",
+      "titleAfter": "on WhatsApp, Messenger and Instagram",
+      "description": "Wesal One gives your business an AI employee that knows your products, services and prices, answers every customer instantly, books appointments and creates orders, and hands the conversation to your team at the right moment.",
+      "primaryCta": "Start your free trial",
+      "whatsappCta": "Chat with our AI employee on WhatsApp",
+      "point1": "3-day free trial",
+      "point2": "Arabic first",
+      "point3": "Official Meta integration",
+      "titleOn": "on",
+      "rotating": ["WhatsApp", "Messenger", "Instagram"]
+    },
+    "simulator": {
+      "label": "Try your industry",
+      "agentName": "Wesal AI employee",
+      "online": "Online now",
+      "typing": "typing…",
+      "inputPlaceholder": "Type a message",
+      "booked": "Done automatically"
+    },
+    "stats": {
+      "companiesValue": "500",
+      "companiesLabel": "businesses signed up to Wesal One",
+      "channelsValue": "3",
+      "channelsLabel": "official Meta channels in one inbox",
+      "sectorsValue": "8",
+      "sectorsLabel": "industries with ready-made playbooks",
+      "alwaysOnValue": "24/7",
+      "alwaysOnLabel": "instant replies, no days off"
+    },
+    "logos": {
+      "title": "Your channels and tools in one place"
+    },
+    "problem": {
+      "eyebrow": "How much are you losing?",
+      "title": "Every unanswered message is a customer gone to a competitor",
+      "description": "A customer asking at 11pm will not wait until morning. Estimate what late or missed messages cost you.",
+      "messagesLabel": "Customer messages per day",
+      "missedLabel": "Share of messages answered late or missed",
+      "orderLabel": "Average order value (USD)",
+      "conversionLabel": "Share of conversations that become orders",
+      "lostTitle": "Estimated sales lost per month",
+      "hoursTitle": "Reply hours your AI employee saves per month",
+      "note": "A rough illustrative estimate; your results depend on your business.",
+      "cta": "Stop the loss — try 3 days free"
+    },
+    "steps": {
+      "eyebrow": "How it works",
+      "title": "From sign-up to first order in 4 steps",
+      "items": [
+        {
+          "title": "Connect your channels",
+          "description": "Connect WhatsApp, Messenger and Instagram in a few clicks through Meta's official integration."
+        },
+        {
+          "title": "Teach your employee",
+          "description": "Add your products, services, prices, policies and files — the employee learns from them instantly."
+        },
+        {
+          "title": "Set the rules",
+          "description": "When it replies, when it hands over, who receives which conversation and which tasks it may perform."
+        },
+        {
+          "title": "Let it sell",
+          "description": "The AI employee replies, books and creates orders while you follow everything from one dashboard."
+        }
+      ]
+    },
+    "sectors": {
+      "eyebrow": "Industries",
+      "title": "Built for your business — whatever it is",
+      "description": "From clinics to institutes to online stores, Wesal One adapts to how you work. Any business that serves customers through chat can start today.",
+      "learnMore": "Learn more",
+      "viewAll": "All industries",
+      "useCasesTitle": "What your AI employee does",
+      "featuresTitle": "Tools it uses",
+      "conversationTitle": "Sample conversation",
+      "otherSectors": "Other industries",
+      "ctaTitle": "Ready to switch on your AI employee?",
+      "ctaDescription": "Try it free for 3 days and our team will help you set up step by step.",
+      "items": {
+        "clinics": {
+          "name": "Clinics and medical centers",
+          "short": "Appointment booking, reminders and patient questions answered around the clock.",
+          "title": "An AI receptionist that books, reminds and replies 24/7",
+          "intro": "Patients ask about appointments, prices and doctors at all hours. Wesal One answers instantly from your clinic's information, books the slot in the calendar, sends a reminder before the visit and hands special cases to your front desk.",
+          "useCases": [
+            "Book, reschedule and cancel appointments right in the chat",
+            "Answer prices, opening hours, specialties and doctors",
+            "Automatic reminders before visits to reduce no-shows",
+            "Receive reports and photos and route them to the right department"
+          ],
+          "features": [
+            "Appointment calendar and booking page",
+            "Google Calendar sync",
+            "Reminder sequences",
+            "Routing conversations to departments"
+          ],
+          "conversation": [
+            {
+              "from": "customer",
+              "text": "Hi, I'd like a dentist appointment tomorrow"
+            },
+            {
+              "from": "agent",
+              "text": "Hello 👋 Dr. Ahmed is free tomorrow at 10:30am or 4:00pm. Which suits you?"
+            },
+            {
+              "from": "customer",
+              "text": "4pm"
+            },
+            {
+              "from": "agent",
+              "text": "You're booked for tomorrow at 4:00pm ✅ We'll send a reminder two hours before."
+            }
+          ]
+        },
+        "education": {
+          "name": "Education and institutes",
+          "short": "Student enrollment, fees and schedules, and parent follow-up.",
+          "title": "An AI admissions coordinator that enrolls and follows up",
+          "intro": "Enrollment season means hundreds of repeated questions a day. Wesal One answers fees, schedules and courses, collects registration details and sends reminders and announcements to students and parents.",
+          "useCases": [
+            "Enroll students and collect their details with in-chat forms",
+            "Answer fees, schedules, levels and curricula",
+            "Class and exam reminders through broadcasts",
+            "Feedback surveys and satisfaction follow-up"
+          ],
+          "features": [
+            "Questionnaires and registration forms",
+            "Broadcasts with WhatsApp templates",
+            "Knowledge base for curricula and rules",
+            "Export to Google Sheets"
+          ],
+          "conversation": [
+            {
+              "from": "customer",
+              "text": "How much is the English course?"
+            },
+            {
+              "from": "agent",
+              "text": "Level one is 30,000 YER. The next group starts Sunday, 3 days a week. Shall I enroll you?"
+            },
+            {
+              "from": "customer",
+              "text": "Yes"
+            },
+            {
+              "from": "agent",
+              "text": "Great! Send me your full name and a parent's number and I'll confirm your seat ✍️"
+            }
+          ]
+        },
+        "ecommerce": {
+          "name": "E-commerce stores",
+          "short": "Product questions, order confirmation, coupons and customer follow-up.",
+          "title": "A sales employee who knows every product and closes the order",
+          "intro": "Your customer wants the size, color, price and delivery time — now. Wesal One searches your products, suggests alternatives, creates the order and follows up with customers who did not finish buying.",
+          "useCases": [
+            "Search products, sizes, colors and prices",
+            "Create the order and confirm address and payment method",
+            "Coupons and personalized offers",
+            "Follow up with customers who did not complete an order"
+          ],
+          "features": [
+            "Product catalog and categories",
+            "Order management",
+            "Coupons and offers",
+            "Meta ads conversion tracking"
+          ],
+          "conversation": [
+            {
+              "from": "customer",
+              "text": "Do you have the black dress in M?"
+            },
+            {
+              "from": "agent",
+              "text": "In stock ✅ It's 12,000 YER with delivery within 24 hours. Shall I confirm the order?"
+            },
+            {
+              "from": "customer",
+              "text": "Confirm"
+            },
+            {
+              "from": "agent",
+              "text": "Order #1042 is placed 🎉 Our courier will contact you today to confirm the address."
+            }
+          ]
+        },
+        "realEstate": {
+          "name": "Real estate",
+          "short": "Lead qualification, property details and viewing bookings.",
+          "title": "An AI agent that qualifies leads and books viewings",
+          "intro": "One property ad brings dozens of messages, most of them repeated questions. Wesal One replies instantly, asks qualifying questions, books viewings for serious buyers and hands them to your agent.",
+          "useCases": [
+            "Instant replies to leads from Facebook and Instagram ads",
+            "Qualifying questions: budget, area, number of rooms",
+            "Booking property viewings",
+            "Logging leads into a follow-up sheet"
+          ],
+          "features": [
+            "Lead ads automation",
+            "Qualification questionnaires",
+            "Viewing appointments",
+            "Google Sheets integration"
+          ],
+          "conversation": [
+            {
+              "from": "customer",
+              "text": "I saw the apartment ad in Hadda, what's the rent?"
+            },
+            {
+              "from": "agent",
+              "text": "Rent is 250,000 YER a month: 3 bedrooms, a living room and kitchen. How many people are in your family?"
+            },
+            {
+              "from": "customer",
+              "text": "5"
+            },
+            {
+              "from": "agent",
+              "text": "That works 👌 There's a viewing slot tomorrow at 5pm — shall I book it?"
+            }
+          ]
+        },
+        "restaurants": {
+          "name": "Restaurants and cafés",
+          "short": "Orders, reservations and menu questions.",
+          "title": "An AI cashier that takes orders and bookings at rush hour",
+          "intro": "At lunchtime everyone orders at once. Wesal One shares the menu, takes delivery orders, books tables and sends offers to your regulars.",
+          "useCases": [
+            "Share the menu, prices and available dishes",
+            "Take delivery orders and confirm location",
+            "Table reservations for occasions",
+            "Weekly offers for regular customers"
+          ],
+          "features": [
+            "Products and orders",
+            "Reservations",
+            "Broadcasts",
+            "QR codes for tables"
+          ],
+          "conversation": [
+            {
+              "from": "customer",
+              "text": "Two lamb mandi for delivery please"
+            },
+            {
+              "from": "agent",
+              "text": "Sure 🍽️ 2 lamb mandi = 16,000 YER. Send your location and it'll be ready in 40 minutes."
+            },
+            {
+              "from": "customer",
+              "text": "📍 Location sent"
+            },
+            {
+              "from": "agent",
+              "text": "Got it ✅ Your order #318 is being prepared."
+            }
+          ]
+        },
+        "beauty": {
+          "name": "Beauty salons and spas",
+          "short": "Appointment booking, services and packages.",
+          "title": "An AI booking coordinator for your salon",
+          "intro": "Clients ask about services, prices and free slots. Wesal One shows services with photos, books with the right specialist and sends a reminder before the visit.",
+          "useCases": [
+            "Book appointments by service and specialist",
+            "Share services, packages and prices",
+            "Reminders before appointments",
+            "Seasonal and holiday offers"
+          ],
+          "features": [
+            "Multi-staff appointment calendar",
+            "Booking page",
+            "Reminder messages",
+            "Holiday campaigns"
+          ],
+          "conversation": [
+            {
+              "from": "customer",
+              "text": "When is the next facial slot?"
+            },
+            {
+              "from": "agent",
+              "text": "Thursday at 2pm with Sara; the session is 45 minutes. Shall I book it?"
+            },
+            {
+              "from": "customer",
+              "text": "Book it"
+            },
+            {
+              "from": "agent",
+              "text": "Booked ✨ We'll remind you Thursday morning."
+            }
+          ]
+        },
+        "automotive": {
+          "name": "Car dealers and spare parts",
+          "short": "Specs and prices, test drives and service bookings.",
+          "title": "An AI sales rep for your showroom",
+          "intro": "Every car ad brings questions about price, model and mileage. Wesal One replies with specs, qualifies serious buyers, books viewings or service visits and routes customers to your sales reps.",
+          "useCases": [
+            "Answer specs and prices from your showroom data",
+            "Qualify the buyer and payment method",
+            "Book a viewing or a service appointment",
+            "Reply to ad comments and move them to private chat"
+          ],
+          "features": [
+            "Lead ads automation",
+            "Facebook and Instagram comment replies",
+            "Appointments",
+            "Routing customers to sales reps"
+          ],
+          "conversation": [
+            {
+              "from": "customer",
+              "text": "What's the mileage on your 2020 Camry?"
+            },
+            {
+              "from": "agent",
+              "text": "68,000 km, fully loaded, priced at $14,500. Would you like to see it at the showroom?"
+            },
+            {
+              "from": "customer",
+              "text": "Tomorrow morning"
+            },
+            {
+              "from": "agent",
+              "text": "Done 🚗 Viewing booked for tomorrow at 10am — Khaled will be waiting for you."
+            }
+          ]
+        },
+        "services": {
+          "name": "Companies and services",
+          "short": "Customer service, technical support and follow-up tickets.",
+          "title": "Customer service and support that never sleeps",
+          "intro": "Telecom, internet, insurance and service companies get the same questions thousands of times. Wesal One answers from your knowledge base, opens a follow-up ticket and routes it to the right team with a full summary.",
+          "useCases": [
+            "Answer recurring questions from the knowledge base",
+            "Open a support ticket and route it to the right team",
+            "Query your systems through the API and MCP servers",
+            "Measure performance, response time and satisfaction"
+          ],
+          "features": [
+            "Knowledge base from your files",
+            "Teams and conversation routing",
+            "Webhooks and API",
+            "Reports and analytics"
+          ],
+          "conversation": [
+            {
+              "from": "customer",
+              "text": "My internet has been down since this morning"
+            },
+            {
+              "from": "agent",
+              "text": "Sorry about that 🙏 Send me your account number and I'll check the line."
+            },
+            {
+              "from": "customer",
+              "text": "40213"
+            },
+            {
+              "from": "agent",
+              "text": "There's maintenance in your area until 3pm. I've opened follow-up ticket #7781 ✅"
+            }
+          ]
+        }
+      }
+    },
+    "ai": {
+      "eyebrow": "The AI employee",
+      "title": "Not a reply bot — an employee that gets things done",
+      "description": "Wesal One is built on AI agents that understand the customer and complete the whole task, within rules you set.",
+      "items": [
+        {
+          "title": "Learns your business",
+          "description": "A knowledge base from your files, prices and policies, so it answers with your information — not generic text."
+        },
+        {
+          "title": "Performs tasks itself",
+          "description": "Creates orders, books appointments and checks stock through custom tools and functions."
+        },
+        {
+          "title": "MCP servers",
+          "description": "Connect the employee to your external systems over MCP so it can read from them and act on them."
+        },
+        {
+          "title": "Understands images and voice",
+          "description": "Reads images, transcribes voice notes and understands Arabic dialects and English."
+        },
+        {
+          "title": "Multiple personas",
+          "description": "One employee for sales and another for support, each with its own tone, instructions and permissions."
+        },
+        {
+          "title": "Knows when to stop",
+          "description": "Pauses automatically when your staff steps in or a handover rule is met — no overlapping replies."
+        }
+      ]
+    },
+    "whatsapp": {
+      "eyebrow": "Advanced WhatsApp automation",
+      "title": "Every official WhatsApp Business tool — without the complexity",
+      "description": "An official connection through Meta's WhatsApp Business Platform, with marketing and follow-up tools that run on their own.",
+      "items": [
+        {
+          "title": "Official WhatsApp templates",
+          "description": "Create message templates and submit them for review straight from Wesal One."
+        },
+        {
+          "title": "Targeted broadcasts",
+          "description": "Send offers and alerts to specific customer segments by tags and fields."
+        },
+        {
+          "title": "Follow-up sequences",
+          "description": "Messages sent automatically hours or days later to follow the customer through to purchase."
+        },
+        {
+          "title": "Visual flow builder",
+          "description": "Design the conversation journey with drag and drop: buttons, conditions, delays and handover."
+        },
+        {
+          "title": "Comments to conversations",
+          "description": "Auto-reply to Facebook and Instagram comments and stories and move the customer to private chat."
+        },
+        {
+          "title": "Links and QR codes",
+          "description": "Links and codes that start a conversation straight from your ad, store or table."
+        }
+      ]
+    },
+    "team": {
+      "eyebrow": "Team management",
+      "title": "Your team and your AI employee in one inbox",
+      "description": "Route conversations, set permissions and follow each agent's performance in real time.",
+      "items": [
+        {
+          "title": "Automatic conversation routing",
+          "description": "Rules that assign each conversation to the right agent or team by channel or topic."
+        },
+        {
+          "title": "Per-member permissions",
+          "description": "Ready-made roles and custom permissions control who sees and edits what."
+        },
+        {
+          "title": "Teams and departments",
+          "description": "Sales, support and front desk — each department with its own conversations and members."
+        },
+        {
+          "title": "Saved replies and notes",
+          "description": "Saved replies and internal notes on a customer that only your team can see."
+        },
+        {
+          "title": "Real-time inbox",
+          "description": "Every WhatsApp, Messenger and Instagram message arrives instantly in one view."
+        },
+        {
+          "title": "Reports and analytics",
+          "description": "Conversation volume, response time, team and campaign performance on a clear dashboard."
+        }
+      ]
+    },
+    "integrations": {
+      "eyebrow": "Integrations",
+      "title": "Works with your tools and systems",
+      "description": "Connect Wesal One to the tools you already use, or build your own integration.",
+      "developersTitle": "For developers and agencies",
+      "developersDescription": "A public API, webhooks, a command-line tool and an MCP server for the platform, plus sub-accounts for agencies that manage several clients.",
+      "items": [
+        "Google Sheets",
+        "Google Calendar",
+        "Make",
+        "Webhooks",
+        "REST API",
+        "MCP",
+        "Meta Conversions API",
+        "Mailchimp",
+        "Klaviyo",
+        "SendGrid"
+      ],
+      "bento": {
+        "cta": "Learn more",
+        "channels": {
+          "name": "Every channel in one inbox",
+          "description": "WhatsApp, Messenger and Instagram flow into Wesal One, and the AI employee replies and sends the data to your tools."
+        },
+        "automations": {
+          "name": "Automation that runs itself",
+          "description": "Broadcasts, follow-up sequences, reminders and drag-and-drop conversation flows."
+        },
+        "analytics": {
+          "name": "Live reports",
+          "description": "Follow conversations, orders and team performance from one dashboard.",
+          "chartLabel": "Conversations this week"
+        }
+      }
+    },
+    "day": {
+      "eyebrow": "A day in the life of your AI employee",
+      "title": "While you sleep, your business keeps running",
+      "items": [
+        {
+          "time": "03:12",
+          "text": "A customer asks about a size in stock — the employee replies and closes the order while you sleep."
+        },
+        {
+          "time": "08:30",
+          "text": "A summary of last night's conversations is ready before your team starts work."
+        },
+        {
+          "time": "11:00",
+          "text": "This week's offer goes out to a customer segment with an approved WhatsApp template."
+        },
+        {
+          "time": "14:45",
+          "text": "An upset customer? The chat moves straight to a support lead with a full summary."
+        },
+        {
+          "time": "19:20",
+          "text": "A comment on your post becomes a private conversation, then a new order."
+        },
+        {
+          "time": "23:50",
+          "text": "Automatic reminders for tomorrow's appointments go out to every customer."
+        }
+      ]
+    },
+    "story": {
+      "eyebrow": "Customer zero",
+      "title": "We ran it on our own store before selling it to you",
+      "body": "Before launching Wesal One we ran it on our own store, Brayd. The AI employee handled hundreds of conversations without intervention, answering prices, exchange, delivery and payment policies and confirming orders — and daily sales went up.",
+      "points": [
+        "Hundreds of conversations with no human intervention",
+        "Instant replies at any hour",
+        "A clear rise in daily sales"
+      ],
+      "name": "Brayd store",
+      "role": "The first store running on Wesal One"
+    },
+    "pricing": {
+      "eyebrow": "Pricing",
+      "title": "Try 3 days free and grow as you grow",
+      "description": "A 3-day free trial, then pick the plan that fits. Paid plans start at $19 per month.",
+      "viewAll": "Compare all plans",
+      "monthly": "Monthly",
+      "yearly": "Yearly",
+      "save": "Save {percent}%",
+      "billedYearly": "Billed yearly",
+      "perMonth": "/mo",
+      "perYear": "/yr",
+      "includes": "Includes",
+      "limits": {
+        "channels": "{n, plural, one {channel} other {channels}}",
+        "contacts": "{n, plural, one {contact} other {contacts}}",
+        "teamMembers": "{n, plural, one {team member} other {team members}}",
+        "points": "{n, plural, one {AI point a month} other {AI points a month}}"
+      },
+      "popular": "Most popular",
+      "businessTitle": "Need more?",
+      "businessDescription": "Channels, contacts, team seats and AI points sized to your company, with priority support and an account manager.",
+      "trialNote": "Every plan starts with a 3-day free trial, and you can change or cancel your plan at any time."
+    },
+    "trust": {
+      "eyebrow": "Trust and security",
+      "title": "Your data and your customers' data are safe",
+      "description": "Full transparency: where your data is hosted, who processes it and how we protect it.",
+      "more": "Visit the trust center",
+      "items": [
+        {
+          "title": "Meta-approved Tech Provider",
+          "description": "Official connection through Meta's APIs for WhatsApp, Messenger and Instagram — no unofficial tools that put your number at risk of a ban."
+        },
+        {
+          "title": "Trusted cloud hosting",
+          "description": "The platform runs on AWS and Google Cloud infrastructure, with every connection encrypted (HTTPS)."
+        },
+        {
+          "title": "Full isolation between businesses",
+          "description": "Every workspace is isolated; no business can see another business's data."
+        },
+        {
+          "title": "We don't sell your data",
+          "description": "We never sell or share your data or your customers' data for advertising."
+        },
+        {
+          "title": "Access only with your permission",
+          "description": "Only your team sees your conversations; our support team enters your workspace only if you switch access on yourself."
+        },
+        {
+          "title": "You own your data",
+          "description": "Request a copy of your data or its deletion at any time."
+        }
+      ]
+    },
+    "faq": {
+      "eyebrow": "FAQ",
+      "title": "Everything you want to know",
+      "items": [
+        {
+          "q": "What is Wesal One?",
+          "a": "Wesal One is an Arabic-first platform that gives your business an AI employee that answers customers on WhatsApp, Messenger and Instagram around the clock, knows your products and services, performs tasks such as booking appointments and creating orders, and works alongside your team in one inbox."
+        },
+        {
+          "q": "Do I need technical skills?",
+          "a": "No. Connecting takes a few clicks and you teach the employee by uploading your files and writing your information in your own words. Our team helps you set up."
+        },
+        {
+          "q": "Which channels are supported?",
+          "a": "WhatsApp through the official WhatsApp Business Platform, Messenger and Facebook Pages, and Instagram — all in one inbox."
+        },
+        {
+          "q": "Is the connection official and approved by Meta?",
+          "a": "Yes. Wesal One is a Meta-approved Tech Provider and uses only Meta's official APIs, so your number or page is not at risk from unofficial tools."
+        },
+        {
+          "q": "Does the AI employee reply in Arabic dialects?",
+          "a": "Yes. It understands Arabic dialects and English, and replies in the tone you set."
+        },
+        {
+          "q": "How does it learn about my business?",
+          "a": "You add your products, services, prices, policies and files to the knowledge base, and the employee answers from them — not from generic information."
+        },
+        {
+          "q": "What if a customer wants a human?",
+          "a": "You set the handover rules. When one is met, or when any staff member steps in, the AI employee stops immediately and the conversation moves to your team."
+        },
+        {
+          "q": "Is it right for my business?",
+          "a": "Wesal One serves clinics, education, e-commerce, real estate, restaurants, beauty, automotive and service companies — and any business that serves customers through chat."
+        },
+        {
+          "q": "Can I route conversations to my team?",
+          "a": "Yes. Automatic routing rules to agents and teams, custom permissions per member, saved replies and internal notes."
+        },
+        {
+          "q": "Can I connect my existing systems?",
+          "a": "Yes — through Google Sheets, Google Calendar, Make, webhooks and the public API, or through MCP servers so the employee can use your systems' tools directly."
+        },
+        {
+          "q": "Where is my data stored?",
+          "a": "On trusted cloud infrastructure from AWS and Google Cloud, over encrypted connections, and isolated per business. We never sell your data or share it for advertising. Details are in the trust center and privacy policy."
+        },
+        {
+          "q": "How much does it cost?",
+          "a": "There is a 3-day free trial; paid plans start at $19 per month, with a discount for yearly billing."
+        },
+        {
+          "q": "How long does setup take?",
+          "a": "You can start in minutes: sign up, connect your channel, add your information and switch the employee on."
+        },
+        {
+          "q": "How do I reach support?",
+          "a": "On WhatsApp or at support@wesal.one. Our team replies in Arabic and English."
+        }
+      ]
+    },
+    "cta": {
+      "title": "Your AI employee is ready to start today",
+      "description": "Try it free for 3 days, connect your channel and let Wesal One answer and sell for you.",
+      "primary": "Start your free trial",
+      "whatsapp": "Chat with our employee on WhatsApp",
+      "askAi": "Ask AI about Wesal One:",
+      "aiPrompt": "What is the Wesal One platform (wesal.one) and what does it offer businesses?"
+    },
+    "footer": {
+      "tagline": "An AI employee that answers and sells for you on WhatsApp, Messenger and Instagram.",
+      "metaBadge": "Meta-approved Tech Provider",
+      "product": "Product",
+      "company": "Company",
+      "legal": "Legal",
+      "sectors": "Industries",
+      "rights": "© 2026 Wesal One. All rights reserved.",
+      "privacy": "Privacy",
+      "terms": "Terms",
+      "cookies": "Cookies",
+      "cookieSettings": "Cookie settings",
+      "dataDeletion": "Data deletion",
+      "channels": "Channels",
+      "followUs": "Follow us",
+      "facebook": "Wesal One on Facebook",
+      "instagram": "Wesal One on Instagram",
+      "whatsapp": "Wesal One on WhatsApp"
+    },
+    "cookies": {
+      "title": "We use cookies",
+      "description": "We use necessary cookies to run the site and, with your consent, analytics and marketing cookies (Google Analytics and Meta Pixel) to understand visits and improve our ads.",
+      "acceptAll": "Accept all",
+      "reject": "Reject non-essential",
+      "customize": "Customize",
+      "save": "Save choices",
+      "policy": "Cookie policy",
+      "necessary": "Necessary",
+      "necessaryDescription": "Sign-in, language and security. These cannot be turned off.",
+      "analytics": "Analytics",
+      "analyticsDescription": "Google Analytics to measure visits and site usage.",
+      "marketing": "Marketing",
+      "marketingDescription": "Meta Pixel to measure and improve our ads.",
+      "alwaysOn": "Always on"
+    },
+    "pages": {
+      "updated": "Last updated: 7 December 2026",
+      "features": {
+        "eyebrow": "Features",
+        "title": "Everything you need to sell and support customers through chat",
+        "intro": "An AI employee, advanced WhatsApp automation, team management and integrations with your systems — in one platform."
+      },
+      "sectors": {
+        "eyebrow": "Industries",
+        "title": "Ready-made solutions for every industry",
+        "intro": "Pick your industry and see how your AI employee works in it."
+      },
+      "pricing": {
+        "eyebrow": "Pricing",
+        "title": "Clear pricing for every business size",
+        "intro": "Try it free for 3 days, then upgrade to the plan that fits. Prices are in US dollars."
+      },
+      "channels": {
+        "eyebrow": "Channels",
+        "title": "WhatsApp, Messenger and Instagram — official Meta integration",
+        "intro": "Wesal One is a Meta-approved Tech Provider, so all your channels connect through the official APIs into one inbox.",
+        "sections": [
+          {
+            "title": "WhatsApp",
+            "body": [
+              "An official connection through the WhatsApp Business Platform: messages, approved templates, broadcasts and follow-up sequences, without ban risk."
+            ]
+          },
+          {
+            "title": "Messenger and Facebook Pages",
+            "body": [
+              "Page messages, automatic replies to comments that move into private chat, and lead ads automation."
+            ]
+          },
+          {
+            "title": "Instagram",
+            "body": [
+              "Direct messages and replies to comments and stories, in the same inbox as your other channels."
+            ]
+          }
+        ]
+      },
+      "about": {
+        "eyebrow": "About us",
+        "title": "We build the AI employee for Arab businesses",
+        "intro": "Wesal One is an Arabic-first platform and Meta-approved Tech Provider. Our goal is to give every business — small or large — an AI employee that answers, sells and serves its customers around the clock.",
+        "sections": [
+          {
+            "title": "Our story",
+            "body": [
+              "Wesal One started from a real retail business: a store owner watching customers leave every day because replies came too late. We built the AI employee first for our own store, Brayd, and once it proved itself we opened it to other businesses. Today more than 500 businesses have signed up to the platform."
+            ]
+          },
+          {
+            "title": "Our mission",
+            "body": [
+              "To make selling and serving customers through chat simple, organized and within reach of every Arab business — with people still in charge."
+            ]
+          },
+          {
+            "title": "What we believe",
+            "body": ["We put transparency and security before features."],
+            "bullets": [
+              "Official connections only, through Meta's approved APIs",
+              "Full isolation of every business's data",
+              "We never sell data or share it for advertising",
+              "Arabic first, with real human support"
+            ]
+          },
+          {
+            "title": "Meta-approved Tech Provider",
+            "body": [
+              "Wesal One is a Meta-approved Tech Provider and connects WhatsApp, Messenger and Instagram through Meta's official APIs and in line with Meta's Platform Terms."
+            ]
+          }
+        ]
+      },
+      "trust": {
+        "eyebrow": "Trust center",
+        "title": "Security and privacy at Wesal One",
+        "intro": "You have the right to know exactly where your data goes. This page explains it plainly.",
+        "sections": [
+          {
+            "title": "Where data is hosted",
+            "body": [
+              "The platform runs on trusted cloud infrastructure from Amazon Web Services (AWS) and Google Cloud, and every connection is encrypted over HTTPS."
+            ]
+          },
+          {
+            "title": "Artificial intelligence",
+            "body": [
+              "AI employee replies are generated with AI models from trusted providers such as Google and OpenAI. We send them only what is needed from the conversation and your knowledge base to write the reply."
+            ]
+          },
+          {
+            "title": "Isolation between businesses",
+            "body": [
+              "Each business works in its own workspace and all data is scoped to that workspace, so no business can reach another business's data."
+            ]
+          },
+          {
+            "title": "Service providers (sub-processors)",
+            "body": ["We rely on trusted providers only to run the service:"],
+            "bullets": [
+              "Amazon Web Services and Google Cloud — hosting and storage",
+              "AI providers such as Google and OpenAI — generating replies",
+              "Meta Platforms — WhatsApp, Messenger and Instagram channels",
+              "An email provider for account emails, and Google Analytics and Meta Pixel for website analytics — only with your consent"
+            ]
+          },
+          {
+            "title": "Permissions and access",
+            "body": [
+              "Each member of your team has defined permissions, and our support team can enter your workspace only if you switch it on in settings, for a limited time."
+            ]
+          },
+          {
+            "title": "Control over your data",
+            "body": [
+              "You can request a copy of your data or its deletion at any time through support@wesal.one, as described on the data deletion page."
+            ]
+          }
+        ]
+      },
+      "contact": {
+        "eyebrow": "Contact us",
+        "title": "We'd love to hear from you",
+        "intro": "For questions, a demo or help choosing a plan — our team replies in Arabic and English.",
+        "whatsappTitle": "WhatsApp",
+        "whatsappValue": "+967 775 324 950",
+        "whatsappAction": "Start a chat",
+        "emailTitle": "Email",
+        "emailValue": "support@wesal.one",
+        "emailAction": "Send an email",
+        "hoursTitle": "Support hours",
+        "hoursValue": "The AI employee is available 24/7; human support during business hours."
+      },
+      "privacy": {
+        "eyebrow": "Privacy",
+        "title": "Privacy policy",
+        "intro": "This policy explains the data Wesal One processes, how we use and protect it, where it is hosted, and your rights.",
+        "sections": [
+          {
+            "title": "Who we are and our role",
+            "body": [
+              "Wesal One is a platform for managing customer conversations and AI employees. For your account data we are the controller. For your customers' data (their conversations and contact details) you decide how it is used, and we process it on your behalf and on your instructions to provide the service."
+            ]
+          },
+          {
+            "title": "Data we collect",
+            "body": ["We collect only what the service needs:"],
+            "bullets": [
+              "Account data: name, email, phone number and sign-in details",
+              "Workspace data: settings, team and permissions",
+              "Channel data: identifiers and tokens for WhatsApp, Messenger and Instagram connections",
+              "Conversations, media and contacts arriving through your channels",
+              "Products, orders, appointments and knowledge base content you add",
+              "Technical usage data and logs needed for security",
+              "Cookies and analytics data on the public website — with your consent"
+            ]
+          },
+          {
+            "title": "How we use data",
+            "body": [
+              "We use data to run the service and generate AI employee replies, for authentication and security, support, billing, and to improve the platform in aggregate. We use data from Meta's platforms only to provide the service and in line with Meta's Platform Terms."
+            ]
+          },
+          {
+            "title": "Artificial intelligence",
+            "body": [
+              "To generate replies we send the AI provider (such as Google or OpenAI) only what is needed from the conversation and your knowledge base, and we never sell or share this data for any other purpose."
+            ]
+          },
+          {
+            "title": "We don't sell your data",
+            "body": [
+              "We never sell your data or your customers' data, and we do not share it with anyone for advertising. We share data only with the service providers needed to run the platform, or when legally required."
+            ]
+          },
+          {
+            "title": "Service providers",
+            "body": [
+              "Hosting providers (AWS and Google Cloud), AI providers (such as Google and OpenAI), Meta Platforms (channels), an email provider, and Google Analytics and Meta Pixel (public website analytics, with your consent). Each is bound to protect data under its own terms."
+            ]
+          },
+          {
+            "title": "Hosting and data transfers",
+            "body": [
+              "Data is hosted with trusted cloud providers such as AWS and Google Cloud and may be processed in data centers outside your country. By using the service you agree to this transfer."
+            ]
+          },
+          {
+            "title": "Security",
+            "body": [
+              "Encrypted connections (HTTPS), isolation between workspaces, restricted access permissions, and ongoing review of our safeguards."
+            ]
+          },
+          {
+            "title": "Retention",
+            "body": [
+              "We keep data while you use the service. When an account is deleted or deletion is requested, data is deleted within 30 days; temporary backups may remain until their cycle ends."
+            ]
+          },
+          {
+            "title": "Your rights",
+            "body": [
+              "You can access, correct, export and delete your data, and withdraw consent to analytics and marketing cookies at any time. Contact us at support@wesal.one."
+            ]
+          },
+          {
+            "title": "Cookies",
+            "body": [
+              "We use necessary cookies to run the site, and analytics and marketing cookies only with your consent. Details are in the cookie policy."
+            ]
+          },
+          {
+            "title": "Updates and contact",
+            "body": [
+              "We may update this policy and will show the date at the top of the page. Questions: support@wesal.one."
+            ]
+          }
+        ]
+      },
+      "terms": {
+        "eyebrow": "Terms",
+        "title": "Terms of use",
+        "intro": "By using Wesal One you agree to these terms.",
+        "sections": [
+          {
+            "title": "The service",
+            "body": [
+              "Wesal One is a platform for managing customer conversations across Meta channels with AI employees and automation tools. We provide the service as is and keep improving it."
+            ]
+          },
+          {
+            "title": "Your account",
+            "body": [
+              "You are responsible for the accuracy of your account details, keeping your sign-in confidential, and for your team members and what they do in the workspace."
+            ]
+          },
+          {
+            "title": "Acceptable use",
+            "body": [
+              "You agree to use the platform lawfully, to follow Meta's and WhatsApp's commerce and business policies, and not to send spam, unlawful messages or messages to people who have not agreed to receive them."
+            ]
+          },
+          {
+            "title": "Content and data",
+            "body": [
+              "You own the content and data you add and must have the right to use and process it. You allow us to process it only to provide the service."
+            ]
+          },
+          {
+            "title": "Artificial intelligence",
+            "body": [
+              "AI employee replies depend on the information you provide. You are responsible for reviewing its settings and rules, and for sensitive decisions that need human review."
+            ]
+          },
+          {
+            "title": "Plans and payment",
+            "body": [
+              "Features and limits follow the chosen plan, and a paid plan activates only after payment is confirmed. Listed prices are in US dollars."
+            ]
+          },
+          {
+            "title": "Suspension and termination",
+            "body": [
+              "You may stop using the service at any time. We may suspend an account that breaches these terms or Meta's policies."
+            ]
+          },
+          {
+            "title": "Limitation of liability",
+            "body": [
+              "To the extent the law allows, we are not liable for indirect damages or for outages of third-party services such as Meta."
+            ]
+          }
+        ]
+      },
+      "cookies": {
+        "eyebrow": "Cookies",
+        "title": "Cookie policy",
+        "intro": "This page explains the cookies the Wesal One website uses and how you can control them.",
+        "sections": [
+          {
+            "title": "Necessary cookies",
+            "body": [
+              "Required to run the site and cannot be turned off: your sign-in session, chosen language, light or dark mode, your cookie choice, and protection against attacks."
+            ]
+          },
+          {
+            "title": "Analytics cookies",
+            "body": [
+              "Google Analytics to measure visits and the most-used pages. Only active after you consent."
+            ]
+          },
+          {
+            "title": "Marketing cookies",
+            "body": [
+              "Meta Pixel to measure how well our Facebook and Instagram ads work. Only active after you consent."
+            ]
+          },
+          {
+            "title": "Changing your choice",
+            "body": [
+              "You can change your choice at any time from the \"Cookie settings\" link at the bottom of every page, or by clearing cookies in your browser."
+            ]
+          }
+        ]
+      },
+      "dataDeletion": {
+        "eyebrow": "Data deletion",
+        "title": "How to delete your data",
+        "intro": "You can ask us to delete your account, a workspace or a specific channel's data at any time.",
+        "sections": [
+          {
+            "title": "How to ask",
+            "body": [
+              "Email support@wesal.one from the account owner's address with the workspace name and what should be deleted."
+            ],
+            "bullets": [
+              "Subject: Wesal One data deletion request",
+              "Specify: the whole account, a workspace, a channel or specific data"
+            ]
+          },
+          {
+            "title": "Your customers' data",
+            "body": [
+              "If you are a customer of a business that uses Wesal One and want your conversation deleted, contact that business directly, or write to us and we will forward your request."
+            ]
+          },
+          {
+            "title": "Verification and timing",
+            "body": [
+              "We verify the request and complete it within 30 days at most."
+            ]
+          },
+          {
+            "title": "Backups",
+            "body": [
+              "Temporary backups may remain until the backup cycle ends, then they are deleted."
+            ]
+          },
+          {
+            "title": "After deletion",
+            "body": [
+              "You lose access to the deleted channels, conversations and reports, and they cannot be restored."
+            ]
+          }
+        ]
+      }
+    },
+    "live": {
+      "eyebrow": "Live",
+      "title": "Watch your AI employee at work",
+      "description": "A sample of an ordinary day: every line is a task the AI employee finished without you stepping in.",
+      "items": [
+        {
+          "title": "Booked a dentist appointment for tomorrow at 4:00pm",
+          "meta": "WhatsApp · Clinic"
+        },
+        {
+          "title": "New order: evening dress, size M",
+          "meta": "Instagram · Store"
+        },
+        {
+          "title": "Handed the chat to Ahmed in sales",
+          "meta": "Messenger · Auto-assignment"
+        },
+        {
+          "title": "Sent an appointment reminder two hours before",
+          "meta": "WhatsApp · Reminder"
+        },
+        {
+          "title": "Replied to a comment and sent details by DM",
+          "meta": "Facebook · Comments"
+        },
+        {
+          "title": "Enrolled a new student in the English course",
+          "meta": "WhatsApp · Institute"
+        }
+      ]
+    }
   }
 }

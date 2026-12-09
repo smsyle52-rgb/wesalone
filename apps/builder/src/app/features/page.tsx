@@ -1,5 +1,11 @@
-import { PublicContentPage } from "@/features/marketing/public-content-page"
+import type { Metadata } from "next"
+import { buildSiteMetadata } from "@/features/site/metadata"
+import { FeaturesPage } from "@/features/site/pages"
 
-export default function FeaturesPage() {
-  return <PublicContentPage kind="features" />
+export function generateMetadata(): Promise<Metadata> {
+  return buildSiteMetadata("features", "/features")
+}
+
+export default function Page() {
+  return <FeaturesPage />
 }
