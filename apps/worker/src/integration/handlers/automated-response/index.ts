@@ -8,6 +8,7 @@ import { automatedResponseService } from "@chatbotx.io/automated-response"
 import {
   aiAgentService,
   getContactInputAttachments,
+  userQuotaService,
   workspaceService,
 } from "@chatbotx.io/business"
 import { isMessageStorageError } from "@chatbotx.io/database/errors"
@@ -78,6 +79,42 @@ function isSupportedImageMimeType(mimeType: string): boolean {
   return SUPPORTED_IMAGE_MIME_TYPES.has(normalizeMimeType(mimeType))
 }
 
+/**
+ * Wesal: workspaces that keep automatic replies whatever their owner's plan —
+ * the platform's own workspace (Wesal One), plus any listed in
+ * `AUTO_REPLY_PLAN_EXEMPT_WORKSPACE_IDS` (comma-separated).
+ */
+const PLAN_EXEMPT_WORKSPACE_IDS = ["11617037325598720"]
+
+const isPlanExemptWorkspace = (workspaceId: string): boolean =>
+  PLAN_EXEMPT_WORKSPACE_IDS.includes(workspaceId) ||
+  (process.env.AUTO_REPLY_PLAN_EXEMPT_WORKSPACE_IDS ?? "")
+    .split(",")
+    .map((id) => id.trim())
+    .includes(workspaceId)
+
+/** The owner's plan has ended (not a MAC cap): automatic replies stop. */
+async function isOwnerPlanEnded(workspace: {
+  id: string
+  ownerId?: string | null
+}) {
+  const { ownerId } = workspace
+  if (!ownerId || isPlanExemptWorkspace(String(workspace.id))) {
+    return false
+  }
+  try {
+    const access = await userQuotaService.getAccessState(ownerId)
+    return access.blocked && access.reason === "status"
+  } catch (error) {
+    // Never silence a paying workspace because the quota read failed.
+    logger.warn(
+      { err: normalizeError(error), ownerId },
+      "[automated-response] owner plan check failed; replying as usual",
+    )
+    return false
+  }
+}
+
 export async function processAutomatedResponse(
   props: AIJobProcessAutomatedResponse["data"],
 ) {
@@ -92,6 +129,16 @@ export async function processAutomatedResponse(
     id: conversation.workspaceId,
   })
   if (!workspaceService.isActiveNow(workspace)) {
+    return
+  }
+  // Wesal: a workspace whose owner's plan has ended (expired / past due) gets
+  // no automatic replies — no Keywords, product search, AI agent or default
+  // reply. The inbox keeps working; replies resume once the plan is renewed.
+  if (await isOwnerPlanEnded(workspace)) {
+    logger.info(
+      { conversationId, workspaceId: conversation.workspaceId },
+      "[automated-response] owner plan ended; automatic replies are off",
+    )
     return
   }
   // Smart Delay can leave this job waiting while an agent takes over or an
