@@ -207,6 +207,7 @@ import {
   settleTiktokRecheck,
   withholdTiktokComment,
 } from "./tiktok-comment-identity"
+import { resolveWaBridgeTypedChoice } from "./wa-bridge-typed-choice"
 
 type ContactInboxTracking = ContactInboxTrackingData
 
@@ -860,6 +861,21 @@ export const receiveMessage = async (
             })
           )?.attachments ?? [],
       })
+
+      // Wesal: a bridged flow menu reaches the contact as a numbered list, so
+      // a typed number or title stands for the tap the Cloud API would carry.
+      if (
+        !(postbackAction || quickReplyAction) &&
+        canAutomate &&
+        incomingMessage.messageType === messageTypes.enum.incoming
+      ) {
+        postbackAction = await resolveWaBridgeTypedChoice({
+          workspaceId: inbox.workspaceId,
+          channel: inbox.channel,
+          conversationId: conversation.id,
+          text: incomingMessage.text,
+        })
+      }
 
       if (postbackAction && canAutomate) {
         await automatedResponseService.enqueueFlowAction({

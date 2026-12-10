@@ -14,6 +14,11 @@ import {
   toWaBridgeSourceId,
   WA_CLOUD_API_MAX_MEDIA_BYTES,
 } from "@chatbotx.io/sdk"
+import {
+  waBridgeButtonUrl,
+  waBridgeChoiceLines,
+  waBridgeStepChoices,
+} from "../api/wa-bridge-choices"
 import { logger } from "./logger"
 
 /**
@@ -230,29 +235,40 @@ const mediaFromUrl = (url: string, fallbackMimeType: string): BridgeMedia => {
 }
 
 type StepButton = {
+  id?: string
   label: string
   buttonType?: string | null
   beforeStep?: unknown
 }
 
-/** Buttons cannot cross the bridge: list them under the text instead. */
+/** Quick replies cannot cross the bridge: list them under the text instead. */
 const buttonLines = (buttons: readonly StepButton[] | undefined): string[] =>
-  (buttons ?? []).map((button) => {
-    const url = (button.beforeStep as { url?: unknown } | null | undefined)?.url
-    return typeof url === "string" && url
-      ? `• ${button.label}: ${url}`
-      : `• ${button.label}`
-  })
+  (buttons ?? []).map((button) => `• ${button.label}`)
 
+/**
+ * Buttons cannot cross the bridge either: the ones that lead somewhere in the
+ * flow are numbered (the contact replies with the number, see
+ * `waBridgeStepChoices`), and link buttons are printed with their URL.
+ */
 const withButtons = (
   text: string,
   buttons: readonly StepButton[] | undefined,
-): string => [text, ...buttonLines(buttons)].filter(Boolean).join("\n")
+): string =>
+  [
+    text,
+    ...waBridgeChoiceLines(waBridgeStepChoices({ buttons })),
+    ...(buttons ?? []).flatMap((button) => {
+      const url = waBridgeButtonUrl(button)
+      return url ? [`• ${button.label}: ${url}`] : []
+    }),
+  ]
+    .filter(Boolean)
+    .join("\n")
 
 /**
  * Wesal: the plain text and files the bridge can carry for a flow step (rich
  * AI replies and flows), or null when the step must stay on the Cloud API
- * (templates, lists, carousels, products, locations, ...).
+ * (templates, carousels, products, locations, ...).
  */
 const flowStepToBridgePayload = (
   step: SendFlowStepData,
@@ -260,6 +276,21 @@ const flowStepToBridgePayload = (
   switch (step.stepType) {
     case stepTypes.enum.sendText:
       return { text: withButtons(step.text, step.buttons), media: [] }
+    case stepTypes.enum.whatsappOptionList:
+      return {
+        text: [
+          step.text,
+          waBridgeChoiceLines(waBridgeStepChoices(step)).join("\n"),
+        ]
+          .filter(Boolean)
+          .join("\n\n"),
+        media: [],
+      }
+    case stepTypes.enum.sendVideo:
+      return {
+        text: withButtons("", step.buttons),
+        media: [mediaFromUrl(step.url, "video/mp4")],
+      }
     case stepTypes.enum.sendImage:
       return {
         text: withButtons("", step.buttons),
