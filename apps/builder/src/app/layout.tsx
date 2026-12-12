@@ -16,6 +16,7 @@ import { TemplateInstallIntentGuard } from "@/features/templates/components/temp
 import { TenantProvider } from "@/features/tenant"
 import { getTenantSettings } from "@/features/tenant/utils"
 import { getDirection } from "@/i18n/direction"
+import { getCurrentUserId } from "@/lib/auth/utils"
 import { getDomainFromHeader } from "@/lib/domain"
 import { QueryProvider } from "@/lib/query/query-provider"
 import { getUserTimezone } from "@/lib/timezone"
@@ -67,6 +68,23 @@ async function getRequestPathname() {
   }
 }
 
+/**
+ * Whether this request renders the public marketing site. Wesal One: "/" is
+ * the dashboard (workspaces list, account rail) for a signed-in user, so its
+ * client components need the whole catalog; trimming it to `site.*` showed
+ * the dashboard in English on first open.
+ */
+async function rendersMarketingSite() {
+  const pathname = await getRequestPathname()
+  if (!isSitePath(pathname)) {
+    return false
+  }
+  if (pathname !== "/") {
+    return true
+  }
+  return !(await getCurrentUserId())
+}
+
 type Props = {
   children: ReactNode
 }
@@ -82,7 +100,7 @@ export default async function RootLayout({ children }: Props) {
   const pancakeChatPageId = env.NEXT_PUBLIC_PANCAKE_CHAT_PAGE_ID
   // Public site pages send only the site's messages to the browser; every
   // other page inherits the whole catalog (undefined = inherit).
-  const clientMessages = isSitePath(await getRequestPathname())
+  const clientMessages = (await rendersMarketingSite())
     ? pickSiteClientMessages(await getMessages())
     : undefined
 

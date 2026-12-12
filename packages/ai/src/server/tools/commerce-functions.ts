@@ -122,6 +122,7 @@ type ProductRow = {
   inventoryPolicy: string
   inventoryQuantity: number
   allowOutOfStockPurchase: boolean
+  images?: unknown
 }
 
 /**
@@ -132,20 +133,74 @@ type ProductRow = {
  * a filter on the dashboard's own listing would hide rows the merchant is
  * editing.
  */
+const PRODUCT_WORD_SEPARATOR = /[\s\-_,،.]+/
+const PRODUCT_WORD_PREFIX = /^(وال|بال|كال|فال|لل|ال)(?=..)/
+
+/**
+ * Words of an Arabic or Latin product name, folded so spelling variants meet:
+ * alef forms to ا, ة to ه, ى to ي, diacritics and tatweel dropped, and a
+ * leading article or preposition (ال، وال، بال، كال، فال، لل) taken off.
+ */
+export function normalizeProductWords(
+  text: string | null | undefined,
+): string[] {
+  return String(text ?? "")
+    .toLowerCase()
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
+    .replace(/[\u064B-\u0652\u0640]/g, "")
+    .split(PRODUCT_WORD_SEPARATOR)
+    .map((word) => word.replace(PRODUCT_WORD_PREFIX, ""))
+    .filter((word) => word.length > 1)
+}
+
+/**
+ * Wesal One: a customer rarely types a product's name exactly. When the plain
+ * name search finds nothing, match on folded words instead: every word of a
+ * one- or two-word name, all but one of a longer one.
+ */
+export function matchesProductWords(
+  wanted: readonly string[],
+  productName: string,
+): boolean {
+  const have = normalizeProductWords(productName)
+  const needed = wanted.length >= 3 ? wanted.length - 1 : wanted.length
+  return (
+    wanted.filter((word) =>
+      have.some((own) => own.includes(word) || word.includes(own)),
+    ).length >= needed
+  )
+}
+
 async function visibleProducts(
   workspaceId: string,
   input: { name?: string; categoryId?: string },
 ): Promise<ProductRow[]> {
-  const { data } = await productService.list({
-    workspaceId,
-    name: input.name,
-    categoryId: input.categoryId,
-    page: 1,
-    perPage: MAX_CATALOGUE_SCAN,
-  })
+  const listActive = async (name: string | undefined) => {
+    const { data } = await productService.list({
+      workspaceId,
+      name,
+      categoryId: input.categoryId,
+      page: 1,
+      perPage: MAX_CATALOGUE_SCAN,
+    })
+    return (data as unknown as ProductRow[]).filter(
+      (product) => product.status === "active" && product.isSearchable,
+    )
+  }
 
-  return (data as unknown as ProductRow[]).filter(
-    (product) => product.status === "active" && product.isSearchable,
+  const exact = await listActive(input.name)
+  if (exact.length > 0 || !input.name) {
+    return exact
+  }
+
+  const wanted = normalizeProductWords(input.name)
+  if (wanted.length === 0) {
+    return exact
+  }
+  return (await listActive(undefined)).filter((product) =>
+    matchesProductWords(wanted, product.name),
   )
 }
 
@@ -164,13 +219,30 @@ function availabilityOf(product: ProductRow): string {
   return product.allowOutOfStockPurchase ? "available to order" : "out of stock"
 }
 
+/** The first usable product picture: a public https URL, not a template. */
+export function imageOf(product: { images?: unknown }): string | null {
+  const images = Array.isArray(product.images) ? product.images : []
+  return (
+    images
+      .map((image) => (image as { url?: unknown } | null)?.url)
+      .find(
+        (url): url is string =>
+          typeof url === "string" &&
+          url.startsWith("https://") &&
+          !url.includes("{{"),
+      ) ?? null
+  )
+}
+
 function describe(product: ProductRow): string {
+  const image = imageOf(product)
   const parts = [
     product.name,
     product.sku ? `SKU ${product.sku}` : null,
     priceOf(product),
     availabilityOf(product),
     product.category,
+    image ? `image: ${image}` : null,
   ].filter(Boolean)
   return parts.join(" — ")
 }
