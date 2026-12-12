@@ -16,6 +16,44 @@ import {
 const COOKIE_NAME = LOCALE_COOKIE
 
 /**
+ * The public marketing pages: the only place the browser's language is
+ * honoured. Everywhere else (sign-in, sign-up, the dashboard) a merchant with
+ * an English phone or browser used to land on English the first time; there
+ * it is Arabic until they pick a language with the switcher.
+ */
+const BROWSER_LANGUAGE_PATHS = [
+  "/about",
+  "/contact",
+  "/cookies",
+  "/data-deletion",
+  "/delete-account",
+  "/features",
+  "/pricing",
+  "/privacy",
+  "/sectors",
+  "/terms",
+  "/trust",
+]
+
+const followsBrowserLanguage = (url: string | null): boolean => {
+  if (!url) {
+    return false
+  }
+  let pathname: string
+  try {
+    pathname = new URL(url).pathname
+  } catch {
+    return false
+  }
+  return (
+    pathname === "/" ||
+    BROWSER_LANGUAGE_PATHS.some(
+      (path) => pathname === path || pathname.startsWith(`${path}/`),
+    )
+  )
+}
+
+/**
  * A visitor who has never chosen a language used to get Arabic no matter where
  * they were: `Accept-Language` was never read. That is right for the merchants
  * this platform serves and wrong for everyone reviewing it from outside —
@@ -23,9 +61,9 @@ const COOKIE_NAME = LOCALE_COOKIE
  * product, having been served a page it could not read.
  *
  * Order now: an explicit choice (the cookie, written by `?lang=` or the
- * language switcher) always wins; then the browser's own preference; then
- * Arabic. An Arabic browser still lands on Arabic, and one click on the
- * switcher pins any choice for good.
+ * language switcher) always wins; then, on the public marketing pages only,
+ * the browser's own preference; then Arabic. An Arabic browser still lands on Arabic, and one click on
+ * the switcher pins any choice for good.
  */
 export async function getUserLocale() {
   const chosen = parseLocale((await cookies()).get(COOKIE_NAME)?.value)
@@ -33,7 +71,12 @@ export async function getUserLocale() {
     return chosen
   }
 
-  const acceptLanguage = (await headers()).get("accept-language")
+  const headerList = await headers()
+  if (!followsBrowserLanguage(headerList.get("x-url"))) {
+    return defaultLocale
+  }
+
+  const acceptLanguage = headerList.get("accept-language")
   if (!acceptLanguage) {
     return defaultLocale
   }
