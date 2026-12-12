@@ -1,5 +1,6 @@
 import { automatedResponseService } from "@chatbotx.io/automated-response"
 import {
+  adsConversionService,
   appointmentService,
   buildContext,
   type ChannelPostCommentSettings,
@@ -30,6 +31,7 @@ import {
   updateContactFromMessage,
   workspaceService,
 } from "@chatbotx.io/business"
+import { isAdsEligibleChannel } from "@chatbotx.io/business/ads-conversion/channel-fields"
 import { resolveLastUserInputTracking } from "@chatbotx.io/business/contact-inbox"
 import {
   finalizeContactProfile,
@@ -149,6 +151,7 @@ import {
   isInstagramViaFacebook,
   resolveIntegrationContextFromContactInbox,
 } from "../../services/integrations"
+import { scheduleAdConversationResync } from "./coexist/ad-conversation-resync"
 import { isCommentReply, processCommentAutomation } from "./comment-automation"
 import type { CommentAutomationChannelType } from "./comment-automation/channel-type"
 import { resolveLiveComment } from "./comment-automation/live-comment"
@@ -360,6 +363,19 @@ export const receiveMessage = async (
    * lost when an earlier attempt failed after the save. `null` otherwise.
    */
   standbyCopy: MessageWithAttachments | null
+  /**
+   * The thread's "no reply seen" outcome as read when the message arrived (an
+   * uncached read, milliseconds old), so a standby echo costs no write on a
+   * thread with no watch.
+   */
+  aiReplyWatchOutcome: ContactInboxModel["aiReplyWatchOutcome"] | null
+  /**
+   * The Auto send `contactReplied` occurrence of the saved message (also on a
+   * retry, when it is no longer new). The caller runs it as the LAST step of
+   * the job: a failure then retries only this idempotent store, and never
+   * skips the `isNew`-gated work a retry can no longer reach.
+   */
+  recordConversionOccurrences: () => Promise<void>
 } | null> => {
   setWebhookExecutionContext({ source: "webhook" })
 
@@ -640,6 +656,7 @@ export const receiveMessage = async (
 
   let createdMessage: MessageWithAttachments | null = null
   let standbyCopy: MessageWithAttachments | null = null
+  let recordConversionOccurrences = async (): Promise<void> => undefined
   // A routing delivery can carry an ownership observation with NO persistable
   // message (e.g. a Messenger standby postback without a message id). The
   // message-coupled recording below never runs for it, so record the
@@ -685,6 +702,15 @@ export const receiveMessage = async (
         ...systemFieldUpdates,
       })
 
+    if (incomingMessage.messageType !== "outgoing") {
+      recordConversionOccurrences = () =>
+        recordInboundReplyOccurrence({
+          inbox,
+          contactInbox,
+          message: newMessage,
+        })
+    }
+
     if (shouldUnarchive && isNewMessage) {
       await conversationService.unarchiveByIds({
         workspaceId: inbox.workspaceId,
@@ -719,6 +745,15 @@ export const receiveMessage = async (
         contactId: contactInbox.contactId,
         message: newMessage,
         referral: parsedMessage.referral,
+      })
+    }
+
+    if (isNewMessage && incomingMessage.messageType !== "outgoing") {
+      await scheduleAdConversationResync({
+        workspaceId: inbox.workspaceId,
+        conversationId: conversation.id,
+        contactInbox,
+        referral: parsedMessage.referral ?? contactInbox.referral,
       })
     }
 
@@ -1098,6 +1133,8 @@ export const receiveMessage = async (
     suppressAutomation,
     stepInputSkipHandled: isStepInputSkipTap,
     standbyCopy,
+    aiReplyWatchOutcome: contactInbox.aiReplyWatchOutcome ?? null,
+    recordConversionOccurrences,
   }
 }
 
@@ -1571,12 +1608,12 @@ const adoptWaBridgeEcho = async (props: {
       workspaceId,
       bridgeRow.createdAt,
     )
-    const adopted = await repository.findByIdForConversation(
-      bridgeRow.id,
+    const adopted = await repository.findById({
+      id: bridgeRow.id,
+      createdAt: bridgeRow.createdAt,
       conversationId,
       workspaceId,
-      sinceTime,
-    )
+    })
     logger.info(
       { workspaceId, conversationId, messageId: bridgeRow.id },
       "[wa-bridge] real-time echo merged into its sent row",
@@ -1590,6 +1627,43 @@ const adoptWaBridgeEcho = async (props: {
     )
     return null
   }
+}
+
+/**
+ * Stores the Auto send `contactReplied` occurrence of a saved inbound message.
+ * It is the LAST thing a job does for the message (the callers run it after all
+ * of their other work): it is the one step that can be repeated for an
+ * already-stored message, because the message id keys it, so a failure here
+ * retries only this, never skipping the `isNew`-gated work a retry can no
+ * longer reach.
+ */
+const recordInboundReplyOccurrence = async (props: {
+  inbox: InboxModel
+  contactInbox: ContactInboxModel
+  message: Pick<SavedMessage, "id" | "createdAt" | "type" | "conversationId">
+}): Promise<void> => {
+  const { inbox, contactInbox, message } = props
+  if (!isAdsEligibleChannel(contactInbox.channel)) {
+    return
+  }
+  await adsConversionService.recordReplyOccurrence({
+    workspaceId: inbox.workspaceId,
+    contactId: contactInbox.contactId,
+    contactInboxId: contactInbox.id,
+    message,
+    isComment: message.type === "comment",
+    // A contact inbox with no incoming message yet (as loaded for this job) has
+    // no earlier reply; otherwise ask the stored messages, which is also right
+    // on a retry, when the first attempt already advanced the timestamps.
+    hasEarlierReply: async () =>
+      contactInbox.lastIncomingMessageAt !== null &&
+      (await messageService.hasIncomingBefore({
+        workspaceId: inbox.workspaceId,
+        contactInboxId: contactInbox.id,
+        before: message,
+        conversationId: message.conversationId,
+      })),
+  })
 }
 
 const persistMessage = async (
@@ -2002,6 +2076,19 @@ const lookupMessengerCommentAttachment = async (params: {
 export const receiveComment = async (
   props: IntegrationJobReceiveComment["data"],
 ): Promise<void> => {
+  let recordConversionOccurrences = async (): Promise<void> => undefined
+  await handleComment(props, (record) => {
+    recordConversionOccurrences = record
+  })
+  // The last step, after every early return of the comment handling: see
+  // `recordInboundReplyOccurrence`.
+  await recordConversionOccurrences()
+}
+
+const handleComment = async (
+  props: IntegrationJobReceiveComment["data"],
+  onSaved: (recordConversionOccurrences: () => Promise<void>) => void,
+): Promise<void> => {
   setWebhookExecutionContext({ source: "webhook" })
 
   const {
@@ -2370,6 +2457,14 @@ export const receiveComment = async (
       createdAt: replay ? new Date(commentData.createdTime * 1000) : undefined,
       storageUrl,
     })
+
+  onSaved(() =>
+    recordInboundReplyOccurrence({
+      inbox,
+      contactInbox,
+      message: savedComment,
+    }),
+  )
 
   // Before every early return below, and for a redelivered comment too: the
   // count is guarded by a mark on the stored comment, so it moves once per
@@ -2826,9 +2921,10 @@ const buildExistingContactMatch = async (props: {
   let syncedContact = identitySync.contact
   if (learnedPrimaryIdentity) {
     try {
-      syncedContact = await contactService.update(
+      syncedContact = await contactService.updateWithInfo(
         { workspaceId: inbox.workspaceId, id: contact.id },
         { phoneNumber: learnedPrimaryIdentity.value },
+        "providerSynced",
       )
     } catch (error) {
       logger.warn(

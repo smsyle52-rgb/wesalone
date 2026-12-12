@@ -3,7 +3,7 @@ import { Button } from "@chatbotx.io/ui/components/ui/button"
 import { channelTypes } from "@chatbotx.io/utils/channel"
 import { WorkflowIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
-import type { ReactElement } from "react"
+import type { ReactElement, ReactNode } from "react"
 import { SelectFlowDialog } from "@/features/flows/components/select-flow-dialog"
 import SavedReplyManage from "@/features/saved-replies/saved-reply-manage"
 import type { SavedReplyResource } from "@/features/saved-replies/schema/resource"
@@ -19,6 +19,8 @@ type InputMenuProps = {
   onSelectSavedReply: (savedReply: SavedReplyResource) => void
   /** The inbox the composer sends through; decides which tools it offers. */
   contactInbox?: { channel: string; inboxId: string }
+  /** The Meta CAPI signal button, built by the composer; hidden while a post is selected. */
+  manualCapiSignal?: ReactNode
   bypassThreadControlLock?: boolean
 }
 
@@ -58,6 +60,7 @@ export const InputMenu = ({
   setContent,
   onSelectSavedReply,
   contactInbox,
+  manualCapiSignal,
   bypassThreadControlLock,
 }: InputMenuProps) => {
   const activePost = useChatStore((state) => state.activePost)
@@ -72,10 +75,14 @@ export const InputMenu = ({
     channel.success &&
     Boolean(getChannelFlowPolicy(channel.data)?.channelPostShare)
   // The booking link travels in a URL button, not in the text: a channel that
-  // cannot send text with buttons would deliver the prompt without the link.
+  // cannot send text with buttons would deliver the prompt without the link,
+  // unless it declares that it writes such links into the text instead.
+  const channelPolicy = channel.success
+    ? getChannelFlowPolicy(channel.data)
+    : undefined
   const canSendBookingLink =
-    channel.success &&
-    getChannelFlowPolicy(channel.data)?.steps.sendText === stepSupport.full
+    channelPolicy?.steps.sendText === stepSupport.full ||
+    Boolean(channelPolicy?.linkButtonsInText)
 
   return (
     <>
@@ -86,6 +93,7 @@ export const InputMenu = ({
           </Button>
         </SendFlowDialogTrigger>
       )}
+      {!activePost && manualCapiSignal}
       {!activePost && canSendProducts && channel.success && contactInbox && (
         <SendProductsDialogTrigger
           bypassThreadControlLock={bypassThreadControlLock}

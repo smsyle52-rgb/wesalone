@@ -1,8 +1,8 @@
 "use client"
 
 import type { ChannelType } from "@chatbotx.io/database/partials"
-import { stepTypes } from "@chatbotx.io/flow-config"
 import {
+  closedSendOptionStepTypes,
   isWaBridgeOutOfWindowWorkspace,
   isWaBridgeWorkspace,
   resolveConversationMessagingWindow,
@@ -49,6 +49,7 @@ import { useThreadControl } from "@/features/conversations/hooks/use-thread-cont
 import { InboxIcon } from "@/features/inboxes/components/inbox-icon"
 import { MediaLibraryTrigger } from "@/features/media-library/components/media-library-trigger"
 import type { ListFilesResponse } from "@/features/media-library/schema"
+import { ManualCapiSignalPopover } from "@/features/meta-conversions/components/manual-capi-signal-popover"
 import { QuickRepliesPopover } from "@/features/saved-replies/quick-replies-popover"
 import type { SavedReplyResource } from "@/features/saved-replies/schema/resource"
 import { ComposerTargetLanguage } from "@/features/translation/components/composer-target-language"
@@ -85,12 +86,6 @@ import { MediaFilePreview } from "./media-file-preview"
 import { SendQueueNotice } from "./send-queue-notice"
 import { ThreadControlLockedComposer } from "./thread-control-locked-composer"
 import { VoiceRecorder } from "./voice-recorder"
-
-/** Outside the messaging window only a template-first flow can be sent. */
-const TEMPLATE_START_TYPE_BY_CHANNEL: Partial<Record<string, string>> = {
-  whatsapp: stepTypes.enum.sendWaTemplateMessage,
-  messenger: stepTypes.enum.sendMessengerTemplateMessage,
-}
 
 // Media Library selection metadata kept for preview purposes only. The form
 // field only carries `mediaFileIds` (the DB ids sent to the server) — the
@@ -610,10 +605,12 @@ export const MessageInput = () => {
       channel === "whatsapp" &&
       isWaBridgeOutOfWindowWorkspace(conversation?.workspaceId)
     )
+  // Outside the window only a template-first flow can be sent, if the channel
+  // allows one (`closedSendOptions`).
+  const [templateStartType] = closedSendOptionStepTypes(
+    messagingWindow.closedSendOptions,
+  )
   // Meta DMs close after the 7-day human-agent window; the copy differs.
-  const templateStartType = channel
-    ? TEMPLATE_START_TYPE_BY_CHANNEL[channel]
-    : undefined
   const isMetaDmWindowClosed =
     isMessagingWindowClosed &&
     (channel === "messenger" || channel === "instagram")
@@ -642,6 +639,17 @@ export const MessageInput = () => {
     />
   ) : null
 
+  // Signals depend on neither the messaging window (a purchase often lands days
+  // after the last message) nor the thread owner, so the button also shows
+  // wherever the composer is replaced by a notice.
+  const manualCapiSignal = conversation ? (
+    <ManualCapiSignalPopover
+      channels={conversation.contactInboxes.map((inbox) => inbox.channel)}
+      conversationId={conversation.id}
+      workspaceId={conversation.workspaceId}
+    />
+  ) : null
+
   // Another responder owns the WhatsApp thread: replies are paused until an
   // explicit take-over. Placed before the window-closed branches and after
   // every hook, so the form (and its draft) survives the lock.
@@ -662,6 +670,9 @@ export const MessageInput = () => {
           revealOnTakeOver={takeOverOnSend}
           workspaceId={conversation.workspaceId}
         />
+        {manualCapiSignal && (
+          <div className="flex justify-end px-2 pb-2">{manualCapiSignal}</div>
+        )}
       </>
     )
   }
@@ -682,6 +693,20 @@ export const MessageInput = () => {
       </div>
     ) : null
 
+  // A phone call carries no typed messages: the server refuses them too.
+  if (channel === "voice") {
+    return (
+      <div className="m-3 shrink-0 rounded-xl border pt-2">
+        <div className="flex flex-col items-center justify-center gap-3 px-4 py-6 text-center">
+          <p className="text-muted-foreground text-sm">
+            {t("messages.voiceComposerDisabled")}
+          </p>
+        </div>
+        {translationSettingsEntry}
+      </div>
+    )
+  }
+
   if (isMetaDmWindowClosed) {
     return (
       <div className="m-3 shrink-0 rounded-xl border pt-2">
@@ -690,6 +715,7 @@ export const MessageInput = () => {
           <p className="text-muted-foreground text-sm">
             {t("messages.humanAgentWindowExpired")}
           </p>
+          {manualCapiSignal}
         </div>
         {translationSettingsEntry}
       </div>
@@ -713,6 +739,7 @@ export const MessageInput = () => {
               </Button>
             </SendFlowDialogTrigger>
           )}
+          {manualCapiSignal}
         </div>
         {translationSettingsEntry}
       </div>
@@ -896,6 +923,7 @@ export const MessageInput = () => {
                 <InputMenu
                   bypassThreadControlLock={bypassThreadControlLock}
                   contactInbox={conversation?.contactInboxes[0]}
+                  manualCapiSignal={manualCapiSignal}
                   onSelectSavedReply={applySavedReply}
                   setContent={setContent}
                 />

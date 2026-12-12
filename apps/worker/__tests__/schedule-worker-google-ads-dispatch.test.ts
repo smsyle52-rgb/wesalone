@@ -65,6 +65,12 @@ vi.mock("../src/lib/run-job-with-audit-context", () => ({
     await run(),
 }))
 
+vi.mock("../src/schedule/handlers/conversions", () => ({
+  conversionsMaintenance: vi.fn(),
+  dispatchConversionSchedule: vi.fn(),
+  isConversionScheduleJob: () => false,
+}))
+
 vi.mock("../src/schedule/handlers/google-ads-housekeeping", () => ({
   googleAdsHousekeeping: state.googleAdsHousekeeping,
   googleAdsSyncSetups: state.googleAdsSyncSetups,
@@ -83,10 +89,12 @@ describe("schedule worker google ads dispatch", () => {
     await state.processor({ data: { type, data: {} } })
 
     expect(handler).toHaveBeenCalledOnce()
-    const other =
-      handler === state.googleAdsHousekeeping
-        ? state.googleAdsSyncSetups
-        : state.googleAdsHousekeeping
-    expect(other).not.toHaveBeenCalled()
+    const others = [
+      state.googleAdsHousekeeping,
+      state.googleAdsSyncSetups,
+    ].filter((other) => other !== handler)
+    for (const other of others) {
+      expect(other).not.toHaveBeenCalled()
+    }
   })
 })

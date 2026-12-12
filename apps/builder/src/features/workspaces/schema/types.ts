@@ -1,5 +1,6 @@
 import { getAllCountries, getAllTimezones } from "countries-and-timezones"
 import { localeMeta, locales, selectableLocales } from "@/i18n/config"
+import { regionalTimezoneCodes } from "./regional-timezones"
 
 export const UNKNOWN_COUNTRY = "unknown"
 export const allCountryCodes = [
@@ -24,13 +25,13 @@ export const allSupportedLanguages = selectableLocales.map((locale) => ({
 // form for an unrelated reason.
 export const allLanguageCodes = locales.map((locale) => locale as string)
 
-export const allTimezoneOptions = Object.values(getAllTimezones()).map(
-  (timezone) => ({
-    value: timezone.name,
-    label: timezone.name,
-  }),
-)
-export const allTimezoneCodes = Object.keys(getAllTimezones())
+export const allTimezoneCodes = [
+  ...new Set([...Object.keys(getAllTimezones()), ...regionalTimezoneCodes]),
+]
+export const allTimezoneOptions = allTimezoneCodes.map((timezone) => ({
+  value: timezone,
+  label: timezone,
+}))
 
 export const UNKNOWN_CONTINENT = "unknown"
 export const allContinentOptions = [

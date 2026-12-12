@@ -1,0 +1,73 @@
+"use client"
+
+import type { ConversionDestinationItem } from "@chatbotx.io/business"
+import type { WhatsappCredentialPublic } from "@chatbotx.io/database/partials"
+import { WhatsappCapiConnectButton } from "@/features/integration-whatsapp/components/whatsapp-capi-connect-button"
+import { CapiConnectButton } from "@/features/meta-conversions/components/capi-connect-button"
+import { useWorkspaceId } from "@/hooks/routing"
+import { oauthConnectActions } from "../lib/capi-channel-actions"
+import { destinationsReturnQuery } from "../lib/destination-path"
+
+/** What the WhatsApp CAPI connect button needs; computed on the server, nothing secret. */
+export type WhatsappConnectData = {
+  settings: WhatsappCredentialPublic | null
+}
+
+type DestinationConnectButtonProps = {
+  destination: Pick<ConversionDestinationItem, "channel" | "integrationId">
+  /**
+   * The Conversions deep link that reopens the surface this button sits on when
+   * a WhatsApp connect returns (Messenger and Instagram return to the page URL).
+   */
+  whatsappReturnParams: Record<string, string>
+  whatsapp: WhatsappConnectData
+  isReconnect?: boolean
+  /** Replaces the button's text: "Connect" in the wizard, "Retry" after a failed bulk connect. */
+  label?: string
+  disabled?: boolean
+}
+
+/**
+ * The channel's own Connect button, moved here from the integration tab:
+ * a Facebook redirect for Messenger and Instagram, the same-tab Embedded Signup
+ * for WhatsApp. Google Ads has none (read-only).
+ */
+export function DestinationConnectButton({
+  destination,
+  whatsapp,
+  isReconnect = false,
+  label,
+  disabled = false,
+  whatsappReturnParams,
+}: DestinationConnectButtonProps) {
+  const workspaceId = useWorkspaceId()
+  const { channel, integrationId } = destination
+
+  if (channel === "whatsapp") {
+    return (
+      <WhatsappCapiConnectButton
+        disabled={disabled}
+        integrationWhatsappId={integrationId}
+        label={label}
+        returnQuery={() =>
+          destinationsReturnQuery(window.location.search, whatsappReturnParams)
+        }
+        settings={whatsapp.settings}
+        workspaceId={workspaceId}
+      />
+    )
+  }
+  if (channel === null) {
+    return null
+  }
+  return (
+    <CapiConnectButton
+      connectAction={oauthConnectActions[channel]}
+      disabled={disabled}
+      integrationId={integrationId}
+      isReconnect={isReconnect}
+      label={label}
+      workspaceId={workspaceId}
+    />
+  )
+}

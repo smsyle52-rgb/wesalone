@@ -5,7 +5,7 @@ import { afterEach, describe, expect, test, vi } from "vitest"
 const BUILDER_URL = "https://app.example.com"
 const BROKER_URL = "https://broker.example.com"
 const RESELLER_ORIGIN = "https://chat.reseller.com"
-const RESELLER_URL = `${RESELLER_ORIGIN}/space/ws-1/settings/channels/whatsapp/create`
+const STATE = "123.nonce"
 
 async function loadWith(envOverrides: Record<string, string | undefined>) {
   vi.resetModules()
@@ -33,7 +33,7 @@ describe("buildFacebookOAuthDialogUrl", () => {
       JSON.parse(
         new URL(
           buildFacebookOAuthDialogUrl({
-            resellerUrl: RESELLER_URL,
+            state: STATE,
             redirectUri: `${BROKER_URL}/integrations/whatsapp/callback`,
             clientId: "client-1",
             configId: "config-1",
@@ -56,7 +56,7 @@ describe("buildFacebookOAuthDialogUrl", () => {
 
     const result = new URL(
       buildFacebookOAuthDialogUrl({
-        resellerUrl: RESELLER_URL,
+        state: STATE,
         redirectUri: `${BROKER_URL}/integrations/whatsapp/callback`,
         clientId: "client-1",
         configId: "config-1",
@@ -81,7 +81,7 @@ describe("buildFacebookOAuthDialogUrl", () => {
 
     const result = new URL(
       buildFacebookOAuthDialogUrl({
-        resellerUrl: RESELLER_URL,
+        state: STATE,
         redirectUri: `${BROKER_URL}/integrations/whatsapp/callback`,
         clientId: "client-1",
         configId: "config-1",
@@ -102,7 +102,7 @@ describe("buildFacebookOAuthDialogUrl", () => {
 
     const result = new URL(
       buildFacebookOAuthDialogUrl({
-        resellerUrl: RESELLER_URL,
+        state: STATE,
         redirectUri: `${BROKER_URL}/integrations/whatsapp/callback`,
         clientId: "client-1",
         configId: "config-1",
@@ -119,20 +119,19 @@ describe("buildFacebookOAuthDialogUrl", () => {
   })
 
   test("opens the Facebook dialog with the caller-supplied redirect_uri", async () => {
-    const { buildFacebookOAuthDialogUrl, decodeOAuthState } = await loadWith({
+    const { buildFacebookOAuthDialogUrl } = await loadWith({
       NEXT_PUBLIC_BROKER_URL: BROKER_URL,
     })
 
     const redirectUri = `${BROKER_URL}/integrations/whatsapp/callback`
     const result = new URL(
       buildFacebookOAuthDialogUrl({
-        resellerUrl: RESELLER_URL,
+        state: STATE,
         redirectUri,
         clientId: "client-1",
         configId: "config-1",
         version: "v21.0",
         connectExisting: true,
-        locale: "vi",
       }),
     )
 
@@ -145,8 +144,7 @@ describe("buildFacebookOAuthDialogUrl", () => {
     // which host it points at (see lib/provider-origin.ts).
     expect(result.searchParams.get("redirect_uri")).toBe(redirectUri)
 
-    const state = decodeOAuthState(result.searchParams.get("state") ?? "")
-    expect(state).toEqual({ referer: RESELLER_URL, locale: "vi" })
+    expect(result.searchParams.get("state")).toBe(STATE)
 
     const extras = JSON.parse(result.searchParams.get("extras") ?? "{}")
     expect(extras.featureType).toBe("whatsapp_business_app_onboarding")
@@ -160,7 +158,7 @@ describe("buildFacebookOAuthDialogUrl", () => {
     const redirectUri = `${RESELLER_ORIGIN}/integrations/whatsapp/callback`
     const result = new URL(
       buildFacebookOAuthDialogUrl({
-        resellerUrl: RESELLER_URL,
+        state: STATE,
         redirectUri,
         clientId: "client-1",
         configId: "config-1",
@@ -180,7 +178,7 @@ describe("buildFacebookOAuthDialogUrl", () => {
     const redirectUri = `${BUILDER_URL}/integrations/whatsapp/callback`
     const result = new URL(
       buildFacebookOAuthDialogUrl({
-        resellerUrl: RESELLER_URL,
+        state: STATE,
         redirectUri,
         clientId: "client-1",
         configId: "config-1",
@@ -193,13 +191,15 @@ describe("buildFacebookOAuthDialogUrl", () => {
   })
 })
 
-describe("encodeOAuthState / decodeOAuthState", () => {
-  test("round-trips referer and locale", async () => {
-    const { encodeOAuthState, decodeOAuthState } = await loadWith({
+describe("decodeOAuthState", () => {
+  test("reads a legacy popup state", async () => {
+    const { decodeOAuthState } = await loadWith({
       NEXT_PUBLIC_BROKER_URL: BROKER_URL,
     })
 
-    const encoded = encodeOAuthState({ referer: RESELLER_ORIGIN, locale: "en" })
+    const encoded = btoa(
+      JSON.stringify({ referer: RESELLER_ORIGIN, locale: "en" }),
+    )
     expect(decodeOAuthState(encoded)).toEqual({
       referer: RESELLER_ORIGIN,
       locale: "en",

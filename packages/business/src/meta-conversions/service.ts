@@ -1,74 +1,69 @@
-import { metaCapiEventRepository } from "@chatbotx.io/database/repositories"
-import type { MetaCapiEventModel } from "@chatbotx.io/database/types"
-import { encryptUtils } from "@chatbotx.io/encryption"
+import { db } from "@chatbotx.io/database/client"
+import {
+  conversionIdempotencyKeyRepository,
+  type MetaCapiEventCreateValues,
+  metaCapiDestinationRepository,
+  metaCapiEventRepository,
+} from "@chatbotx.io/database/repositories"
+import type {
+  ConversionIdempotencyKeyModel,
+  MetaCapiEventModel,
+} from "@chatbotx.io/database/types"
+import type { MetaCapiSendFrequency } from "@chatbotx.io/flow-config"
+import { isInvalidCustomerIdentityError } from "@chatbotx.io/integration-meta-conversions"
 import { createId } from "@chatbotx.io/utils"
 import {
-  capiTestMessagingIdSchema,
   defaultMetaCapiActionSource,
   type MetaCapiActionSource,
 } from "@chatbotx.io/utils/meta-capi"
-import {
-  enqueueIntegrationJob,
-  IntegrationJobAction,
-} from "@chatbotx.io/worker-config"
 import { BaseService } from "../base.service"
+import {
+  type AlreadySent,
+  alreadySentOf,
+  metaOrderOccurrence,
+} from "../conversions/order-occurrence"
 import { instagramIntegrationService } from "../integration-instagram/service"
 import { messengerIntegrationService } from "../integration-messenger/service"
 import { integrationWhatsappService } from "../integration-whatsapp/service"
 import { formatUtcDay } from "../lib/date"
 import { logger } from "../logger"
-import { instagramCapiReadinessAdapter } from "./adapters/instagram"
-import { messengerCapiReadinessAdapter } from "./adapters/messenger"
-import type { CapiReadinessAdapter, CapiSendAdapter } from "./adapters/types"
-import { whatsappCapiReadinessAdapter } from "./adapters/whatsapp"
+import {
+  connectCapiWithToken,
+  disconnectCapi,
+  provisionDatasetViaMeta,
+  reconnectCapi,
+  recordConnectFailure,
+  recordSetupAudit,
+  sendAdapterFor,
+} from "./capi-connection"
 import { buildChannelIdentity } from "./channel-identity"
 import { capiEventDedupsPerUtcDay, isCapiDisconnected } from "./channel-policy"
-import { createDatasetWithFallback } from "./dataset-fallback"
+import { isMetaConversionsError, MetaConversionsRequestError } from "./errors"
 import {
-  type CapiConnectChannel,
-  type ClearCapiAccessTokenInput,
-  type ConnectCapiWithTokenInput,
-  connectCapiWithTokenInput,
-  type DatasetValidationInput,
+  type CapiTestEventSample,
   type EnqueueEventInput,
   type EnsureDatasetIdInput,
   enqueueEventInput,
   type FindWorkspaceEventInput,
+  type MetaCapiLease,
   type MetaConversionsChannel,
+  type MetaConversionsIntegration,
   type MetaConversionsIntegrationByChannel,
+  metaCapiTestEventCodeSchema,
+  type ParsedEnqueueEventInput,
   type ProvisionDatasetNowInput,
   type RefreshCapiScopeCacheInput,
-  type SaveCapiAccessTokenInput,
   type SaveCapiTestEventCodeInput,
   type SaveDatasetIdInput,
   type SendTestEventInput,
-  saveCapiAccessTokenInput,
   saveCapiTestEventCodeInput,
   saveDatasetIdInput,
-  type UpdateCapiStatusInput,
-  updateCapiStatusInput,
 } from "./schema"
+import { enqueueSend } from "./send-queue"
+import { resolveTestCustomer } from "./test-customer"
 import { resolveCapiAccessToken } from "./token"
 
 const META_CAPI_SCOPE_CACHE_TTL_MS = 24 * 60 * 60 * 1000
-
-/**
- * Graph error codes that say the token cannot see an object: permission denied
- * (10, 200-299), invalid or inaccessible id (100) and missing object (803).
- * Anything else — a timeout, a rate limit, a 5xx — says nothing about access.
- */
-const DATASET_ACCESS_ERROR_CODES = new Set([10, 100, 803])
-
-const isDatasetAccessError = (err: unknown): boolean => {
-  if (typeof err !== "object" || err === null || !("code" in err)) {
-    return false
-  }
-  const { code } = err
-  return (
-    typeof code === "number" &&
-    (DATASET_ACCESS_ERROR_CODES.has(code) || (code >= 200 && code <= 299))
-  )
-}
 
 export class CapiScopeRefreshError extends Error {
   retryable = true
@@ -79,44 +74,19 @@ export class CapiScopeRefreshError extends Error {
   }
 }
 
-/** A "Send test event" precondition the CAPI settings tab must surface. */
-export type CapiTestEventErrorReason =
-  | "testEventCodeRequired"
-  | "capiDisconnected"
-  | "invalidMessagingId"
+export {
+  CapiTestEventError,
+  type CapiTestEventErrorReason,
+} from "./test-event-error"
 
-export class CapiTestEventError extends Error {
-  readonly reason: CapiTestEventErrorReason
-
-  constructor(reason: CapiTestEventErrorReason, options?: ErrorOptions) {
-    super(reason, options)
-    this.name = "CapiTestEventError"
-    this.reason = reason
-  }
-}
+import { CapiTestEventError } from "./test-event-error"
 
 /** Fixed sample event for "Send test event": what Meta's own Test Events sample uses. */
 const capiTestEventSample = {
   eventName: "Purchase",
   value: "100",
   currency: "USD",
-} as const
-
-// Send-path adapters: all 3 channels. Used by every method that runs on the
-// worker send path or the lazy scope-refresh/dataset-provisioning paths.
-const capiSendAdapters = {
-  messenger: messengerCapiReadinessAdapter,
-  instagram: instagramCapiReadinessAdapter,
-  whatsapp: whatsappCapiReadinessAdapter,
-} satisfies {
-  [TChannel in MetaConversionsChannel]: CapiSendAdapter<TChannel>
-}
-
-function sendAdapterFor<TChannel extends MetaConversionsChannel>(
-  channel: TChannel,
-): CapiSendAdapter<TChannel> {
-  return capiSendAdapters[channel] as CapiSendAdapter<TChannel>
-}
+} as const satisfies CapiTestEventSample
 
 export async function resolveCapiAccessTokenForChannel<
   TChannel extends MetaConversionsChannel,
@@ -136,21 +106,6 @@ export async function resolveCapiScopeStateForChannel<
   return await sendAdapterFor(channel).resolveCapiScopeState(integration)
 }
 
-// Connect-path adapters: messenger/instagram/whatsapp — see CapiConnectAdapter.
-const capiConnectAdapters = {
-  messenger: messengerCapiReadinessAdapter,
-  instagram: instagramCapiReadinessAdapter,
-  whatsapp: whatsappCapiReadinessAdapter,
-} satisfies {
-  [TChannel in CapiConnectChannel]: CapiReadinessAdapter<TChannel>
-}
-
-function connectAdapterFor<TChannel extends CapiConnectChannel>(
-  channel: TChannel,
-): CapiReadinessAdapter<TChannel> {
-  return capiConnectAdapters[channel] as CapiReadinessAdapter<TChannel>
-}
-
 const integrationResolvers = {
   messenger: (input) =>
     messengerIntegrationService.findByInboxIdForWorkspace(input),
@@ -165,7 +120,9 @@ const integrationResolvers = {
   }) => Promise<MetaConversionsIntegrationByChannel[TChannel]>
 }
 
-function resolveIntegrationForChannel<TChannel extends MetaConversionsChannel>(
+export function resolveIntegrationForChannel<
+  TChannel extends MetaConversionsChannel,
+>(
   channel: TChannel,
   input: { inboxId: string; workspaceId: string },
 ): Promise<MetaConversionsIntegrationByChannel[TChannel]> {
@@ -174,35 +131,49 @@ function resolveIntegrationForChannel<TChannel extends MetaConversionsChannel>(
   >
 }
 
-async function enqueueSendMetaCapiEvent(
-  event: Pick<MetaCapiEventModel, "id" | "workspaceId">,
-): Promise<void> {
-  await enqueueIntegrationJob(
-    {
-      type: IntegrationJobAction.sendMetaCapiEvent,
-      data: {
-        metaCapiEventId: event.id,
-        workspaceId: event.workspaceId,
-      },
-    },
-    {
-      jobId: `meta-capi-send-${event.id}`,
-    },
-  )
-}
+/**
+ * `event` is the stored row; `duplicate` is true when the `sourceKey` already
+ * existed. A duplicate whose working row was pruned has no `event`: `replayKey`
+ * is its entry in the replay-key ledger (null when the row merely vanished).
+ */
+export type EnqueueForIntegrationResult =
+  | { event: MetaCapiEventModel; duplicate: false }
+  | {
+      /** `oncePerOrder`: this order's event was already sent to the destination; nothing was stored. */
+      alreadySent: AlreadySent
+    }
+  | {
+      event: MetaCapiEventModel | null
+      duplicate: true
+      replayKey: ConversionIdempotencyKeyModel | null
+    }
 
 class MetaConversionsService extends BaseService {
+  recordConnectFailure = recordConnectFailure
+
+  connectCapiWithToken = connectCapiWithToken
+
+  disconnectCapi = disconnectCapi
+
+  reconnectCapi = reconnectCapi
+
   formatUtcDay(date: Date): string {
     return formatUtcDay(date)
   }
 
   /**
    * The dedup identity for a Meta CAPI event, also sent to Meta as
-   * `event_id`. Channels whose messaging identity is keyed to an ad click
-   * (see `channel-policy.ts`) dedup per contact per UTC day; every other
-   * combination gets a unique id per fire — a distinct conversion each time
-   * (BullMQ retries of the same stored event still reuse its key, so Meta
-   * collapses retries).
+   * `event_id`. `oncePerDay` keys the contact chat per UTC day. `everyRun`
+   * keys the real occurrence (`occurrenceKey`: the flow execution key or the
+   * trigger action's occurrence key, identical on every retry of the same
+   * job, different per run and per action), so a replayed job collapses into
+   * the event it already stored; with no durable occurrence the key is unique
+   * per fire (BullMQ retries of the same stored event still reuse its key, so
+   * Meta collapses retries).
+   *
+   * `frequency` absent keeps the channel default: channels whose messaging
+   * identity is keyed to an ad click (see `channel-policy.ts`) send once per
+   * day, every other combination on every run.
    *
    * `actionSource` is optional only for stored steps that predate the field;
    * they read as the default, exactly as `enqueueEvent` treats them.
@@ -213,62 +184,192 @@ class MetaConversionsService extends BaseService {
     contactInboxId: string
     channel: MetaConversionsChannel
     actionSource?: MetaCapiActionSource
+    frequency?: MetaCapiSendFrequency
+    occurrenceKey?: string
+    /**
+     * When the occurrence was due (the job's scheduled time, identical on every
+     * retry); the clock when absent. The day a `oncePerDay` key is made of.
+     */
+    scheduledAt?: Date
   }): string {
-    const dedupsPerDay = capiEventDedupsPerUtcDay(
-      input.channel,
-      input.actionSource ?? defaultMetaCapiActionSource,
-    )
-    const dedupSegment = dedupsPerDay ? formatUtcDay(new Date()) : createId()
-    return `${input.scope}:${input.scopeId}:${input.contactInboxId}:${dedupSegment}`
+    const frequency =
+      input.frequency ??
+      (capiEventDedupsPerUtcDay(
+        input.channel,
+        input.actionSource ?? defaultMetaCapiActionSource,
+      )
+        ? "oncePerDay"
+        : "everyRun")
+    const everyRunSegment = input.occurrenceKey
+      ? `run-${input.occurrenceKey}`
+      : createId()
+    const segment =
+      frequency === "oncePerDay"
+        ? formatUtcDay(input.scheduledAt ?? new Date())
+        : everyRunSegment
+    return `${input.scope}:${input.scopeId}:${input.contactInboxId}:${segment}`
   }
 
   async enqueueEvent(
     input: EnqueueEventInput,
   ): Promise<MetaCapiEventModel | null> {
     const parsed = enqueueEventInput.parse(input)
-    const occurredAt = parsed.occurredAt ?? new Date()
     const integration = await resolveIntegrationForChannel(parsed.channel, {
       inboxId: parsed.inboxId,
       workspaceId: parsed.workspaceId,
     })
     sendAdapterFor(parsed.channel).assertSupported(integration)
 
-    const inserted = await metaCapiEventRepository.insertIgnoreDuplicate({
-      workspaceId: parsed.workspaceId,
-      channel: parsed.channel,
-      integrationId: integration.id,
-      contactInboxId: parsed.contactInboxId,
-      eventName: parsed.eventName,
-      actionSource: parsed.actionSource,
-      contentType: parsed.contentType ?? null,
-      contentIds: parsed.contentIds ?? null,
-      currency: parsed.currency ?? null,
-      contentCategory: parsed.contentCategory ?? null,
-      contentName: parsed.contentName ?? null,
-      value: parsed.value ?? null,
-      source: parsed.source,
-      sourceKey: parsed.sourceKey,
-      occurredAt,
-      capiStatus: "pending",
-      capiSentAt: null,
-      capiError: null,
-    })
-
-    if (inserted) {
-      await enqueueSendMetaCapiEvent(inserted)
-      return inserted
+    const stored = await this.enqueueForIntegration(parsed, integration).catch(
+      (error: unknown) => {
+        // A flow step or trigger action never fails because its destination was
+        // disconnected: nothing is stored, as for any other refused create.
+        if (isMetaConversionsError(error, "destinationNotConnected")) {
+          return null
+        }
+        throw error
+      },
+    )
+    if (!stored || "alreadySent" in stored) {
+      if (stored) {
+        logger.info(
+          { workspaceId: parsed.workspaceId, ...stored.alreadySent },
+          "meta-conversions: the order's event was already sent; nothing stored",
+        )
+      }
+      return null
     }
-
-    const existing = await metaCapiEventRepository.findPendingBySourceKey({
-      workspaceId: parsed.workspaceId,
-      channel: parsed.channel,
-      sourceKey: parsed.sourceKey,
-    })
-    if (existing) {
-      await enqueueSendMetaCapiEvent(existing)
+    const { event, duplicate } = stored
+    if (!duplicate) {
+      return event
     }
-
+    // Only an unsent event is re-enqueued; the same generation reuses its job.
+    if (event?.capiStatus === "pending") {
+      await enqueueSend(event, event.attempt)
+    }
     return null
+  }
+
+  /**
+   * Stores the event and queues its send job, for a caller that already loaded
+   * and checked the integration. A duplicate `sourceKey` stores nothing, queues
+   * nothing and returns the row already there (null when it vanished), so each
+   * caller decides whether to re-queue it.
+   *
+   * With `claimToken` the row is stored already claimed (`sending`) and no job
+   * is queued: the caller delivers it itself, and the sweep never redrives it.
+   *
+   * The insert holds the destination's shared advisory lock and refuses a
+   * destination disconnected by the user (`destinationNotConnected`): the
+   * disconnect UPDATE waits for an insert in flight, so no insert survives it.
+   */
+  async enqueueForIntegration(
+    parsed: ParsedEnqueueEventInput,
+    integration: MetaConversionsIntegration,
+    claim?: { claimToken: string },
+  ): Promise<EnqueueForIntegrationResult> {
+    const stored = await db.transaction(async (tx) => {
+      const lock = await metaCapiDestinationRepository.lockForCreate(
+        {
+          channel: parsed.channel,
+          workspaceId: parsed.workspaceId,
+          integrationId: integration.id,
+        },
+        tx,
+      )
+      if (!lock || lock.isDisconnected) {
+        throw new MetaConversionsRequestError("destinationNotConnected")
+      }
+      const occurrence = metaOrderOccurrence({
+        dedup: lock.orderEventDedup,
+        metaResourceId: lock.metaResourceId,
+        source: parsed.source,
+        eventName: parsed.eventName,
+        storeOrderId: parsed.storeOrderId,
+      })
+      const values: MetaCapiEventCreateValues = {
+        workspaceId: parsed.workspaceId,
+        channel: parsed.channel,
+        integrationId: integration.id,
+        contactInboxId: parsed.contactInboxId,
+        eventName: parsed.eventName,
+        actionSource: parsed.actionSource,
+        contentType: parsed.contentType ?? null,
+        contentIds: parsed.contentIds ?? null,
+        contents: parsed.contents ?? null,
+        currency: parsed.currency ?? null,
+        contentCategory: parsed.contentCategory ?? null,
+        contentName: parsed.contentName ?? null,
+        orderId: parsed.orderId ?? null,
+        storeOrderId: parsed.storeOrderId ?? null,
+        value: parsed.value ?? null,
+        source: parsed.source,
+        sourceKey: parsed.sourceKey,
+        occurredAt: parsed.occurredAt ?? new Date(),
+        capiStatus: claim ? "sending" : "pending",
+        claimToken: claim?.claimToken ?? null,
+        claimedAt: claim ? new Date() : null,
+        // A caller that delivers in its own request sends right away: a crash
+        // after the insert is ambiguous, so the lease starts stamped and the
+        // stale sweep ends it as outcomeUnknown instead of redriving it.
+        sendStartedAt: claim ? new Date() : null,
+        capiSentAt: null,
+        capiError: null,
+        userData: parsed.userData ?? null,
+        createdById: parsed.createdById ?? null,
+        conversationId: parsed.conversationId ?? null,
+        requestHash: parsed.requestHash ?? null,
+      }
+      // An event that takes no ledger (perSource, no order, a custom or test event) is
+      // the plain insert it always was.
+      if (!occurrence) {
+        const row = await metaCapiEventRepository.insertIgnoreDuplicate(
+          values,
+          tx,
+          { reserveKey: parsed.reserveKey },
+        )
+        return { inserted: row ? [row] : [], alreadySent: new Map() }
+      }
+      return await metaCapiEventRepository.insertManyIgnoreDuplicateOrAlreadySent(
+        [values],
+        tx,
+        {
+          reservedSourceKeys: parsed.reserveKey
+            ? new Set([parsed.sourceKey])
+            : undefined,
+          orderOccurrences: new Map([[parsed.sourceKey, occurrence]]),
+        },
+      )
+    })
+
+    const alreadySent = stored.alreadySent.get(parsed.sourceKey)
+    if (alreadySent) {
+      return { alreadySent: alreadySentOf(alreadySent) }
+    }
+    const [inserted] = stored.inserted
+    if (inserted) {
+      if (!claim) {
+        await enqueueSend(inserted, inserted.attempt)
+      }
+      return { event: inserted, duplicate: false }
+    }
+
+    const key = {
+      workspaceId: parsed.workspaceId,
+      channel: parsed.channel,
+      sourceKey: parsed.sourceKey,
+    }
+    const existing = await metaCapiEventRepository.findBySourceKey(key)
+    if (existing || !parsed.reserveKey) {
+      return { event: existing, duplicate: true, replayKey: null }
+    }
+    const [replayKey] = await conversionIdempotencyKeyRepository.findMany({
+      workspaceId: key.workspaceId,
+      channel: key.channel,
+      sourceKeys: [key.sourceKey],
+    })
+
+    return { event: null, duplicate: true, replayKey: replayKey ?? null }
   }
 
   async refreshCapiScopeCache<TChannel extends MetaConversionsChannel>(
@@ -344,34 +445,6 @@ class MetaConversionsService extends BaseService {
     })
   }
 
-  /**
-   * Asks Meta to provision (or hand back the already-linked) dataset for the
-   * resource, via the adapter-selected create token(s). The `dataset` edge is
-   * idempotent — it returns the dataset currently linked to the page/IG
-   * user/WABA, creating and linking a new one only when nothing is linked.
-   * Shared by `ensureDatasetId` (lazy, stored-id-first) and
-   * `provisionDatasetNow` (always asks Meta), so the Meta-side mechanics never
-   * drift between the two callers.
-   */
-  private async provisionDatasetViaMeta<
-    TChannel extends MetaConversionsChannel,
-  >(
-    adapter: CapiSendAdapter<TChannel>,
-    integration: MetaConversionsIntegrationByChannel[TChannel],
-    provisionDataset: EnsureDatasetIdInput<TChannel>["provisionDataset"],
-  ): Promise<string> {
-    // The adapter picks the create token(s); the retry stays channel-agnostic —
-    // it fires only when the adapter supplied a distinct `fallbackAccessToken`
-    // (currently WhatsApp's connect-token fallback for its System User token).
-    const provisionInput = await adapter.buildDatasetProvisionInput(integration)
-    return createDatasetWithFallback({
-      primaryToken: provisionInput.accessToken,
-      fallbackToken: provisionInput.fallbackAccessToken ?? null,
-      create: (accessToken) =>
-        provisionDataset({ ...provisionInput, accessToken }),
-    })
-  }
-
   async ensureDatasetId<TChannel extends MetaConversionsChannel>(
     input: EnsureDatasetIdInput<TChannel>,
   ): Promise<string> {
@@ -386,7 +459,7 @@ class MetaConversionsService extends BaseService {
       id: input.integration.id,
       workspaceId: input.integration.workspaceId,
     }
-    const datasetId = await this.provisionDatasetViaMeta(
+    const datasetId = await provisionDatasetViaMeta(
       adapter,
       input.integration,
       input.provisionDataset,
@@ -443,7 +516,7 @@ class MetaConversionsService extends BaseService {
     const adapter = sendAdapterFor(input.channel)
     adapter.assertSupported(input.integration)
 
-    const datasetId = await this.provisionDatasetViaMeta(
+    const datasetId = await provisionDatasetViaMeta(
       adapter,
       input.integration,
       input.provisionDataset,
@@ -465,8 +538,8 @@ class MetaConversionsService extends BaseService {
   /**
    * Set or clear the Events Manager `test_event_code`. While set, the worker
    * sends it with every CAPI event of this integration, so Meta shows the
-   * full payload under Test Events instead of counting the event in
-   * production reporting.
+   * full payload under Test Events. Meta may still use the event for targeting
+   * and ad measurement. Remove the code when testing is done.
    */
   async saveCapiTestEventCode<TChannel extends MetaConversionsChannel>(
     input: SaveCapiTestEventCodeInput<TChannel>,
@@ -485,32 +558,38 @@ class MetaConversionsService extends BaseService {
   }
 
   /**
-   * "Send test event": one sample Purchase, identified ONLY by the messaging
-   * id the admin typed in (a page-scoped / IG-scoped user id or a
-   * click-to-WhatsApp click id — Meta's Test events tab hands out sample
-   * values). Nothing is read from or attributed to a stored contact, no hashed
-   * customer info is sent, and no `MetaCapiEvent` row is written: the event is
-   * posted synchronously through `send` so Meta's own error reaches the admin.
-   * Requires a saved test_event_code so it can never land in live reporting.
+   * "Send test event": one sample Purchase posted synchronously through `send`
+   * so Meta's own error reaches the caller. No `MetaCapiEvent` row is written and
+   * no hashed customer info is sent.
+   *
+   * The code is the per-request `testEventCode` and is never stored; only a
+   * legacy caller that omits it falls back to the code saved on the integration
+   * (deprecated). Without a code nothing is sent. A test code does not prevent
+   * Meta from using the event for targeting or ad measurement.
+   *
+   * The test customer is the explicit `messagingId` (a page-scoped / IG-scoped
+   * user id or a click-to-WhatsApp click id), else the conversation of `contact`
+   * on this destination (a WhatsApp one needs its ad click). The seller always
+   * chooses: with neither, nothing is sent (`sampleCustomerRequired`); there is
+   * no automatic pick. The chosen contact id is returned, never the messaging id. The result is recorded on the integration (`capiLastTested*`).
    */
   async sendTestEvent<TChannel extends MetaConversionsChannel>(
     input: SendTestEventInput<TChannel>,
-  ): Promise<void> {
-    const testEventCode = input.integration.capiTestEventCode
+  ): Promise<{ contactId: string | null }> {
+    const testEventCode =
+      input.testEventCode ?? input.integration.capiTestEventCode
     if (!testEventCode) {
       throw new CapiTestEventError("testEventCodeRequired")
+    }
+    if (!metaCapiTestEventCodeSchema.safeParse(testEventCode).success) {
+      throw new CapiTestEventError("testEventCodeInvalid")
     }
     // Same user-intent disconnect gate the worker applies to live sends — the
     // synchronous path must not post (or provision a dataset) either.
     if (isCapiDisconnected(input.integration)) {
       throw new CapiTestEventError("capiDisconnected")
     }
-    const messagingId = capiTestMessagingIdSchema.safeParse(input.messagingId)
-    if (!messagingId.success) {
-      throw new CapiTestEventError("invalidMessagingId", {
-        cause: messagingId.error,
-      })
-    }
+    const target = await resolveTestCustomer(input)
 
     const auth = await resolveCapiAccessTokenForChannel(
       input.channel,
@@ -527,215 +606,63 @@ class MetaConversionsService extends BaseService {
     const identity = buildChannelIdentity(
       input.channel,
       input.integration,
-      messagingId.data,
+      target.messagingId,
     )
-    await input.send({
-      datasetId,
-      accessToken: auth.accessToken,
-      testEventCode,
-      event: {
-        ...identity,
-        eventName: capiTestEventSample.eventName,
-        occurredAt: new Date(),
-        eventId: `test:${createId()}`,
-        value: capiTestEventSample.value,
-        currency: capiTestEventSample.currency,
-      },
-    })
-  }
-
-  async saveCapiAccessToken<TChannel extends CapiConnectChannel>(
-    input: SaveCapiAccessTokenInput<TChannel>,
-  ): Promise<MetaConversionsIntegrationByChannel[TChannel] | null> {
-    const parsed = saveCapiAccessTokenInput.parse({
-      accessToken: input.accessToken,
-      datasetId: input.datasetId,
-    })
-    const adapter = connectAdapterFor(input.channel)
-    adapter.assertSupported(input.integration)
-
-    await input.validate({
-      datasetId: parsed.datasetId,
-      accessToken: parsed.accessToken,
-    })
-
-    const capiAccessToken = await encryptUtils.encryptObject({
-      accessToken: parsed.accessToken,
-    })
-
-    return adapter.updateCapiAccessToken({
-      id: input.integration.id,
+    const ref = {
+      channel: input.channel,
       workspaceId: input.integration.workspaceId,
-      capiAccessToken,
-    })
-  }
-
-  clearCapiAccessToken<TChannel extends CapiConnectChannel>(
-    input: ClearCapiAccessTokenInput<TChannel>,
-  ): Promise<MetaConversionsIntegrationByChannel[TChannel] | null> {
-    const adapter = connectAdapterFor(input.channel)
-    adapter.assertSupported(input.integration)
-
-    return adapter.clearCapiAccessToken({
-      id: input.integration.id,
-      workspaceId: input.integration.workspaceId,
-    })
-  }
-
-  /**
-   * Custom connection: validates the pasted dataset id + token pair, then
-   * writes dataset id, encrypted token, and the cleared disconnect flag in a
-   * single atomic update — no half-connected state is ever visible.
-   */
-  async connectCustomCapi<TChannel extends CapiConnectChannel>(
-    input: SaveCapiAccessTokenInput<TChannel>,
-  ): Promise<MetaConversionsIntegrationByChannel[TChannel] | null> {
-    const parsed = saveCapiAccessTokenInput.parse({
-      accessToken: input.accessToken,
-      datasetId: input.datasetId,
-    })
-    const adapter = connectAdapterFor(input.channel)
-    adapter.assertSupported(input.integration)
-
-    await input.validate({
-      datasetId: parsed.datasetId,
-      accessToken: parsed.accessToken,
-    })
-
-    const capiAccessToken = await encryptUtils.encryptObject({
-      accessToken: parsed.accessToken,
-    })
-
-    return adapter.connectCustomCapi({
-      id: input.integration.id,
-      workspaceId: input.integration.workspaceId,
-      datasetId: parsed.datasetId,
-      capiAccessToken,
-    })
-  }
-
-  /**
-   * Dedicated connect: the Ads tab's own OAuth minted `accessToken`, kept apart
-   * from the channel token. The dataset is settled with it *before* anything is
-   * stored — the worker treats a stored token without a dataset as "no scope"
-   * and drops the event for good, so a half-connected row must never exist. If
-   * Meta refuses the dataset this throws and the row is left untouched.
-   *
-   * A dataset the row already stores (picked by the user, or chosen before the
-   * dedicated connect existed) is kept when the new token can read it, so events
-   * keep flowing where they did. Only a row without one — or whose one the new
-   * token cannot read — gets the dataset Meta has linked to the page / account /
-   * WABA. The adapter still chooses who creates that dataset (WhatsApp prefers
-   * the agency System User and falls back to this token).
-   *
-   * Only the dataset id and the encrypted token are written, atomically, with
-   * the disconnect flag cleared.
-   */
-  async connectCapiWithToken<TChannel extends CapiConnectChannel>(
-    input: ConnectCapiWithTokenInput<TChannel>,
-  ): Promise<MetaConversionsIntegrationByChannel[TChannel] | null> {
-    const parsed = connectCapiWithTokenInput.parse({
-      accessToken: input.accessToken,
-    })
-    const sendAdapter = sendAdapterFor(input.channel)
-    const connectAdapter = connectAdapterFor(input.channel)
-    connectAdapter.assertSupported(input.integration)
-
-    const capiAccessToken = await encryptUtils.encryptObject({
-      accessToken: parsed.accessToken,
-    })
-    const datasetId =
-      (await this.findReadableStoredDataset({
-        integration: input.integration,
-        accessToken: parsed.accessToken,
-        validate: input.validate,
-      })) ??
-      (await this.provisionDatasetViaMeta(
-        sendAdapter,
-        { ...input.integration, capiAccessToken },
-        input.provisionDataset,
-      ))
-
-    return connectAdapter.connectCustomCapi({
-      id: input.integration.id,
-      workspaceId: input.integration.workspaceId,
-      datasetId,
-      capiAccessToken,
-    })
-  }
-
-  /** The dataset id a row already stores, when `accessToken` can read it; `null` otherwise. */
-  private async findReadableStoredDataset(input: {
-    integration: { id: string; datasetId: string | null }
-    accessToken: string
-    validate: (input: DatasetValidationInput) => Promise<string>
-  }): Promise<string | null> {
-    const storedDatasetId = input.integration.datasetId
-    if (!storedDatasetId) {
-      return null
+      integrationId: input.integration.id,
     }
     try {
-      await input.validate({
-        datasetId: storedDatasetId,
-        accessToken: input.accessToken,
+      await input.send({
+        datasetId,
+        accessToken: auth.accessToken,
+        testEventCode,
+        event: {
+          ...identity,
+          occurredAt: new Date(),
+          eventId: `test:${createId()}`,
+          ...(input.sample ?? capiTestEventSample),
+        },
       })
-      return storedDatasetId
-    } catch (err) {
-      // Only a definite "this token cannot read it" may swap the dataset events
-      // flow to; a timeout or rate limit is surfaced so the admin just retries.
-      if (!isDatasetAccessError(err)) {
-        throw err
+    } catch (error) {
+      // Meta refused the customer's id, not the code: the destination setup is
+      // fine, so record nothing (like a pre-request refusal) and say so (no raw text).
+      if (isInvalidCustomerIdentityError(error)) {
+        throw new CapiTestEventError("contactNoConversation", { cause: error })
       }
-      logger.info(
-        { err, integrationId: input.integration.id },
-        "Stored CAPI dataset is not readable with the dedicated token; using the dataset linked at Meta",
-      )
-      return null
+      await recordSetupAudit(ref, {
+        capiLastTestedAt: new Date(),
+        capiLastTestFailureCode: "testFailed",
+      })
+      throw error
     }
-  }
-
-  /**
-   * User-intent disconnect: sets the disconnect flag and clears the manual
-   * token in one write. The dataset id is kept — it still belongs to the
-   * page/account and reconnecting reuses it.
-   */
-  disconnectCapi<TChannel extends CapiConnectChannel>(
-    input: ClearCapiAccessTokenInput<TChannel>,
-  ): Promise<MetaConversionsIntegrationByChannel[TChannel] | null> {
-    const adapter = connectAdapterFor(input.channel)
-    adapter.assertSupported(input.integration)
-
-    return adapter.setCapiDisconnectedAt({
-      id: input.integration.id,
-      workspaceId: input.integration.workspaceId,
-      capiDisconnectedAt: new Date(),
+    const now = new Date()
+    await recordSetupAudit(ref, {
+      capiLastTestedAt: now,
+      capiLastTestSucceededAt: now,
+      capiLastTestFailureCode: null,
     })
-  }
-
-  /**
-   * Re-enables CAPI after a user disconnect (called by the OAuth connect
-   * callback and the custom connect path).
-   */
-  reconnectCapi<TChannel extends CapiConnectChannel>(
-    input: ClearCapiAccessTokenInput<TChannel>,
-  ): Promise<MetaConversionsIntegrationByChannel[TChannel] | null> {
-    const adapter = connectAdapterFor(input.channel)
-    adapter.assertSupported(input.integration)
-
-    return adapter.clearCapiDisconnectedAt({
-      id: input.integration.id,
-      workspaceId: input.integration.workspaceId,
-    })
+    return { contactId: target.contactId }
   }
 
   findWorkspaceEvent(input: FindWorkspaceEventInput) {
     return metaCapiEventRepository.findWorkspaceEvent(input)
   }
 
-  updateCapiStatus(input: UpdateCapiStatusInput) {
-    const parsed = updateCapiStatusInput.parse(input)
+  /** Takes the send lease for the job's generation; null when nothing is claimable. */
+  claimForSending(input: MetaCapiLease & { attempt: number }) {
+    return metaCapiEventRepository.claimForSending(input)
+  }
 
-    return metaCapiEventRepository.updateCapiStatus(parsed)
+  /** Gives the lease back on the same generation so BullMQ's retry can claim it. */
+  releaseClaim(input: MetaCapiLease) {
+    return metaCapiEventRepository.releaseClaim(input)
+  }
+
+  /** Stamps the instant before the request to Meta starts; false when the lease is lost (nothing is sent then). */
+  markSendStarted(input: MetaCapiLease) {
+    return metaCapiEventRepository.markSendStarted(input)
   }
 }
 

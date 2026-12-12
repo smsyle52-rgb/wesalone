@@ -84,43 +84,18 @@ describe("privateListWorkspaceTagOptionsAPI", () => {
     expect(mocks.requireContactAccessForMember).not.toHaveBeenCalled()
   })
 
-  test("excludeAutoAdLabels maps to the shared auto ad label prefixes and is not forwarded", async () => {
+  test("passes coloredOnly through to the service", async () => {
     mocks.listOptions.mockResolvedValue({ data: [], pageCount: 0 })
-
-    await handlersByPath[PATH]?.({
-      input: {
-        workspaceId: "1",
-        page: 1,
-        perPage: 50,
-        excludeAutoAdLabels: true,
-      },
-      context,
-    })
-
-    expect(mocks.listOptions).toHaveBeenCalledWith({
+    const input = {
       workspaceId: "1",
       page: 1,
       perPage: 50,
-      excludeNamePrefixes: ["ad_id."],
-    })
-  })
+      coloredOnly: true,
+    }
 
-  test("without the flag no prefix is excluded", async () => {
-    mocks.listOptions.mockResolvedValue({ data: [], pageCount: 0 })
+    await handlersByPath[PATH]?.({ input, context })
 
-    await handlersByPath[PATH]?.({
-      input: {
-        workspaceId: "1",
-        page: 1,
-        perPage: 50,
-        excludeAutoAdLabels: false,
-      },
-      context,
-    })
-
-    expect(mocks.listOptions.mock.calls[0]?.[0]).not.toHaveProperty(
-      "excludeNamePrefixes",
-    )
+    expect(mocks.listOptions).toHaveBeenCalledWith(input)
   })
 
   test("with a contact it checks the member can reach it, then reads applied options", async () => {
@@ -208,6 +183,24 @@ describe("listTagOptionsRequest", () => {
       page: 1,
       perPage: TAG_OPTIONS_MAX_PER_PAGE,
     })
+  })
+
+  test("accepts up to one page of ids and rejects more", () => {
+    const ids = (count: number) =>
+      Array.from({ length: count }, (_, index) => String(index + 1))
+
+    expect(
+      listTagOptionsRequest.safeParse({
+        workspaceId: "1",
+        ids: ids(TAG_OPTIONS_MAX_PER_PAGE),
+      }).success,
+    ).toBe(true)
+    expect(
+      listTagOptionsRequest.safeParse({
+        workspaceId: "1",
+        ids: ids(TAG_OPTIONS_MAX_PER_PAGE + 1),
+      }).success,
+    ).toBe(false)
   })
 
   test("rejects a page size above the maximum", () => {

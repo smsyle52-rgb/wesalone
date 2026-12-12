@@ -1,6 +1,7 @@
 "use client"
 
 import { isResendableMessage } from "@chatbotx.io/database/partials"
+import type { PreviewTextFormatting } from "@chatbotx.io/flow-config"
 import type {
   MessageButtonTemplate,
   MessageStoryReplyEntity,
@@ -16,6 +17,7 @@ import {
   getWhatsappPaymentMethod,
   isMessageChannelPostEntity,
   isMessageProductEntity,
+  isMessageUnsupportedContentEntity,
 } from "@chatbotx.io/sdk"
 import {
   Avatar,
@@ -37,7 +39,6 @@ import {
   TooltipTrigger,
 } from "@chatbotx.io/ui/components/ui/tooltip"
 import { cn } from "@chatbotx.io/ui/lib/utils"
-import { format } from "date-fns"
 import {
   BotIcon,
   CopyIcon,
@@ -57,6 +58,7 @@ import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { type ReactNode, useState } from "react"
 import { useCopyToClipboard } from "usehooks-ts"
+import { FormattedText } from "@/components/formatted-text"
 import type { AttachmentResource } from "@/features/attachments/schema/resource"
 import { useAttachmentSource } from "@/features/attachments/utils"
 import { contactDisplayName } from "@/features/contacts/lib/contact-display-name"
@@ -66,6 +68,7 @@ import {
   OutgoingTranslationStatus,
   useOutgoingTranslationStatus,
 } from "@/features/translation/components/outgoing-translation-status"
+import { useTimeDisplayFormat } from "@/features/workspaces/provider/workspace-display-settings-provider"
 import { getEmailSubject } from "../lib/get-email-subject"
 import {
   getSentPaymentRequests,
@@ -91,6 +94,13 @@ import { WhatsappCallCard } from "./whatsapp-call-card"
 import { WhatsappFlowResponseCard } from "./whatsapp-flow-response-card"
 import { WhatsappPaymentConfirmation } from "./whatsapp-payment-confirmation"
 import { WhatsappPaymentRequestCard } from "./whatsapp-payment-request-card"
+
+/** A bubble that shows the text exactly as stored. */
+const RAW_TEXT: PreviewTextFormatting = {
+  styles: [],
+  removedStyles: [],
+  nestsStyles: true,
+}
 
 type MessageItemProps = {
   message: MessageResourceWithRelations
@@ -139,6 +149,12 @@ type MessageItemProps = {
    * under the bubble's end edge (see `findLatestMessageIdByAuthor`).
    */
   authorMarker?: ConversationParticipantResource
+  /**
+   * How the bubble shows message text formatting: the way the contact's
+   * channel renders it. Omitted keeps the raw text (a comment, or a channel
+   * that formats nothing).
+   */
+  textFormatting?: PreviewTextFormatting
 }
 
 /**
@@ -150,6 +166,8 @@ export type MessageItemTranslation = {
   mainText?: string
   footer: ReactNode
 }
+
+const TOOLTIP_DATE_PATTERN = "yyyy/MM/dd"
 
 export const MessageItem = (props: MessageItemProps) => {
   const {
@@ -166,9 +184,11 @@ export const MessageItem = (props: MessageItemProps) => {
     onEdit,
     translation,
     authorMarker,
+    textFormatting = RAW_TEXT,
   } = props
   const t = useTranslations("messages")
   const tRouting = useTranslations("conversationRouting")
+  const { formatClock } = useTimeDisplayFormat()
   const [isEditing, setIsEditing] = useState(false)
   // Only an agent's own message in this tab has one; the guest widget never.
   const outgoingTranslationStatus = useOutgoingTranslationStatus(
@@ -207,6 +227,10 @@ export const MessageItem = (props: MessageItemProps) => {
   const hasAttachments = !!message.attachments?.length
   const emailSubject = getEmailSubject(message.contentAttributes)
   const storyReply = getStoryReplyEntity(message.contentAttributes)
+  // Show the existing notice alongside any displayable text or attachments.
+  const isUnsupportedContent =
+    !(isComment || isDeleted) &&
+    isMessageUnsupportedContentEntity(message.contentAttributes)
   // Call rows render localized labels from contentAttributes; the stored
   // text is only an English fallback for previews and must not double-render.
   const whatsappCall = getWhatsappCallEntity(message.contentAttributes)
@@ -351,12 +375,25 @@ export const MessageItem = (props: MessageItemProps) => {
                         {t("messageDeleted")}
                       </span>
                     ) : (
-                      (translation?.mainText ?? message.text)
+                      <FormattedText
+                        {...textFormatting}
+                        text={translation?.mainText ?? message.text ?? ""}
+                      />
                     )}
                   </pre>
                   {!isDeleted && translation?.footer}
                 </div>
               )}
+            {isUnsupportedContent && (
+              <div
+                className={cn(
+                  "text-xs italic opacity-75",
+                  isPartnerEcho ? variants.left : variants[variant],
+                )}
+              >
+                {t("unsupportedContent")}
+              </div>
+            )}
             {!isDeleted && hasAttachments && !whatsappCall && !flowResponse && (
               <RenderAttachments message={message} />
             )}
@@ -486,12 +523,15 @@ export const MessageItem = (props: MessageItemProps) => {
                 dateTime={createdAt.toISOString()}
                 suppressHydrationWarning
               >
-                {format(createdAt, "HH:mm")}
+                {formatClock(createdAt)}
               </time>
             }
           />
           <TooltipContent side="top">
-            {format(createdAt, "yyyy/MM/dd HH:mm:ss")}
+            {formatClock(createdAt, {
+              datePattern: TOOLTIP_DATE_PATTERN,
+              withSeconds: true,
+            })}
           </TooltipContent>
         </Tooltip>
       )}

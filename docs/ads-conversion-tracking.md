@@ -6,12 +6,17 @@ Instagram Direct) — and reports Leads/Purchases/Revenue on the Ads dashboard, 
 delivery back to Meta via the Conversions API (CAPI) so ad platforms can optimize
 against real chatbot outcomes.
 
+Managing it day to day (Overview, Events, Sources, Destinations, imports, the
+public API for all of it, storage and retention) is documented in
+`docs/conversions.md`. This file keeps the engines: attribution, Auto send rules,
+flow and trigger Meta steps, the order de-dup ledger and manual signals.
+
 ## The model
 
 | Concept | Where | Notes |
 |---------|-------|-------|
 | Attribution | `ContactInbox.referral` (`jsonb`, `packages/database/src/schema/contact-inbox.ts`) | Captured off the inbound webhook. WhatsApp carries `ctwaClid`; Messenger/Instagram carry `adId` + `source: "ADS"` (a `SHORTLINK` `source` means an organic ig.me link, never ad-attributed). Two partial indexes back the attribution lookups: `ContactInbox_referral_ctwaClid_idx` and `ContactInbox_referral_adId_idx` (the latter scoped to `source = 'ADS'`). |
-| Rule | `AdsConversionRule` (`packages/database/src/schema/ads-conversion-rule.ts`) | Workspace-configured "when X happens on this integration, record a lead/purchase" — trigger kinds `templateSent`/`tagApplied`/`keywordMatched`/`contactReplied`. Configured on a deliberately hidden page (`/dashboard/ads/conversion-events`, not linked from navigation). |
+| Rule | `AdsConversionRule` (`packages/database/src/schema/ads-conversion-rule.ts`) | Workspace-configured "when X happens on this integration, record a lead/purchase" — trigger kinds `templateSent`/`tagApplied`/`keywordMatched`/`contactReplied`/`orderStatus`/`contactInfoProvided`. Configured on Conversions → Sources (`/conversions/sources`); the old hidden `/dashboard/ads/conversion-events` and `/ads/conversion-events` routes redirect there. |
 | Event | `AdsConversionEvent` (`packages/database/src/schema/ads-conversion-event.ts`) | One row per recorded conversion. `source` is `automatic` (Meta's own webhook-reported event, WhatsApp only), `rule` (an `AdsConversionRule` fired), or `trigger` (a Trigger automation action fired — see below). `eventType` is `lead` or `purchase`; `capiStatus` tracks CAPI delivery (`pending`/`sent`/`failed`/`skipped_no_scope`/`skipped_region`). |
 
 ## Ad touch history
@@ -119,21 +124,49 @@ The rule engine:
 - **Attribution gate**: no `ctwaClid` (WhatsApp) or ad-referral (`adId` +
   `source: "ADS"`, Messenger/Instagram) on the contact inbox → silent no-op. This is
   the single mechanism that keeps organic conversations out of the funnel.
-- **Dedup**: `insertIgnoreDuplicate` on a deterministic `sourceEventId`, one
-  conversion per event type per contact-inbox per **UTC day**.
-- **Delivery**: every insert enqueues the existing `sendConversionEvent` worker job
+- **Dedup and frequency**: `insertIgnoreDuplicate` on a deterministic `sourceEventId`.
+  A rule on a tag, keyword, reply or template has a `frequency`: `oncePerDay` (default,
+  the original behavior) is one conversion per contact-inbox per **UTC day of the
+  occurrence's own time** (never the worker's clock, so a redelivery after midnight keeps
+  its key; the UTC day is kept, not the workspace time zone, because stored keys are UTC
+  days and a change would re-send at deploy); `everyOccurrence` keys on the occurrence's
+  persisted id (the message id, or an id minted with the tag link) so every real
+  occurrence is a conversion and a replay of one is not. Order and contact-info rules have
+  their own once-only identity and reject `frequency` (`frequencyNotSupported`).
+- **Durable occurrences**: the pending row of a tag, keyword, reply or template rule is
+  stored by `recordRuleOccurrences` (`ads-conversion/rule-occurrences.ts`) in the
+  transaction of the write that made the occurrence happen: the `ContactToTag` insert
+  (every attach path, one transaction), the persisted inbound message
+  (`contactReplied`, stored as the last step of the inbound job, also for a redelivered message; a comment is never a first reply, so a first-reply-only rule fires on a contact's first direct message even after they commented), the
+  keyword match (before the reply is dispatched). A failure fails that write and the job
+  retries. The send is queued after the commit and `adsConversionPendingRedrive` delivers
+  a row whose queueing was lost. No cache sits in front of the rule read: a stale "no
+  rule" would commit an occurrence without its row, so a source costs one indexed rule
+  query. A delivered template (`templateSent`) is the one occurrence that cannot share a
+  transaction (the provider accepted it before anything could be written): it is stored
+  right after acceptance with a few retries and never throws, because failing the job
+  would send the template again.
+  `templateSent` was switched off by #1302 only to save one queue job per template send
+  while the engine was hidden; it is back, without any follow-up job.
+- **Delivery**: every stored row has the existing `sendConversionEvent` worker job
   (`apps/worker/src/integration/handlers/ads-conversion/send-conversion-event.ts`),
   keyed by the deterministic `ads-conversion-send-{eventId}` job id so retries are
-  idempotent. If the insert lands but the enqueue fails, the caller's find-or-create
-  recovery path (`findBySourceEventId`) re-enqueues any row still `pending`.
+  idempotent, queued after the commit; a row still `pending` is re-queued by the redrive.
 
 ## Connecting the Conversions API
 
+Conversions API management lives in **Conversions → Destinations**
+(`/conversions/destinations`, `docs/conversions.md`): a 5-step setup wizard, a
+destination drawer (setup steps, Test events, Technical details, Disconnect) and
+bulk connect (one Facebook confirmation for up to 50 Messenger Pages or Instagram
+accounts; WhatsApp one number at a time). The channel's own **Ads** tab keeps only
+a compact status card with "Manage in Conversions", and the OAuth return path goes
+back to Conversions. The mechanics below are unchanged.
+
 Each Meta channel — Messenger, Instagram connected with Facebook login, and
-WhatsApp — has an **Ads** tab with exactly two states: *not connected* (a
-**Connect** button) and *connected* (dataset id, Test events, Disconnect). The
-tab never asks Meta about permissions: Connect stores everything sending needs, so
-there is nothing left to verify. Instagram Business Login accounts have no
+WhatsApp — is either *not connected* or *connected* (dataset id, Test events,
+Disconnect). The connection never asks Meta about permissions: Connect stores
+everything sending needs, so there is nothing left to verify. Instagram Business Login accounts have no
 Conversions API and show an explanation instead.
 
 - **A separate token.** Connect runs an OAuth that asks only for the Conversions
@@ -162,7 +195,7 @@ Conversions API and show an explanation instead.
   be a super admin; the integration must belong to the workspace; and the page,
   Instagram account or WABA is matched against the *stored* ids, never against
   anything in the state (`completeMetaCapiConnect`). A missing or stale nonce sends
-  the admin back to the Ads tab with a "try again" toast.
+  the admin back to the Conversions destination (setup wizard) with a "try again" toast.
 - **Rows connected before this existed** carry no token of their own and keep
   working unchanged. `resolveCapiConnection` reads stored columns only: a dataset
   plus the stored `hasCapiScope` flag (WhatsApp is exempt from the scope) is
@@ -174,6 +207,14 @@ Conversions API and show an explanation instead.
   with no dataset shows Connect. Pressing Connect/Reconnect keeps the dataset the
   row already stores when the new token can read it, and otherwise uses the
   dataset Meta has linked to the page / account / WABA.
+- **Custom connection (dataset ID + access token).** The wizard's "Advanced" option and
+  the drawer paste a dataset ID and a Conversions API token; the same operation is the
+  public `{channel}Channels.connectCustomCapi` (`PUT /v1/{channel}-channels/{id}/capi/custom-connection`).
+  It checks the pair with Meta first and stores nothing on a refusal (`invalidToken`),
+  needs a `full` token with scope `ads`, is limited to 5 attempts a minute per workspace
+  (shared with the browser, `rateLimited`), is audited with the member or token id, is exempt
+  from the `Idempotency-Key` replay, and never returns, logs or stores the token in clear.
+  The connection method (`facebookLogin` or `customDataset`) is stamped on the integration.
 - **Agents.** The browser OAuth step is exempt from the public-API rule. Read the
   state from `*Channels.list` (`capiConnected`; `hasCapiScope` is a legacy flag) and
   disconnect with `*Channels.disconnectCapi`, which also removes the dedicated
@@ -185,6 +226,23 @@ Conversions API and show an explanation instead.
   `capiConfigId`. WhatsApp numbers that never pressed Connect keep the previous
   behaviour: the worker tries the WABA token and Meta's refusal is recorded as a
   failed event.
+
+## Managing Auto send rules (public API)
+
+Rules are configured on Conversions → Sources and through the `ads` router (scope `ads`):
+`ads.listRules` / `getRule` / `createRule` / `updateRule` (PATCH; `enabled` alone toggles) /
+`deleteRule`, plus `ads.suggestRules` (rules your other destinations use that this one lacks),
+`ads.listRuleStats` (30-day sent / skipped / failed per rule, `mainSkipReason`, last sent, last
+editor), `ads.batchCreateRules` (the same rule on up to 50 `destinationKeys`; `dryRun` answers
+`wouldCreate` / `alreadyExists` / `rejected`) and `ads.testRule` (Meta with a test code (also shown in Test events; Meta may use it for ad measurement),
+`confirm_outbound`). A rule is bound to a destination with `destinationKey`; `updateRule` takes
+`expectedUpdatedAt` and answers 409 `ruleVersionConflict` when someone else changed it; create and
+update replies carry `duplicateWarnings`. Full reference: `docs/conversions.md`.
+
+For rule values, only `valueSource: fixed` carries `value` and `currency` (both
+required). `none` and `orderTotal` carry neither. An `orderTotal` occurrence takes
+both fields from the order, so its rule must not pin a currency; PATCHing a rule
+to `orderTotal` clears any former fixed value and currency.
 
 ## Separate from the `sendMetaCapiEvent` / `MetaCapiEvent` pipeline
 
@@ -236,11 +294,40 @@ can supply.
 
 ### Dedup, invalid templates, and Test events
 
-- **Dedup / `event_id`**: `metaConversionsService.buildSourceKey` is the
-  `MetaCapiEvent.sourceKey` and is sent to Meta as `event_id`. Only WhatsApp
-  `business_messaging` events dedup per contact per UTC day (Meta caps CAPI at
-  one event per click-to-WhatsApp ad); every other channel / action source gets
-  a unique id per fire, so two Purchases on the same day are two conversions.
+- **Dedup / `event_id` and `frequency`**: `metaConversionsService.buildSourceKey`
+  is the `MetaCapiEvent.sourceKey` and is sent to Meta as `event_id`. The step
+  / action has an optional `frequency`: `everyRun` or `oncePerDay`. Absent
+  keeps the default: `oncePerDay` only for WhatsApp with the
+  `business_messaging` action source (Meta caps CAPI at one event per
+  click-to-WhatsApp ad), `everyRun` for everything else.
+  - `oncePerDay` key: `{flow|trigger}:{stepId|triggerId}:{contactInboxId}:{YYYYMMDD}`
+    (unchanged from before). The UTC day is the day the running job was due
+    (`jobScheduledAt` = BullMQ `timestamp + opts.delay`), identical on every
+    retry, so a retry across UTC midnight keeps its key; a job the queue
+    delayed past midnight keys the day it was scheduled for. Flow
+    continuations and state branches use their own job's time; a wait that
+    resumes uses the wait's due time (`triggerAt`), a sequence send and a
+    delivery-status postback use their job's, and a resumed heavy step
+    keeps the day of the job that started it (`scheduledAt` rides the heavy
+    continuation as epoch ms). The clock is used only where no queue job
+    exists: a datetime trigger fired by the scheduler tick.
+  - `everyRun` key: `...:run-{occurrence}` where the occurrence is the flow
+    execution key plus the node's visit count (`{jobId}:{timestamp}:v{n}`; a
+    deliberate loop is a new occurrence each pass), or the trigger's
+    `occurrenceKey` (`trigger:{jobId}:{timestamp}:{triggerId}:{actionIndex}`,
+    so two send actions of one trigger differ). A retried or replayed job
+    reuses it and collapses into the event it already stored. A run with no
+    durable job id falls back to a random key.
+  - Known limit (all flow step types, not only this one): when a parent job
+    stalls or crashes after enqueueing its next-node continuation and runs
+    again, the engine enqueues a second continuation with a new job id, which
+    is a new execution key and therefore a second `everyRun` event. The
+    next-step continuation already carries the parent's key; the next-node one
+    deliberately does not, because the key is also the identity for the
+    leaderboard step, `evaluateDecision`'s deterministic branch choice and the
+    heavy-step parent job id, which a loop back into a node would collapse.
+    Use `oncePerDay` (or an order-based send, deduplicated per order) where a
+    duplicate matters.
 - **Invalid resolved templates**: a `{{variable}}` that resolves to something
   the business schema rejects (e.g. `value` → `"250abc"`) is recorded in the
   workspace **Error Log** (provider `meta-conversions`, with the resolved
@@ -251,18 +338,174 @@ can supply.
   Meta `test_event_code` (Events Manager → Test events) stores it on the
   integration row (`capiTestEventCode`); while set, the worker sends it with
   every event of that integration, so Meta shows the full payload under Test
-  events and does not count the events in reporting. *Send test event* opens a
+  events. Meta may use these events for targeting and ad measurement; remove
+  the code after testing. *Send test event* opens a
   dialog asking for the person's messaging id for that channel
   (`page_scoped_user_id`, `ig_sid`, or `ctwa_clid` — Meta's Test events tab
   hands out sample values via *Messaging → channel → Graph API Explorer*) and
   `metaConversionsService.sendTestEvent` posts one sample `Purchase` (100 USD)
   synchronously with that id. It never reads a stored contact, never sends
-  hashed customer data, and never writes a `MetaCapiEvent` row, so a test can
-  neither be attributed to a real person nor become a production conversion;
-  the business layer refuses to send without a saved code. (Rows with
+  hashed customer data, and never writes a `MetaCapiEvent` row, but Meta still receives a real event and may use it for ad measurement;
+  the business layer refuses to send without a test code. (Rows with
   `source = "manualTest"` predate this and are only historical.) Meta's Test
   events view lists only `_eventName` and `_valueToSum`; `content_*`
   parameters show up under *Sampled activities*.
+
+## One event per order (`orderEventDedup`)
+
+`Workspace.orderEventDedup` (`oncePerOrder`, the default, or `perSource`) decides whether
+one order's occurrence reaches a destination once however it is sent. Read and change it
+with `conversionSettings.get` / `conversionSettings.update` (scope `ads`).
+
+- `oncePerOrder`: the `ConversionOrderOccurrence` ledger holds one row per
+  `(workspace, channel, Meta resource, order, internal event)`. The Meta resource (Page,
+  Instagram account, WABA), not the integration id, is the destination, so deleting and
+  reconnecting a channel never frees a key and two destinations are two keys. The row is
+  written in the transaction of the event it admits, by `insertIgnoreDuplicateOrAlreadySent`
+  (Auto send rules) and `insertManyIgnoreDuplicateOrAlreadySent` (manual and flow sends,
+  `conversionEvents.send`): the event row goes in first, then the ledger row; a lost key
+  deletes the just-inserted event row (never visible) and answers `alreadySent` with the
+  holder (`by`, `eventId`). Racing writers queue on the ledger's primary key, so exactly one
+  event and one ledger row exist. Resend and retry never touch the ledger (the explicit
+  "send it again"), and neither do test events, custom event names, or events with no
+  ChatbotX order (a file import's free-text order id is not ledgered; an import row that names the order's number in the `orderNumber` column is, exactly like the offline API).
+- `perSource`: today's behaviour, no ledger write. Switching to `oncePerOrder` does not
+  re-examine events `perSource` already sent.
+- **Takeover.** A held key is not forever. `conversionOrderOccurrenceRepository.admit`
+  (one predicate, `holderIsReplaceable`, also behind the previews' `findBlockingHolders`)
+  lets a new event take the key over when the holder is provably NOT in Meta's live data:
+  failed with any reason except `capi:outcomeUnknown` (answered, never sent, expired),
+  any `skipped_*`, sent with a test code (history `isTest`), or gone from both the working
+  table and history while the key is younger than the raw history. Never replaced: `pending`,
+  `sending`, sent live, failed `outcomeUnknown` (it may have reached Meta; only an explicit
+  resend of an `mc_` event may risk a duplicate), or gone with an older key (it may have been
+  sent live and pruned with its history). Lock order: ledger rows (key order), then the holder
+  working rows (id order); a send's terminal write, a retry and the prune take only the
+  working row, so one side waits for the other and the predicate is read after the winner
+  committed. A taken-over failed Meta event is deleted (history keeps it) so a retry cannot
+  send the order twice. Two new sends against one takeable key: exactly one takes it.
+
+Order events (`orderStatus` Auto send rules) are recorded inside the order's own
+transaction (`place`, `transition`, `syncExternal`, the payment) by
+`adsConversionService.recordOrderOccurrences`, queued after the commit, and delivered by
+`adsConversionPendingRedrive` when that queueing is lost. A history sync (`announce = false`)
+marks the mirrored order `silentlySyncedAt`; the first live write announces what it
+swallowed (while Meta still accepts an event that old) and clears the marker.
+
+## Manual signals (Inbox and public API)
+
+A member or an AI agent can send one conversion signal about a contact by hand
+(`source = "manual"` on `MetaCapiEvent`), through the same business function
+(`sendManualEvent`, `packages/business/src/meta-conversions/manual-event.ts`).
+The public API is `metaCapiEvents` (scope `ads`,
+`apps/builder/src/features/meta-conversions/api/public.ts`; hidden MCP tools,
+reachable through `search_tools` / `call_tool`):
+
+| Operation | Route | Notes |
+|-----------|-------|-------|
+| `metaCapiEvents.create` | `POST /v1/contacts/{identifier}/meta-capi-events` | `201`. A `read_only` token is refused. `confirm_outbound` for MCP. |
+| `metaCapiEvents.get` | `GET /v1/meta-capi-events/{id}` | Reads the stored outcome again; `read_only` tokens may call it. |
+
+- **Conversions additions.** Name the event with `eventName` (the Meta name) or `event` (the
+  friendly name such as `purchase`, `lead`), exactly one (`eventSelectionInvalid`). `orderNumber`
+  fills value, currency and lines from one of the workspace's orders. `occurredAt` (never in the
+  future, at most 7 days back: `eventInFuture`, `eventTooOld`; omitted = now, or the time the order
+  reached that status). `dryRun: true` stores and sends nothing and answers `ready` with the
+  `issues` that would stop it (`orderEventAlreadySent` included); `testEventCode` sends the same
+  event to Meta with a test code (also shown in Test events; Meta may use it for ad measurement) (answer `dryRun: true, ready: true, testSent: true`; Meta
+  refusing it is `testEventFailed`, a bad code `testEventCodeInvalid`). A dry run and a test send
+  reserve nothing, so an `Idempotency-Key` header with them is `dryRunNotIdempotent` /
+  `testNotIdempotent`, and both count toward the `conversionEvents.send` limit (5 calls per 10
+  seconds per workspace). The 201 is a discriminated union on `dryRun`. More refusals:
+  `contactNotFound` 404, `contactNoConversation` 422, `destinationNotConnected` 409. For a customer
+  who is not chatting with you use `conversionEvents.send`.
+- **Events.** Only the list in `metaCapiManualSignals` (`packages/utils/src/meta-capi.ts`):
+  `Purchase` and the `Order*` events need `value` (a positive plain decimal, string or
+  number) and optionally `currency` (ISO 4217; default = the workspace's target-country
+  currency); they also take an optional `orderId` (1 to 200 characters after trimming,
+  stored in `MetaCapiEvent.orderId` and sent as `custom_data.order_id`, Meta's "order ID
+  for this transaction as a string"; Meta documents no length limit, so 200 follows the
+  `contentName` limit). Send the same `orderId` on every event of one order (Purchase,
+  OrderCreated, OrderShipped, ...) so Meta can link its lifecycle; Meta does not
+  de-duplicate on it. Blank means none; a longer one is `metaCapiOrderIdInvalid` 422.
+  `LeadSubmitted` ignores `orderId` and needs `email` or `phone` (a local phone number is read with
+  the workspace's target country). `create` and `get` echo the stored `orderId` (null when
+  none), so an agent can confirm which order a stored event belongs to. Flow steps and
+  trigger actions do not set it. A replay with the same idempotency key and a different
+  `orderId` is a conflict like any other changed field. Identifiers are hashed on the server and never
+  returned. A manual event is never capped per UTC day, not even on WhatsApp.
+- **Inbox choice.** `inboxId` is optional; without it the contact's most recent inbox is
+  used (`conversationService.findByContactWithInboxes` then `resolveContactInboxForConversation`,
+  the same inbox choice as `contacts.sendMessage` but read-only: `resolveContactInboxForSend`
+  would open an email thread for an SMTP inbox). The event is stamped with that conversation.
+  Only workspace API tokens and MCP OAuth reach these routes: they are not in
+  `MOBILE_MEMBER_ROUTES` and no member scope grants `ads`, so a mobile member token gets 403.
+  `createdById` is therefore null for API-sent events (the Inbox sets it). The handlers still
+  apply the `contactIdFor` member scope as a fail-safe.
+- **Refusals** (declared errors, nothing is stored): `metaCapiSignalNotManual` 422,
+  `metaCapiChannelUnsupported` 422 (not Messenger/Instagram/WhatsApp, or Instagram Business
+  Login), `metaCapiNotConnected` 409, `metaCapiReconnectRequired` 409,
+  `metaCapiClickIdMissing` 409 (WhatsApp contact without a click-to-WhatsApp ad click),
+  `metaCapiValueInvalid`, `metaCapiCurrencyInvalid`, `metaCapiOrderIdInvalid`, `metaCapiIdentifierRequired`,
+  `metaCapiEmailInvalid`, `metaCapiPhoneInvalid` (all 422).
+- **Idempotency.** Body `idempotencyKey` (trimmed, 1-255 characters; the CLI cannot send
+  headers) is hashed into the event's `sourceKey` (`manual:{sha256}`). A repeat with the
+  same payload and inbox returns the stored outcome with `duplicate: true` and never sends
+  again (even when that outcome is `failed`, or `sending` because the first request is still
+  running); the same key with another
+  payload, or for another inbox of the same channel, is `metaCapiEventIdempotencyKeyConflict`
+  409. Keys are per channel (the unique index is workspace + channel + `sourceKey`), so the
+  same key on Messenger, Instagram and WhatsApp sends three events. A replay is answered before the
+  connection check, because the first attempt was already accepted. The generic
+  `Idempotency-Key` header works as a second layer (it replays the stored HTTP response
+  for a short time), and, when no body key is sent, it is also made durable: the handler
+  derives the event key from the header plus the calling credential (`header:{sha256}` of
+  `apiCredentialId:header`, `features/meta-conversions/lib/header-idempotency-key.ts`), so a
+  retry after the 5-minute in-flight claim expired, or while Redis is down, still finds the
+  first event. Two tokens sending the same header value never share an event. The body key
+  wins when both are sent. Without any key every call sends a new event.
+- **Delivery is synchronous, with no queue and no retry.** The Inbox action and `create`
+  call Meta inside the request (`deliverClaimedMetaCapiEvent` in
+  `packages/business/src/meta-conversions/delivery.ts` with the `immediate` policy; the
+  worker uses the same core with the `queued` policy) and return the final result, so the
+  caller knows at once whether it worked. The row is inserted already claimed
+  (`capiStatus = "sending"` with a claim token), so a manual event is never `pending`
+  and the sweep never redrives it. The Graph call is bounded by
+  `MANUAL_SEND_TIMEOUT_MS` (10 s); the request also loads the integration, contact and
+  workspace and may provision a dataset, so budget about 15 s.
+- **Statuses.** `sent` (`sentAt` set) reached Meta. `failed` and `skipped_*` are final and
+  carry a `failureReason`; after one, send again with a new key. `sending` is seen on a
+  replay that arrives while the first request is still running, or on a first response when
+  the delivery threw after the send started (the outcome is read back from the stored row,
+  never rejected, so a retry cannot double-send); a request that crashed
+  mid-send leaves a `sending` row that the sweep ends as `failed` + `outcomeUnknown` after
+  15 minutes.
+- **`failureReason`** (derived, never the raw Graph error): `notConnected`, `noClickId`,
+  `deliveryFailed` (Meta refused the event or could not be reached: not sent, not retried), `outcomeUnknown` (the request to Meta got no answer, e.g. a timeout,
+  so Meta may already have the event; Meta does not de-duplicate business-messaging
+  events, so it is never resent automatically: check Events Manager before sending again),
+  `expired` (flow/trigger events only). `deliveryFailed` and `outcomeUnknown` each write one
+  Error Log row (`failFromError`); the data-missing codes (`integrationNotFound`,
+  `contactInboxNotFound`, `contactInboxWorkspaceMismatch`) are
+  recorded by `failWithCode` without one (they also read as `deliveryFailed`), and so are
+  the sweep's `expired` and `outcomeUnknown` and its `manualEventNotDelivered` (a guard that
+  ends a manual event found pending, which the manual path never creates). Responses never include `userData`, `capiError` or
+  `createdById`. Only manual events are readable by `get`; a flow or trigger event,
+  another workspace's event, or an unknown id is 404.
+- **Blocked owner.** The manual path has no `withBlockedOwnerGuard` (invariant 15 is for
+  jobs, where a bare return avoids retries): a frozen workspace is refused by the entry
+  point (`workspaceActionClient` refuses expired trials) so the caller sees the error
+  instead of a silently skipped send.
+- **Scope cache.** A manual send trusts the stored CAPI scope state (the same state the
+  connection check reads) and does not refresh it against Meta, to stay inside the request budget.
+- **Deploy order (the manual-send release this section was written for).** That release
+  applied its migration first, then rolled the worker out completely, then the builder.
+  The order for the current Conversions release is different (migrations, then the builder
+  with every old pod gone, then the worker, because an old builder rejects the new `sending`
+  status): follow the deploy notes in [conversions.md](conversions.md#deploy-notes). The
+  caveat below still holds for any release: the sweep's redrive of a stranded WhatsApp event assumes no old-version worker
+  is still consuming integration jobs: during a rolling worker deploy an old worker that
+  re-enqueues the same event while a redrive runs could send it twice.
 
 ## Where Ads dashboard metrics come from
 

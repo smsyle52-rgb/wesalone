@@ -10,14 +10,18 @@ import {
   type PostPublishJobData,
   type ProfileSnapshotJobData,
   queueNames,
+  type TemporaryFileDeliveryJobData,
 } from "@chatbotx.io/worker-config"
 import type { Job } from "bullmq"
+import { handleLowJobFailed } from "../channel-post-sync/low-job-failed"
 import { recordLiveVideoStatusChange } from "../channel-post-sync/record-live-video"
 import { refreshChannelPost } from "../channel-post-sync/refresh-channel-post"
 import { refreshChannelPostMetrics } from "../channel-post-sync/refresh-channel-post-metrics"
+import { refreshPostAuthorAvatar } from "../channel-post-sync/refresh-post-author-avatar"
 import { syncChannelPosts } from "../channel-post-sync/sync-channel-posts"
 import { env } from "../env"
 import { captureContactProfileSnapshot } from "../integration/handlers/capture-contact-profile-snapshot"
+import { runAdConversationResync } from "../integration/handlers/coexist/ad-conversation-resync"
 import { coexistAttachmentDownload } from "../integration/handlers/coexist/attachment-download"
 import { updateContactAvatar } from "../integration/handlers/contact/update-avatar"
 import { processContactInfoCapture } from "../integration/handlers/contact-info-capture"
@@ -37,6 +41,10 @@ import { processPostPublishJob } from "../post-publish/process-job"
 import { recheckPublishDestinationScopes } from "../publish-destination/recheck-scopes"
 import { processReconnectPublishFanOut } from "../publish-destination/reconnect-fan-out"
 import { refreshPublishDestinationAvatar } from "../publish-destination/refresh-avatar"
+import { logDeliveryJobFailed } from "../temporary-file/errors"
+import { processTemporaryFileDeliveryJob } from "../temporary-file/process-job"
+import { runZaloPersonalQrLoginJob } from "../zalo-personal/qr-login"
+import { startZaloPersonal } from "../zalo-personal/start"
 import "../post-publish/register-feed-fetcher"
 
 /**
@@ -89,6 +97,10 @@ async function processLowJob(
             await refreshPublishDestinationAvatar(jobData.data)
             return
           }
+          case LowJobAction.refreshPostAuthorAvatar: {
+            await refreshPostAuthorAvatar(jobData.data)
+            return
+          }
           case LowJobAction.refreshChannelPost: {
             await refreshChannelPost(jobData.data)
             return
@@ -99,6 +111,10 @@ async function processLowJob(
           }
           case LowJobAction.syncChannelPosts: {
             await syncChannelPosts(jobData.data)
+            return
+          }
+          case LowJobAction.resyncConversationMessages: {
+            await runAdConversationResync(jobData.data)
             return
           }
           case LowJobAction.replayMissedComment: {
@@ -125,6 +141,10 @@ async function processLowJob(
                 processIncomingMessage(jobData.data),
               ),
             )
+            return
+          }
+          case LowJobAction.zaloPersonalQrLogin: {
+            await runZaloPersonalQrLoginJob(job, token, jobData.data)
             return
           }
           case LowJobAction.liveVideoStatusChange: {
@@ -185,8 +205,11 @@ async function settleMissedCommentReplay(job: Job<LowJobData>): Promise<void> {
  *
  * This process also hosts the dedicated, rate-limited `profileSnapshot` consumer
  * (contact relationship snapshots) — non-urgent provider enrichment that must
- * not occupy the integration process — and the small, rate-limited
- * `contactInfoCapture` consumer.
+ * not occupy the integration process — the small, rate-limited
+ * `contactInfoCapture` consumer, the composed-post `postPublish` consumer,
+ * Zalo personal (QR logins as `low` jobs, and the live Zalo sockets),
+ * and the `temporaryFileDelivery` consumer (knowledge files streamed to
+ * Meta's agent).
  */
 /** Concurrent publish attempts of one worker process. */
 const POST_PUBLISH_WORKER_CONCURRENCY = 3
@@ -201,7 +224,10 @@ function startLowWorker() {
         await settleMissedCommentReplay(job)
       }
     },
-    { concurrency: env.LOW_WORKER_CONCURRENCY },
+    {
+      concurrency: env.LOW_WORKER_CONCURRENCY,
+      onFailed: handleLowJobFailed,
+    },
   )
 
   // Rate-limited provider enrichment (contact relationship snapshots). Its own
@@ -278,6 +304,30 @@ function startLowWorker() {
       await processPostPublishJob(job.data)
     },
     { concurrency: POST_PUBLISH_WORKER_CONCURRENCY },
+  )
+
+  // Zalo personal: the live Zalo sockets and old message sync. QR logins are
+  // `low` jobs (above). Light I/O that needs an event loop no heavy job blocks,
+  // which this process gives; sized by ZALO_PERSONAL_* (docs/zalo-personal.md).
+  startZaloPersonal()
+
+  // Knowledge files uploaded to Meta's agent: each streams up to 100 MB for up
+  // to 10 minutes, so it has its own queue (it never takes a slot of the
+  // `integration` queue), a small concurrency per process, and a limiter BullMQ
+  // keeps in Redis, so the per-minute cap holds across every worker process.
+  createQueueWorker(
+    queueNames.enum.temporaryFileDelivery,
+    async (job: Job<TemporaryFileDeliveryJobData>) => {
+      await processTemporaryFileDeliveryJob(job)
+    },
+    {
+      concurrency: env.TEMPORARY_FILE_DELIVERY_CONCURRENCY,
+      limiter: {
+        max: env.TEMPORARY_FILE_DELIVERY_MAX_PER_MINUTE,
+        duration: 60 * 1000,
+      },
+      onFailed: logDeliveryJobFailed,
+    },
   )
 }
 

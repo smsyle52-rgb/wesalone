@@ -85,7 +85,7 @@ describe("processPendingEmbedding", () => {
     expect(mocks.update).not.toHaveBeenCalled()
     expect(mocks.reserve).not.toHaveBeenCalled()
     expect(mocks.loggerError).toHaveBeenCalledWith(
-      providerError,
+      { err: providerError },
       "processPendingEmbedding item failed for embeddingId: embedding-1",
     )
   })

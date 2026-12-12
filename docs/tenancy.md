@@ -14,6 +14,8 @@ and from every other reseller. This is modeled by a first-class **`Tenant`** tab
 | Reseller tenant | `Tenant` row with `ownerId` → the reseller `User` | One per reseller (`Tenant_ownerId_key`, partial unique on non-null `ownerId`). |
 | Sub-account | `User` row with `tenantId` → a reseller tenant | The reseller's end-customer, isolated inside that tenant. |
 
+**Deleting a reseller** (owner self-deletes via `/account/delete` or `DELETE /v1/me`) suspends the tenant, deletes every sub-account first, then deletes the `Tenant` row and the owner together; see `docs/account-deletion.md`.
+
 `ROOT_TENANT_ID` is defined in `packages/database/src/partials/shared.ts` (not in
 `tenant.ts`) so the eager constant sits outside the `tenant.ts` ↔ `auth-user.ts`
 circular FK; it is re-exported from `@chatbotx.io/database/schema`.
@@ -244,6 +246,16 @@ per owner), so setup does not wait on connecting a channel. Invited users
 are not given an extra one. When a plan limit blocks creation, `/` falls back
 to the workspace list.
 
+## API-created workspaces
+
+`POST /v1/workspaces` (account API token, scope `workspaces:provision`) calls
+`workspaceService.create` with `hostTenantId` taken from the request host
+(`resolveRequestTenantId`) — never from the body — so a reseller's agency
+provisions into that tenant when it calls the reseller's domain, and into root
+otherwise. Listing is restricted to the host's tenant, and an account token
+acting inside a workspace is refused for a workspace hidden on that host. See
+[connect-links.md](connect-links.md).
+
 ## Default template for new workspaces
 
 A tenant owner can pick one template that is installed into every workspace created
@@ -328,6 +340,22 @@ sign-in link follow the host the visitor opened, so a white-label link stays whi
 (`packages/business/src/platform/settings.ts`) merge env defaults with the tenant's
 branding. The root tenant carries null branding and a suspended tenant falls back to
 defaults, so platform workspaces always render defaults.
+
+## Self sign-up
+
+`Tenant.signupDisabled` (default `false`) lets a reseller turn off self-service
+sign-up on their own domain, from the portal Branding page.
+
+- When on, nobody can create an account on that domain by any method (email,
+  magic link, social, SSO). An invitation link is **not** a bypass.
+- The root tenant ignores the flag; it is governed only by `AUTH_DISABLE_SIGNUP`.
+- Sub-accounts created from the portal are unaffected:
+  `provisionResellerAccount` skips the better-auth hooks, so the gate never runs.
+- Existing users keep signing in.
+- A suspended tenant falls back to root behaviour: `isSignUpDisabled` returns
+  `false` unless the tenant is `active`.
+- The gate reads `tenantService.isSignUpDisabled`, which reuses the cached
+  `findById`; `upsertByOwner` busts that tag.
 
 ## Channel-visibility policy
 
@@ -499,6 +527,14 @@ the database.**
 Independently, `unsubscribeExpiredTrials` tears down channels once a trial has
 been expired for seven days. `UserQuota.channelsTornDownAt` is the one-shot
 marker, making retries safe and preventing repeated provider disconnects.
+
+## MCP OAuth
+
+A reseller domain is its own MCP OAuth issuer and resource (`<domain>/mcp`),
+served by a per-domain better-auth instance. Tokens carry the issuing tenant;
+`resolvePrincipal` and the consent screen only allow workspaces of that
+tenant, and a disabled domain or suspended tenant rejects its tokens at once.
+Details: `docs/mcp-oauth.md#white-label-domains`.
 
 ## Residual security considerations
 

@@ -1,6 +1,9 @@
 import { sha256Hex } from "@chatbotx.io/utils/crypto"
-import type { HashedCapiUserData } from "@chatbotx.io/utils/meta-capi"
-import { parsePhoneNumber } from "libphonenumber-js"
+import {
+  CAPI_USER_DATA_MAX_VALUES,
+  type HashedCapiUserData,
+} from "@chatbotx.io/utils/meta-capi"
+import { capiPhoneDigits, normalizedCapiEmail } from "./identifier-validity"
 
 /**
  * Contact→hash mapper for Meta Conversions API customer-information matching
@@ -46,23 +49,10 @@ export type HashableContact = {
   lastName?: string | null
 }
 
-// Verbatim from capi-param-builder's emailUtil.js (`EMAIL_RE`) — a good
-// approximation of RFC 2822.
-const EMAIL_RE =
-  /^[\w!#$%&'*+/=?^`{|}~-]+(:?\.[\w!#$%&'*+/=?^`{|}~-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i
-
 // Verbatim from capi-param-builder's stringUtil.js
 // (`STRIP_WHITESPACE_AND_PUNCTUATION_REGEX`).
 const STRIP_WHITESPACE_AND_PUNCTUATION_RE =
   /[!"#$%&'()*+,\-./:;<=>?@ [\\\]^_`{|}~\s]+/g
-
-// E.164 has exactly one leading "+"; Meta's normalized phone digits omit it.
-const LEADING_PLUS_RE = /^\+/
-
-function normalizedEmail(email: string): string | null {
-  const normalized = email.trim().toLowerCase()
-  return EMAIL_RE.test(normalized) ? normalized : null
-}
 
 function normalizedName(name: string): string | null {
   const normalized = name
@@ -71,30 +61,67 @@ function normalizedName(name: string): string | null {
   return normalized.length > 0 ? normalized : null
 }
 
-function e164DigitsIfValid(phoneNumber: string): string | null {
-  let parsed: ReturnType<typeof parsePhoneNumber> | undefined
-  try {
-    parsed = parsePhoneNumber(phoneNumber)
-  } catch {
-    return null
+/** The plaintext customer identifiers `hashCustomerIdentifiers` accepts. */
+export type CustomerIdentifiers = {
+  email?: string | null
+  phone?: string | null
+}
+
+/**
+ * Hashes an email and/or an E.164 phone with the normalization above. An
+ * identifier that does not normalize is omitted, never sent malformed. Shared
+ * by the contact mapper and by member-supplied identifiers so both produce the
+ * same digests for the same person.
+ */
+export async function hashCustomerIdentifiers(
+  identifiers: CustomerIdentifiers,
+): Promise<Pick<HashedCapiUserData, "em" | "ph">> {
+  const result: Pick<HashedCapiUserData, "em" | "ph"> = {}
+
+  if (identifiers.email) {
+    const normalized = normalizedCapiEmail(identifiers.email)
+    if (normalized) {
+      result.em = [await sha256Hex(normalized)]
+    }
   }
-  if (!parsed?.isValid()) {
-    return null
+
+  if (identifiers.phone) {
+    const digits = capiPhoneDigits(identifiers.phone)
+    if (digits) {
+      result.ph = [await sha256Hex(digits)]
+    }
   }
-  return parsed.number.replace(LEADING_PLUS_RE, "")
+
+  return result
+}
+
+/**
+ * Unions the hashes of two `user_data` objects per field, dropping duplicates
+ * and keeping at most `CAPI_USER_DATA_MAX_VALUES` per field (`stored` first, so
+ * what a member supplied is never pushed out by the contact's own hashes).
+ */
+export function mergeHashedUserData(
+  stored: HashedCapiUserData | null | undefined,
+  derived: HashedCapiUserData,
+): HashedCapiUserData {
+  const merged: HashedCapiUserData = { ...derived }
+  if (!stored) {
+    return merged
+  }
+  for (const key of Object.keys(stored) as (keyof HashedCapiUserData)[]) {
+    const values = [...(stored[key] ?? []), ...(derived[key] ?? [])]
+    merged[key] = [...new Set(values)].slice(0, CAPI_USER_DATA_MAX_VALUES)
+  }
+  return merged
 }
 
 export async function hashContactUserData(
   contact: HashableContact,
 ): Promise<HashedCapiUserData> {
-  const result: HashedCapiUserData = {}
-
-  if (contact.email) {
-    const normalized = normalizedEmail(contact.email)
-    if (normalized) {
-      result.em = [await sha256Hex(normalized)]
-    }
-  }
+  const result: HashedCapiUserData = await hashCustomerIdentifiers({
+    email: contact.email,
+    phone: contact.phoneNumber,
+  })
 
   if (contact.firstName) {
     const normalized = normalizedName(contact.firstName)
@@ -107,13 +134,6 @@ export async function hashContactUserData(
     const normalized = normalizedName(contact.lastName)
     if (normalized) {
       result.ln = [await sha256Hex(normalized)]
-    }
-  }
-
-  if (contact.phoneNumber) {
-    const digits = e164DigitsIfValid(contact.phoneNumber)
-    if (digits) {
-      result.ph = [await sha256Hex(digits)]
     }
   }
 

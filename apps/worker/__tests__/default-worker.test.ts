@@ -22,6 +22,7 @@ type TemplateWorkerProcessor = (job: {
 }) => Promise<void>
 
 const workerState = vi.hoisted(() => ({
+  runImport: vi.fn(),
   defaultQueueAdd: vi.fn(),
   checkMetaCatalogSync: vi.fn(),
   exportChannelPostComments: vi.fn(),
@@ -46,6 +47,9 @@ const workerState = vi.hoisted(() => ({
   fanOutTemplateUpdate: vi.fn(),
   resolveWorkspaceId: vi.fn(),
   retryRealtimeMemberRevoke: vi.fn(),
+  cleanupExternalAgentConnector: vi.fn(),
+  refreshMetaRoutingRoles: vi.fn(),
+  clearMetaInferredOwnerLabels: vi.fn(),
   sendAppointmentReminder: vi.fn(),
   submitMetaCatalogSync: vi.fn(),
   syncWelcomeMessageFlows: vi.fn(),
@@ -116,6 +120,9 @@ vi.mock("@chatbotx.io/worker-config", async (importOriginal) => {
       deleteWelcomeMessageFlows: "deleteWelcomeMessageFlows",
       retryRealtimeMemberRevoke: "retryRealtimeMemberRevoke",
       processPipelineStageBulk: "processPipelineStageBulk",
+      externalAgentConnectorCleanup: "externalAgentConnectorCleanup",
+      metaRoutingRefresh: "metaRoutingRefresh",
+      metaClearInferredOwnerLabels: "metaClearInferredOwnerLabels",
     },
     defaultQueue: {
       add: (...args: unknown[]) => workerState.defaultQueueAdd(...args),
@@ -171,7 +178,7 @@ vi.mock("../src/default/handlers/export-contacts", () => ({
 }))
 
 vi.mock("../src/default/handlers/run-import", () => ({
-  runImport: vi.fn(),
+  runImport: (...args: unknown[]) => workerState.runImport(...args),
 }))
 
 vi.mock("../src/default/handlers/meta-catalog/check", () => ({
@@ -212,6 +219,13 @@ vi.mock("../src/default/handlers/sync-tag", () => ({
 
 vi.mock("../src/default/handlers/retry-realtime-member-revoke", () => ({
   retryRealtimeMemberRevoke: workerState.retryRealtimeMemberRevoke,
+}))
+vi.mock("../src/default/handlers/external-agent-connector-cleanup", () => ({
+  cleanupExternalAgentConnector: workerState.cleanupExternalAgentConnector,
+}))
+vi.mock("../src/default/handlers/meta-business-agent-routing", () => ({
+  refreshMetaRoutingRoles: workerState.refreshMetaRoutingRoles,
+  clearMetaInferredOwnerLabels: workerState.clearMetaInferredOwnerLabels,
 }))
 vi.mock("../src/default/handlers/welcome-message-flows", () => ({
   syncWelcomeMessageFlows: workerState.syncWelcomeMessageFlows,
@@ -300,6 +314,9 @@ beforeEach(() => {
   workerState.loggerWarn.mockReset()
   workerState.resolveWorkspaceId.mockReset()
   workerState.retryRealtimeMemberRevoke.mockReset()
+  workerState.cleanupExternalAgentConnector.mockReset()
+  workerState.refreshMetaRoutingRoles.mockReset()
+  workerState.clearMetaInferredOwnerLabels.mockReset()
   workerState.sendAppointmentReminder.mockReset()
   workerState.submitMetaCatalogSync.mockReset()
   workerState.syncWelcomeMessageFlows.mockReset()
@@ -396,6 +413,83 @@ describe("default worker", () => {
     expect(workerState.retryRealtimeMemberRevoke).toHaveBeenCalledWith(
       jobData.data,
     )
+  })
+
+  test("routes the external agent connector cleanup to its handler (which resolves the workspace itself)", async () => {
+    const jobData: DefaultJobData = {
+      type: "externalAgentConnectorCleanup",
+      data: { connectorId: "connector-1", attemptRevision: 2 },
+    }
+
+    await processDefaultJob(jobData)
+
+    expect(workerState.cleanupExternalAgentConnector).toHaveBeenCalledWith(
+      jobData.data,
+    )
+  })
+
+  describe("import runs", () => {
+    const importJob: DefaultJobData = {
+      type: "runImport",
+      data: { importId: "import-1" },
+    }
+
+    test("runs the import for an active workspace", async () => {
+      await processDefaultJob(importJob)
+
+      expect(workerState.runImport).toHaveBeenCalledExactlyOnceWith(
+        importJob.data,
+      )
+    })
+
+    test("is a bare return for a blocked owner: no run, no retry", async () => {
+      workerState.isBlockedWorkspace.mockResolvedValue(true)
+
+      await expect(processDefaultJob(importJob)).resolves.toBeUndefined()
+
+      expect(workerState.runImport).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("Meta Business Agent routing jobs", () => {
+    const routingRefresh: DefaultJobData = {
+      type: "metaRoutingRefresh",
+      data: { workspaceId: "workspace-1", inboxId: "inbox-1" },
+    }
+    const labelClear: DefaultJobData = {
+      type: "metaClearInferredOwnerLabels",
+      data: { workspaceId: "workspace-1", inboxId: "inbox-1" },
+    }
+
+    test.each([
+      ["the routing refresh", routingRefresh, "refreshMetaRoutingRoles"],
+      ["the inferred-label clear", labelClear, "clearMetaInferredOwnerLabels"],
+    ] as const)("routes %s to its handler with the job's data", async (_label, job, handler) => {
+      await processDefaultJob(job)
+
+      expect(workerState[handler]).toHaveBeenCalledExactlyOnceWith(job.data)
+    })
+
+    test.each([
+      ["the routing refresh", routingRefresh, "refreshMetaRoutingRoles"],
+      ["the inferred-label clear", labelClear, "clearMetaInferredOwnerLabels"],
+    ] as const)("%s is a bare return for a blocked workspace: no call, no retry", async (_label, job, handler) => {
+      workerState.isBlockedWorkspace.mockResolvedValue(true)
+
+      await expect(processDefaultJob(job)).resolves.toBeUndefined()
+
+      expect(workerState[handler]).not.toHaveBeenCalled()
+    })
+
+    test("a failed refresh rethrows so BullMQ retries it", async () => {
+      workerState.refreshMetaRoutingRoles.mockRejectedValue(
+        new Error("meta down"),
+      )
+
+      await expect(processDefaultJob(routingRefresh)).rejects.toThrow(
+        "meta down",
+      )
+    })
   })
 
   test("skips member revocations for blocked workspaces", async () => {

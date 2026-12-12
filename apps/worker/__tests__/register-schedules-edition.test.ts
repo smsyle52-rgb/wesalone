@@ -69,14 +69,43 @@ vi.mock("@chatbotx.io/worker-config", () => ({
     purgeAutomationThrottle: "purgeAutomationThrottle",
     refreshChannelTokens: "refreshChannelTokens",
     refreshLicense: "refreshLicense",
+    syncDeploymentQuota: "syncDeploymentQuota",
     unsubscribeExpiredTrials: "unsubscribeExpiredTrials",
     processBillingLifecycle: "processBillingLifecycle",
     notifyMacLimitReached: "notifyMacLimitReached",
     notifyPointsBalance: "notifyPointsBalance",
     googleAdsHousekeeping: "googleAdsHousekeeping",
     googleAdsSyncSetups: "googleAdsSyncSetups",
+    metaCapiHousekeeping: "metaCapiHousekeeping",
+    conversionStatsRollup: "conversionStatsRollup",
+    conversionHousekeeping: "conversionHousekeeping",
+    conversionHistoryBackfill: "conversionHistoryBackfill",
+    adsConversionPendingRedrive: "adsConversionPendingRedrive",
   },
   scheduleQueue: new FakeQueue(),
+}))
+
+vi.mock("@chatbotx.io/business/ads-conversion/pending-redrive", () => ({
+  redriveStalePendingAdsConversionEvents: vi.fn(),
+}))
+vi.mock("@chatbotx.io/business/conversions/history-backfill", () => ({
+  runConversionHistoryBackfill: vi.fn(),
+}))
+vi.mock("@chatbotx.io/business/conversions/stats-housekeeping", () => ({
+  runConversionHousekeeping: vi.fn(),
+}))
+vi.mock("@chatbotx.io/business/conversions/stats-rollup", () => ({
+  rollupDirtyConversionDays: vi.fn(),
+}))
+vi.mock("@chatbotx.io/business/conversions/working-table-prune", () => ({
+  pruneConversionWorkingTables: vi.fn(),
+  pruneIdempotencyKeys: vi.fn(),
+}))
+vi.mock("@chatbotx.io/business/import", () => ({
+  importService: { recoverStalledConversionEventImports: vi.fn() },
+}))
+vi.mock("@chatbotx.io/business/meta-conversions/housekeeping", () => ({
+  sweepStrandedMetaCapiEvents: vi.fn(),
 }))
 
 vi.mock("../src/env", () => ({ env: envState }))
@@ -150,15 +179,16 @@ describe("registerSchedules — edition gating", () => {
     for (const name of CLOUD_ONLY) {
       expect(names).toContain(name)
     }
-    // Only the retired schedulers are removed on cloud.
-    expect(mockRemoveJobScheduler).toHaveBeenCalledTimes(RETIRED.length)
+    // Only the retired schedulers and the enterprise-only pool sync and
+    // license refresh are removed on cloud (cloud licenses are not renewed
+    // through the vendor).
+    expect(mockRemoveJobScheduler).toHaveBeenCalledTimes(RETIRED.length + 2)
+    expect(mockRemoveJobScheduler).toHaveBeenCalledWith("syncDeploymentQuota")
+    expect(mockRemoveJobScheduler).toHaveBeenCalledWith("refreshLicense")
     for (const name of RETIRED) {
       expect(mockRemoveJobScheduler).toHaveBeenCalledWith(name)
     }
-    expect(names).toContain("refreshLicense")
-    expect(upsertedRepeatOptionsFor("refreshLicense")?.pattern).toMatch(
-      HOURLY_CRON_PATTERN,
-    )
+    expect(names).not.toContain("refreshLicense")
   })
 
   test("community removes all persisted cloud and license schedulers", async () => {
@@ -173,8 +203,9 @@ describe("registerSchedules — edition gating", () => {
     }
     expect(names).not.toContain("refreshLicense")
     expect(mockRemoveJobScheduler).toHaveBeenCalledWith("refreshLicense")
+    expect(mockRemoveJobScheduler).toHaveBeenCalledWith("syncDeploymentQuota")
     expect(mockRemoveJobScheduler).toHaveBeenCalledTimes(
-      CLOUD_ONLY.length + 1 + RETIRED.length,
+      CLOUD_ONLY.length + 2 + RETIRED.length,
     )
   })
 
@@ -189,6 +220,7 @@ describe("registerSchedules — edition gating", () => {
       expect(mockRemoveJobScheduler).toHaveBeenCalledWith(name)
     }
     expect(names).toContain("refreshLicense")
+    expect(names).toContain("syncDeploymentQuota")
     expect(upsertedRepeatOptionsFor("refreshLicense")?.pattern).toMatch(
       HOURLY_CRON_PATTERN,
     )
@@ -214,6 +246,32 @@ describe("registerSchedules — edition gating", () => {
     expect(names).toContain("purgeExpiredConnectSessions")
     expect(names).toContain("googleAdsHousekeeping")
     expect(names).toContain("googleAdsSyncSetups")
+    expect(names).toContain("metaCapiHousekeeping")
+  })
+
+  test("the meta capi sweep runs every 10 minutes", async () => {
+    envState.NEXT_PUBLIC_EDITION = "community"
+
+    await registerSchedules()
+
+    expect(upsertedRepeatOptionsFor("metaCapiHousekeeping")?.pattern).toBe(
+      "*/10 * * * *",
+    )
+  })
+
+  test("the conversions jobs are registered", async () => {
+    envState.NEXT_PUBLIC_EDITION = "community"
+
+    await registerSchedules()
+
+    for (const name of [
+      "conversionStatsRollup",
+      "conversionHousekeeping",
+      "conversionHistoryBackfill",
+      "adsConversionPendingRedrive",
+    ]) {
+      expect(upsertedRepeatOptionsFor(name)).toBeDefined()
+    }
   })
 
   test("google ads crons run every 10 minutes and daily at 03:30", async () => {
@@ -276,6 +334,7 @@ describe("registerSchedules — every-minute cadence", () => {
     "finalizeBroadcasts",
     "finalizeMarketingMessages",
     "reconcileMetaCatalogSyncs",
+    "adsConversionPendingRedrive",
   ]
 
   const everyMinuteJobNames = () =>

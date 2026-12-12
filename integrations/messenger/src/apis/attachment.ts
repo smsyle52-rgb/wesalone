@@ -64,10 +64,10 @@ export const getMessageAttachmentEntity = async ({
   // is uploaded to storage.
   requireMedia?: boolean
 }): Promise<IncomingAttachment | undefined> => {
-  if (!attachment.payload.url) {
+  if (!attachment.payload?.url) {
     throw new Error("No attachment URL found")
   }
-  const response = await fetch(attachment.payload.url as string, {
+  const response = await fetch(attachment.payload?.url as string, {
     headers: {
       ...(authorize
         ? { Authorization: `Bearer ${ctx.auth.tokens.accessToken}` }
@@ -77,7 +77,7 @@ export const getMessageAttachmentEntity = async ({
   })
   if (!(response.ok && response.body)) {
     throw new Error(
-      `Failed to download attachment (status ${response.status} ${response.statusText}): ${attachment.payload.url}`,
+      `Failed to download attachment (status ${response.status} ${response.statusText}): ${attachment.payload?.url}`,
     )
   }
 
@@ -94,7 +94,7 @@ export const getMessageAttachmentEntity = async ({
     : "file"
   if (requireMedia && servedType !== "image" && servedType !== "video") {
     throw new Error(
-      `Attachment is not an image or video (${mimeType}): ${attachment.payload.url}`,
+      `Attachment is not an image or video (${mimeType}): ${attachment.payload?.url}`,
     )
   }
 

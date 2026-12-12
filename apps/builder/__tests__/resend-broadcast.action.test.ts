@@ -1,6 +1,10 @@
 // @vitest-environment node
 
-import { broadcastPlanLimitException } from "@chatbotx.io/business/errors"
+import {
+  BroadcastRestrictedFilterException,
+  BroadcastValidationException,
+  broadcastPlanLimitException,
+} from "@chatbotx.io/business/errors"
 import { TRIAL_BROADCAST_PLAN_POLICY } from "@chatbotx.io/database/partials"
 import { beforeEach, describe, expect, test, vi } from "vitest"
 
@@ -25,7 +29,7 @@ vi.mock("@/lib/safe-action", () => {
 const planGate = vi.hoisted(() => ({ paid: true }))
 
 vi.mock("@chatbotx.io/business", () => ({
-  broadcastService: { resendWithPruning: mockResendWithPruning },
+  broadcastService: { resend: mockResendWithPruning },
   platformSubscriptionService: {
     assertPaidPlanForWorkspace: () =>
       planGate.paid
@@ -61,7 +65,7 @@ describe("resendBroadcastAction", () => {
     })
   })
 
-  test("delegates to broadcastService.resendWithPruning with the caller's canViewEmailAndPhone", async () => {
+  test("delegates to broadcastService.resend with the caller's canViewEmailAndPhone", async () => {
     mockResendWithPruning.mockResolvedValue({ id: "new-bc-id" })
 
     const result = await resendBroadcastAction({
@@ -91,7 +95,7 @@ describe("resendBroadcastAction", () => {
     })
   })
 
-  test("propagates an error from resendWithPruning", async () => {
+  test("propagates an error from resend", async () => {
     mockResendWithPruning.mockRejectedValue(new Error("Broadcast is not sent"))
 
     await expect(
@@ -113,6 +117,30 @@ describe("resendBroadcastAction", () => {
         bindArgsParsedInputs: [WORKSPACE_ID, BROADCAST_ID],
       }),
     ).resolves.toEqual({ outcome: "planLimit", limit: error.data })
+  })
+
+  test("returns a restricted-filter outcome so the dialog can translate the refusal", async () => {
+    mockResendWithPruning.mockRejectedValue(
+      new BroadcastRestrictedFilterException(),
+    )
+
+    await expect(
+      resendBroadcastAction({
+        bindArgsParsedInputs: [WORKSPACE_ID, BROADCAST_ID],
+      }),
+    ).resolves.toEqual({ outcome: "restrictedFilter" })
+  })
+
+  test("keeps propagating a validation error about another field", async () => {
+    mockResendWithPruning.mockRejectedValue(
+      new BroadcastValidationException("Flow not found", "flowId"),
+    )
+
+    await expect(
+      resendBroadcastAction({
+        bindArgsParsedInputs: [WORKSPACE_ID, BROADCAST_ID],
+      }),
+    ).rejects.toThrow("Flow not found")
   })
 })
 

@@ -51,6 +51,7 @@ const update = vi.fn()
 const bulkUpdate = vi.fn()
 const startSync = vi.fn()
 const syncStatus = vi.fn()
+const listConnections = vi.fn()
 const refreshChannelPostNow = vi.fn()
 const requestMetricsRefresh = vi.fn()
 const shareCriteria = vi.fn()
@@ -99,6 +100,7 @@ vi.mock("@chatbotx.io/business", async () => ({
   channelPostMetricsRefreshService: { requestMetricsRefresh },
   channelPostShareService: { shareCriteria },
   channelPostSyncService: {
+    listConnections,
     listStatus: syncStatus,
     request: startSync,
   },
@@ -166,7 +168,7 @@ beforeEach(() => {
 describe("posts public API surface", () => {
   test("every route is behind the posts scope", () => {
     expect(new Set(scopes)).toEqual(new Set(["posts"]))
-    expect(capturedProcedures).toHaveLength(21)
+    expect(capturedProcedures).toHaveLength(22)
   })
 
   test("paths and verbs", () => {
@@ -178,6 +180,7 @@ describe("posts public API surface", () => {
       "GET /v1/channel-posts/management",
       // Static before the parameterised `/{id}` so `authors` is never read as an id.
       "GET /v1/channel-posts/management/authors",
+      "GET /v1/channel-posts/management/connections",
       "GET /v1/channel-posts/management/{id}",
       "GET /v1/channel-posts/management/{id}/metrics",
       "PATCH /v1/channel-posts/management/{id}",
@@ -214,7 +217,22 @@ describe("posts public API surface", () => {
   })
 })
 
+const MANAGED_CHANNELS = ["messenger", "instagram", "threads", "tiktok"]
+
 describe("GET /v1/channel-posts/management", () => {
+  test("never lists the posts of a channel the Posts menu does not list (Zalo OA)", async () => {
+    list.mockResolvedValue({ items: [] })
+
+    const result = await call("GET", "/v1/channel-posts/management", {
+      channels: ["zalo"],
+      limit: 30,
+      sort: "newest",
+    })
+
+    expect(list).not.toHaveBeenCalled()
+    expect(result).toMatchObject({ items: [] })
+  })
+
   test("lists only posts with comments by default and scopes to the token's workspace", async () => {
     list.mockResolvedValue({ items: [] })
 
@@ -225,7 +243,8 @@ describe("GET /v1/channel-posts/management", () => {
 
     expect(list).toHaveBeenCalledWith({
       cursor: undefined,
-      filters: { hasComments: true },
+      // The Posts list keeps to the Posts menu channels.
+      filters: { channels: MANAGED_CHANNELS, hasComments: true },
       limit: 30,
       sort: "newest",
       workspaceId: "ws-1",
@@ -279,7 +298,10 @@ describe("GET /v1/channel-posts/management", () => {
       hasComments: true,
       shareable: [],
     })
-    expect(list.mock.calls[1]?.[0].filters).toEqual({ hasComments: true })
+    expect(list.mock.calls[1]?.[0].filters).toEqual({
+      channels: MANAGED_CHANNELS,
+      hasComments: true,
+    })
   })
 
   test("passes the filters through and honours hasComments=false", async () => {
@@ -504,7 +526,11 @@ describe("management comment switches", () => {
 
     expect(list).toHaveBeenCalledWith(
       expect.objectContaining({
-        filters: { hasComments: true, hideComments: true },
+        filters: {
+          channels: MANAGED_CHANNELS,
+          hasComments: true,
+          hideComments: true,
+        },
       }),
     )
   })
@@ -725,7 +751,11 @@ describe("author filter and author list", () => {
 
     expect(list).toHaveBeenCalledWith(
       expect.objectContaining({
-        filters: { authorIds: ["a1", "a2"], hasComments: true },
+        filters: {
+          authorIds: ["a1", "a2"],
+          channels: MANAGED_CHANNELS,
+          hasComments: true,
+        },
       }),
     )
   })
@@ -760,6 +790,36 @@ describe("author filter and author list", () => {
     expect(listChannelPostAuthorsRequest.parse({ channels: "tiktok" })).toEqual(
       { channels: ["tiktok"] },
     )
+  })
+})
+
+describe("post channel connections", () => {
+  test("lists the connection states of the token's workspace", async () => {
+    const groups = {
+      items: [
+        {
+          channel: "tiktok",
+          inboxes: [
+            {
+              id: "4",
+              integrationId: "9",
+              name: "Shop",
+              state: "needsReauthorization",
+            },
+          ],
+        },
+      ],
+    }
+    listConnections.mockResolvedValue(groups)
+
+    const result = await call(
+      "GET",
+      "/v1/channel-posts/management/connections",
+      {},
+    )
+
+    expect(listConnections).toHaveBeenCalledWith({ workspaceId: "ws-1" })
+    expect(result).toEqual(groups)
   })
 })
 

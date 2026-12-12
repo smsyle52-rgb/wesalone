@@ -42,6 +42,68 @@ export type HashedCapiUserData = {
 }
 
 /**
+ * The channels with a CAPI integration. Lives here (not in `packages/database`)
+ * so the builder and its UI read the list without importing the database
+ * schema; `packages/database` re-exports it for the `MetaCapiEvent` column.
+ */
+export const metaCapiChannelValues = [
+  "messenger",
+  "instagram",
+  "whatsapp",
+] as const
+export const metaCapiChannelSchema = z.enum(metaCapiChannelValues)
+export type MetaCapiChannel = z.infer<typeof metaCapiChannelSchema>
+
+/** How many distinct hashes one `user_data` field may carry. */
+export const CAPI_USER_DATA_MAX_VALUES = 5
+
+const sha256HexSchema = z.string().regex(/^[a-f0-9]{64}$/)
+
+const hashedValuesSchema = z
+  .array(sha256HexSchema)
+  .min(1)
+  .max(CAPI_USER_DATA_MAX_VALUES)
+  .refine((values) => new Set(values).size === values.length, {
+    message: "Hashes must be distinct",
+  })
+
+/**
+ * The hashed customer identifiers a member-supplied event may store: `em` and
+ * `ph` only, each a list of lowercase SHA-256 hex digests. Rejects plaintext
+ * (a plain email or phone is not 64 hex characters) and any other key.
+ */
+export const hashedCapiUserDataSchema = z.strictObject({
+  em: hashedValuesSchema.optional(),
+  ph: hashedValuesSchema.optional(),
+})
+
+/** What a manual signal asks the sender for; one parser per kind. */
+export const metaCapiManualInputKinds = [
+  "orderValue",
+  "customerIdentifier",
+] as const
+export type MetaCapiManualInputKind = (typeof metaCapiManualInputKinds)[number]
+
+/**
+ * The events a member or agent may send by hand, in display order. Single source
+ * for the signal grid and for the fields each signal requires.
+ */
+export const metaCapiManualSignals = [
+  { eventName: "Purchase", input: "orderValue" },
+  { eventName: "LeadSubmitted", input: "customerIdentifier" },
+  { eventName: "OrderCreated", input: "orderValue" },
+  { eventName: "OrderShipped", input: "orderValue" },
+  { eventName: "OrderDelivered", input: "orderValue" },
+  { eventName: "OrderCanceled", input: "orderValue" },
+  { eventName: "OrderReturned", input: "orderValue" },
+] as const satisfies readonly {
+  eventName: (typeof metaCapiBusinessMessagingEventNames)[number]
+  input: MetaCapiManualInputKind
+}[]
+
+export type MetaCapiManualSignal = (typeof metaCapiManualSignals)[number]
+
+/**
  * One Purchase `custom_data.contents[]` line item. `itemPrice` mirrors
  * Meta's wire `item_price` in camelCase — converted to the wire key at the
  * payload-builder boundary, matching every other camelCase-in/snake_case-out
@@ -52,6 +114,22 @@ export type PurchaseContentItem = {
   quantity: number
   itemPrice: number
 }
+
+/** Most line items one event carries (ChatbotX bound; Meta documents none). */
+export const MAX_PURCHASE_CONTENT_ITEMS = 50
+/** Longest line-item id. */
+export const MAX_PURCHASE_CONTENT_ID_LENGTH = 200
+
+/** The line items of an event, validated at the boundary that stores them. */
+export const purchaseContentItemSchema = z.object({
+  id: z.string().trim().min(1).max(MAX_PURCHASE_CONTENT_ID_LENGTH),
+  quantity: z.number().int().positive(),
+  itemPrice: z.number().nonnegative(),
+})
+export const purchaseContentItemsSchema = z
+  .array(purchaseContentItemSchema)
+  .min(1)
+  .max(MAX_PURCHASE_CONTENT_ITEMS)
 
 /**
  * Meta's 14 documented Business Messaging CAPI events
@@ -172,6 +250,9 @@ export const defaultMetaCapiActionSource: MetaCapiActionSource =
 const PLAIN_DECIMAL_PATTERN = /^\d+(\.\d+)?$/
 const ISO_4217_PATTERN = /^[A-Z]{3}$/
 
+/** Largest value or unit price an event carries; beyond it a number loses precision. */
+export const META_CAPI_MAX_AMOUNT = Number.MAX_SAFE_INTEGER
+
 /**
  * Meta CAPI `custom_data.value`: a canonical plain decimal, already trimmed,
  * with no locale normalisation ("12,50" is ambiguous between 12.50 and 1250)
@@ -183,9 +264,23 @@ export const metaCapiValueSchema = z
   .trim()
   .regex(PLAIN_DECIMAL_PATTERN, "Value must be a plain number such as 19.99")
   .refine(
-    (value) => Number(value) <= Number.MAX_SAFE_INTEGER,
+    (value) => Number(value) <= META_CAPI_MAX_AMOUNT,
     "Value is too large",
   )
+
+/**
+ * Longest `custom_data.order_id` accepted. Meta documents it only as "the order
+ * ID for this transaction as a string" with no length limit, so this follows
+ * the sibling free-text limit (`contentName`, 200) and fits any real order id.
+ */
+export const META_CAPI_ORDER_ID_MAX_LENGTH = 200
+
+/** Meta CAPI `custom_data.order_id`: a trimmed, non-empty string. */
+export const metaCapiOrderIdSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(META_CAPI_ORDER_ID_MAX_LENGTH)
 
 /** Meta CAPI `custom_data.currency`: a 3-letter ISO 4217 code, upper-cased. */
 export const metaCapiCurrencySchema = z
@@ -220,9 +315,35 @@ export const capiTestMessagingIdSchema = z
   .max(CAPI_TEST_MESSAGING_ID_MAX_LENGTH)
   .regex(/^[A-Za-z0-9_-]+$/)
 
+/**
+ * The Events Manager `test_event_code` (Test events tab). Meta issues codes like
+ * `TEST12345`; any short token of this alphabet is accepted so a format change
+ * on Meta's side does not lock users out. One schema for the stored Page-wide
+ * code, the per-request code of a test send and an Auto send rule test.
+ */
+export const metaCapiTestEventCodeSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  .regex(/^[A-Za-z0-9_-]+$/)
+
+/** How many data rows of an uploaded conversion file a sample test reads: it sends the first one that passes, or the one named by `rowNumber` (2 is the first data row). */
+export const CONVERSION_IMPORT_SAMPLE_SCAN_ROWS = 20
+
+/** The number of a conversion file's first data row: the header is row 1. */
+export const CONVERSION_IMPORT_FIRST_DATA_ROW = 2
+
 export const metaCapiContentTypeValues = ["product", "product_group"] as const
 export const metaCapiContentTypeSchema = z.enum(metaCapiContentTypeValues)
 export type MetaCapiContentType = z.infer<typeof metaCapiContentTypeSchema>
+
+/**
+ * How old an event may be (by its `event_time`) when Meta still accepts it:
+ * 7 days, except 62 days for `physical_store` (offline events).
+ */
+const DEFAULT_MAX_EVENT_AGE_DAYS = 7
+const PHYSICAL_STORE_MAX_EVENT_AGE_DAYS = 62
 
 /**
  * Single shared policy object keyed by `action_source`, driving both the
@@ -231,43 +352,52 @@ export type MetaCapiContentType = z.infer<typeof metaCapiContentTypeSchema>
  * outside this object. Only `business_messaging` uses the
  * messaging-channel identity (page-scoped id / phone number + `ctwa_clid`);
  * every other action source identifies the person via hashed customer
- * information only (`HashedCapiUserData`).
+ * information only (`HashedCapiUserData`). `maxEventAgeDays` is the age
+ * window readiness, retry, import validation, the expiry sweep and the working
+ * table prune all read.
  */
 export const metaCapiActionSourcePolicy = {
   business_messaging: {
     usesMessagingIdentity: true,
     eventCatalog: "businessMessaging",
     allowsCustomEventNames: false,
+    maxEventAgeDays: DEFAULT_MAX_EVENT_AGE_DAYS,
   },
   email: {
     usesMessagingIdentity: false,
     eventCatalog: "pixel",
     allowsCustomEventNames: true,
+    maxEventAgeDays: DEFAULT_MAX_EVENT_AGE_DAYS,
   },
   phone_call: {
     usesMessagingIdentity: false,
     eventCatalog: "pixel",
     allowsCustomEventNames: true,
+    maxEventAgeDays: DEFAULT_MAX_EVENT_AGE_DAYS,
   },
   chat: {
     usesMessagingIdentity: false,
     eventCatalog: "pixel",
     allowsCustomEventNames: true,
+    maxEventAgeDays: DEFAULT_MAX_EVENT_AGE_DAYS,
   },
   physical_store: {
     usesMessagingIdentity: false,
     eventCatalog: "pixel",
     allowsCustomEventNames: true,
+    maxEventAgeDays: PHYSICAL_STORE_MAX_EVENT_AGE_DAYS,
   },
   system_generated: {
     usesMessagingIdentity: false,
     eventCatalog: "pixel",
     allowsCustomEventNames: true,
+    maxEventAgeDays: DEFAULT_MAX_EVENT_AGE_DAYS,
   },
   other: {
     usesMessagingIdentity: false,
     eventCatalog: "pixel",
     allowsCustomEventNames: true,
+    maxEventAgeDays: DEFAULT_MAX_EVENT_AGE_DAYS,
   },
 } satisfies Record<
   MetaCapiActionSource,
@@ -275,5 +405,6 @@ export const metaCapiActionSourcePolicy = {
     usesMessagingIdentity: boolean
     eventCatalog: MetaCapiEventCatalog
     allowsCustomEventNames: boolean
+    maxEventAgeDays: number
   }
 >

@@ -36,6 +36,7 @@ import { AnalyticsApiProvider } from "@/features/analytics/components/analytics-
 import { CouponTopicStoreProvider } from "@/features/coupons/provider/coupon-topic-store-context"
 import { getTenantSettings } from "@/features/tenant/utils"
 import { MemberPermissionsProvider } from "@/features/workspace-members/provider/member-permissions-context"
+import { WorkspaceDisplaySettingsProvider } from "@/features/workspaces/provider/workspace-display-settings-provider"
 import { hasWorkspacePermission } from "@/lib/auth/permission-routes"
 import { enforcePasswordCurrent } from "@/lib/auth/require-password-current"
 import {
@@ -217,13 +218,17 @@ export default async function WorkspaceLayout({
                   callingEnabled={realtimeGates.callingEnabled}
                   realtimeEnabled={realtimeGates.realtimeEnabled}
                 >
-                  <NavigationPendingBoundary>
-                    <MemberPermissionsProvider
-                      permissions={targetWorkspaceMember.permissions}
-                    >
-                      {children}
-                    </MemberPermissionsProvider>
-                  </NavigationPendingBoundary>
+                  <WorkspaceDisplaySettingsProvider
+                    timeDisplayFormat={targetWorkspace.timeDisplayFormat}
+                  >
+                    <NavigationPendingBoundary>
+                      <MemberPermissionsProvider
+                        permissions={targetWorkspaceMember.permissions}
+                      >
+                        {children}
+                      </MemberPermissionsProvider>
+                    </NavigationPendingBoundary>
+                  </WorkspaceDisplaySettingsProvider>
                 </WorkspaceRealtimeShell>
               </CouponTopicStoreProvider>
             </AnalyticsApiProvider>

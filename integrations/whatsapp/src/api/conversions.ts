@@ -1,8 +1,14 @@
+import { adsConversionEventTypeConfig } from "@chatbotx.io/business/ads-conversion/event-type-config"
+import type { AdsConversionEventType } from "@chatbotx.io/business/ads-conversion/schema"
 import type {
   HashedCapiUserData,
   PurchaseContentItem,
 } from "@chatbotx.io/utils/meta-capi"
 import { META_CAPI_PARTNER_AGENT } from "@chatbotx.io/utils/meta-capi"
+import {
+  classifyProviderFailure,
+  type TransportFailure,
+} from "@chatbotx.io/utils/transport-error"
 import ky from "ky"
 import { z } from "zod"
 import { API_URL, DEFAULT_API_VERSION } from "../constants"
@@ -25,15 +31,10 @@ const datasetIdResponseSchema = z.union([
   }),
 ])
 
-const eventTypeToMetaEventName = {
-  lead: "LeadSubmitted",
-  purchase: "Purchase",
-} as const satisfies Record<ConversionEventInput["eventType"], string>
-
 const conversionEventsResponseSchema = z.object({}).passthrough()
 
 export type ConversionEventInput = {
-  eventType: "lead" | "purchase"
+  eventType: AdsConversionEventType
   occurredAt: Date
   sourceEventId: string
   ctwaClid: string
@@ -72,6 +73,8 @@ type SendConversionEventInput = {
   accessToken: string
   version?: string
   event: ConversionEventInput
+  /** Bounds the whole call (ms); the client default applies when omitted. */
+  timeoutMs?: number
 }
 
 export class WhatsappConversionsApiException extends WhatsappException {
@@ -89,6 +92,10 @@ export class WhatsappConversionsApiException extends WhatsappException {
     this.retryable = retryable
   }
 }
+
+/** How a failed send relates to Meta having received it (see `classifyTransportFailure`). */
+export const classifySendFailure = (error: unknown): TransportFailure =>
+  classifyProviderFailure(error, WhatsappConversionsApiException)
 
 async function conversionRescue<T>(fn: () => Promise<T>): Promise<T> {
   try {
@@ -189,7 +196,7 @@ function buildConversionEventPayload(event: ConversionEventInput) {
     : {}
 
   return {
-    event_name: eventTypeToMetaEventName[event.eventType],
+    event_name: adsConversionEventTypeConfig[event.eventType].metaEventName,
     event_time: Math.floor(event.occurredAt.getTime() / 1000),
     event_id: event.sourceEventId,
     action_source: "business_messaging",
@@ -212,6 +219,7 @@ export function sendConversionEvent({
   accessToken,
   version = DEFAULT_API_VERSION,
   event,
+  timeoutMs,
 }: SendConversionEventInput): Promise<void> {
   return conversionRescue(async () => {
     const response = await ky
@@ -219,6 +227,10 @@ export function sendConversionEvent({
         headers: {
           Authorization: `Bearer ${accessToken}`,
         },
+        // `timeout` bounds the wait for the response head; the signal bounds the whole call, so a stalled body cannot outlive the deadline.
+        ...(timeoutMs
+          ? { timeout: timeoutMs, signal: AbortSignal.timeout(timeoutMs) }
+          : {}),
         json: {
           data: [buildConversionEventPayload(event)],
           partner_agent: META_CAPI_PARTNER_AGENT,

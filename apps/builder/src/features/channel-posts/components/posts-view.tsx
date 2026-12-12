@@ -35,6 +35,7 @@ import { useQueryStates } from "nuqs"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import type { z } from "zod"
+import { useInboxAvatars } from "@/features/inboxes/hooks/use-inbox-avatars"
 import { useInboxListState } from "@/features/inboxes/provider/inbox-hook"
 import { ComposedPostsTable } from "@/features/social-posts/components/composed-posts-table"
 import { usePostCounts } from "@/features/social-posts/hooks/use-calendar-posts"
@@ -259,22 +260,28 @@ export const PostsView = ({
   )
 
   const rows = posts.data?.pages.flatMap((page) => page.items) ?? []
+  const pageAvatars = useInboxAvatars(
+    workspaceId,
+    rows.map((post) => post.inboxId),
+  )
   const detailPost = rows.find((post) => post.id === detailPostId) ?? null
   useRefreshVisiblePostMetrics({
     enabled: showsChannels && !readOnly,
     visibleIds: rows.map((post) => post.id),
     workspaceId,
   })
-  const failedSyncs = failedConnectedSyncs(
-    syncStatus.data?.items ?? [],
-    inboxState.inboxes,
+  // The sync also reads posts of channels the Posts menu does not list (Zalo
+  // OA articles, read only for sending): their syncs are not shown here.
+  const managedSyncItems = (syncStatus.data?.items ?? []).filter((item) =>
+    isPostManagementChannel(item.channel),
   )
+  const failedSyncs = failedConnectedSyncs(managedSyncItems, inboxState.inboxes)
   const hasChannel = eligibleInboxes.length > 0
   const noChannel = inboxState.status === "success" && !hasChannel
   const neverSynced =
     hasChannel &&
     syncStatus.isSuccess &&
-    !syncStatus.data.items.some((item) => item.lastSyncedAt)
+    !managedSyncItems.some((item) => item.lastSyncedAt)
 
   const exportComments = useExportFilteredComments({
     filters: listFilters,
@@ -475,6 +482,9 @@ export const PostsView = ({
                           onOpenDetail={(opened) => setDetailPostId(opened.id)}
                           onOpenDownload={(opened, kind) =>
                             setDownloadRequest({ kind, post: opened })
+                          }
+                          pageAvatar={
+                            pageAvatars.get(post.inboxId)?.avatar ?? null
                           }
                           post={post}
                           readOnly={readOnly}

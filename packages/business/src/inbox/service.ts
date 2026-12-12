@@ -16,6 +16,7 @@ import {
 import {
   aiHandoverBulkRunRepository,
   aiHandoverSettingsRepository,
+  channelPostSyncRepository,
   type InboxChannelOption,
   inboxRepository,
 } from "@chatbotx.io/database/repositories"
@@ -28,12 +29,17 @@ import type {
 } from "@chatbotx.io/database/types"
 import { getPaginationWithDefaults } from "@chatbotx.io/database/utils"
 import { createId } from "@chatbotx.io/utils"
+import { isPostSyncChannel } from "@chatbotx.io/utils/channel"
 import { BaseService } from "../base.service"
 import {
   releaseParkedChannelPostSync,
   resetChannelPostSyncAfterAuthChange,
 } from "../channel-post/sync-reset"
-import { channelLimitReachedException, notFoundException } from "../errors"
+import {
+  channelLimitReachedException,
+  limitReachedFor,
+  notFoundException,
+} from "../errors"
 import { projectIntegrationSmtp } from "../integration-smtp/resource"
 import { logger } from "../logger"
 import { quotaEnforcementService } from "../quota-enforcement/service"
@@ -81,9 +87,11 @@ class InboxService extends BaseService {
     integrationThreads: true,
     integrationZalo: true,
     integrationLine: true,
+    integrationZaloPersonal: true,
     integrationTelegram: true,
     integrationSmtp: true,
     integrationTiktok: true,
+    integrationVoice: true,
   }
 
   /**
@@ -482,6 +490,8 @@ class InboxService extends BaseService {
           .where(eq(inboxModel.id, existing.id))
           .returning()
 
+        // Idempotent: a row that never existed (inbox made before post sync) is created.
+        await this.ensurePostSyncRow(updated, tx)
         // The same page is connected again: its post sync, parked as not
         // connected or failed while the inbox was off, is due again.
         await resetChannelPostSyncAfterAuthChange(
@@ -507,11 +517,31 @@ class InboxService extends BaseService {
       .values({ id: data.id ?? createId(), ...data })
       .returning()
 
+    await this.ensurePostSyncRow(inbox, tx)
+
     if (!skipQuota) {
       await this.creditChannelUsage(data.workspaceId)
     }
 
     return { inbox, wasCreated: true }
+  }
+
+  /** An inbox whose posts are synced gets its post-sync row with the inbox, in the same transaction. */
+  private async ensurePostSyncRow(
+    inbox: Pick<InboxModel, "channel" | "id" | "workspaceId">,
+    tx: DatabaseClient,
+  ): Promise<void> {
+    if (!isPostSyncChannel(inbox.channel)) {
+      return
+    }
+    await channelPostSyncRepository.ensureRows(
+      {
+        inboxes: [{ channel: inbox.channel, id: inbox.id }],
+        now: new Date(),
+        workspaceId: inbox.workspaceId,
+      },
+      tx,
+    )
   }
 
   /** Authoritative `channels` quota gate shared by `create`'s fresh-insert and revive branches. */
@@ -521,7 +551,11 @@ class InboxService extends BaseService {
       metric: "channels",
     })
     if (!consumed.ok) {
-      throw channelLimitReachedException()
+      throw limitReachedFor(
+        consumed.level,
+        "channels",
+        channelLimitReachedException,
+      )
     }
   }
 
@@ -616,7 +650,11 @@ class InboxService extends BaseService {
       metric: "channels",
     })
     if (!consumed.ok) {
-      throw channelLimitReachedException()
+      throw limitReachedFor(
+        consumed.level,
+        "channels",
+        channelLimitReachedException,
+      )
     }
 
     try {

@@ -166,6 +166,9 @@ export type TiktokDmMessageContent = z.infer<
 
 // ─── Comment webhook (`comment.update`) ───────────────────────────────────────
 
+/** Echo of a message the business sent through the API. */
+export const TIKTOK_ECHO_EVENT = "im_send_msg"
+
 export const TIKTOK_COMMENT_EVENT = "comment.update"
 
 /**
@@ -447,6 +450,8 @@ export type TiktokVideo = {
   create_time?: number
   comments?: number
   likes?: number
+  shares?: number
+  video_views?: number
 }
 
 export type TiktokVideoListResult = {

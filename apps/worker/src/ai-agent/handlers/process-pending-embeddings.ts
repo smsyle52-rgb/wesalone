@@ -100,7 +100,7 @@ export async function processPendingEmbedding(
     }
 
     logger.error(
-      error,
+      { err: error },
       `processPendingEmbedding item failed for embeddingId: ${aiEmbedding.id}`,
     )
 

@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   lowQueueAdd: vi.fn(),
   markFailed: vi.fn(),
   markRemoved: vi.fn(),
+  markRemovedByExternalIds: vi.fn(),
   queueDue: vi.fn(),
   release: vi.fn(),
   rehostListedThumbnails: vi.fn(),
@@ -43,6 +44,7 @@ vi.mock("@chatbotx.io/database/repositories", () => ({
   channelPostManagementRepository: {
     findRefreshTarget: mocks.findRefreshTarget,
     markRemoved: mocks.markRemoved,
+    markRemovedByExternalIds: mocks.markRemovedByExternalIds,
   },
   channelPostMetricRepository: {
     findWorkspaceTimezone: mocks.findWorkspaceTimezone,
@@ -84,6 +86,9 @@ vi.mock("../src/channel-post/sync-reset", () => ({
 }))
 vi.mock("../src/channel-post/comments.service", () => ({
   channelPostCommentsService: { countPhoneComments: mocks.countPhoneComments },
+}))
+vi.mock("../src/integration-tiktok/service", () => ({
+  tiktokIntegrationService: { listInboxIdsWithoutCaptionAccess: vi.fn() },
 }))
 vi.mock("../src/channel-post/service", () => ({
   channelPostService: { rehostListedThumbnails: mocks.rehostListedThumbnails },
@@ -191,7 +196,7 @@ describe("channelPostSyncService.request", () => {
     ])
   })
 
-  test("only asks for channels that have a post list", async () => {
+  test("only asks for channels whose posts are synced (Zalo OA articles included)", async () => {
     mocks.findEligibleInboxes.mockResolvedValue([])
     mocks.listForWorkspace.mockResolvedValue([])
 
@@ -199,7 +204,7 @@ describe("channelPostSyncService.request", () => {
 
     expect(mocks.findEligibleInboxes).toHaveBeenCalledWith(
       expect.objectContaining({
-        channels: ["messenger", "instagram", "threads", "tiktok"],
+        channels: ["messenger", "instagram", "threads", "tiktok", "zalo"],
       }),
     )
   })
@@ -846,6 +851,25 @@ describe("channelPostSyncService.commitPage", () => {
     )
   })
 
+  test("hides the posts the listing reported as no longer public, on the page's transaction", async () => {
+    await channelPostSyncService.commitPage({
+      claim: claimRef,
+      outcome: "progress",
+      page: { ...page, channel: "zalo", hiddenExternalPostIds: ["h-1"] },
+      resumeCursor: "c2",
+      syncedCount: 100,
+    })
+
+    expect(mocks.markRemovedByExternalIds).toHaveBeenCalledWith(
+      expect.objectContaining({
+        channel: "zalo",
+        externalPostIds: ["h-1"],
+        workspaceId: "ws-1",
+      }),
+      tx,
+    )
+  })
+
   test("a worker that was taken over rolls the page back, re-hosts nothing and reports it", async () => {
     mocks.saveProgress.mockResolvedValue(false)
 
@@ -980,5 +1004,44 @@ describe("channelPostSyncService.reconcilePhoneCount", () => {
 
   test("the recount limit is a named bound", () => {
     expect(CHANNEL_POST_PHONE_RECOUNT_LIMIT).toBe(10_000)
+  })
+})
+
+describe("channelPostSyncService.listStatus", () => {
+  test("writes nothing when every eligible inbox already has a row", async () => {
+    mocks.listForWorkspace.mockResolvedValue([statusRow("1", "idle")])
+    mocks.findEligibleInboxes.mockResolvedValue([inbox("1")])
+
+    const result = await channelPostSyncService.listStatus({
+      workspaceId: "ws-1",
+    })
+
+    expect(mocks.ensureRows).not.toHaveBeenCalled()
+    expect(result.items).toHaveLength(1)
+  })
+
+  test("creates the missing rows of syncable inboxes in one batch, then re-reads", async () => {
+    mocks.listForWorkspace
+      .mockResolvedValueOnce([statusRow("1", "idle")])
+      .mockResolvedValueOnce([statusRow("1", "idle"), statusRow("2", "idle")])
+    mocks.findEligibleInboxes.mockResolvedValue([
+      inbox("1"),
+      inbox("2"),
+      inbox("3"),
+      { ...inbox("4"), syncable: false },
+    ])
+
+    const result = await channelPostSyncService.listStatus({
+      workspaceId: "ws-1",
+    })
+
+    expect(mocks.ensureRows).toHaveBeenCalledTimes(1)
+    expect(mocks.ensureRows).toHaveBeenCalledWith(
+      expect.objectContaining({
+        inboxes: [inbox("2"), inbox("3")],
+        workspaceId: "ws-1",
+      }),
+    )
+    expect(result.items.map((item) => item.inboxId)).toEqual(["1", "2"])
   })
 })

@@ -601,6 +601,7 @@ describe("executeRichActions", () => {
       contactId: ctx.contactId,
       fieldName: "email",
       value: "foo@bar.com",
+      provenance: "customerProvided",
     })
     expect(setValueByKeyMock).not.toHaveBeenCalled()
   })

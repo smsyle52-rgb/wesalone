@@ -17,6 +17,7 @@ import {
   type ChannelPostManagementFilters,
   type ChannelPostManagementRow,
   type ChannelPostSettingsPatch,
+  channelPostAuthorKey,
   channelPostManagementRepository,
   postTopicRepository,
 } from "@chatbotx.io/database/repositories"
@@ -24,12 +25,17 @@ import {
   isPostManagementChannel,
   POST_CHANNEL_CAPABILITIES,
 } from "@chatbotx.io/utils/channel"
+import {
+  channelPostMetricBits,
+  hasMetricBit,
+} from "@chatbotx.io/utils/post-metrics"
 import { isValidPostgresTimestampWithOffset } from "@chatbotx.io/utils/postgres-timestamp"
 import { BaseService } from "../base.service"
 import { notFoundException, validationException } from "../errors"
 import { logger } from "../logger"
 import { resolveTenantSettings } from "../platform/settings"
 import { getPublicFileUrl } from "../utils"
+import { channelPostAuthorAvatarService } from "./author-avatar.service"
 
 /** Most topics one post may carry; bounds every list payload. */
 export const MAX_TOPICS_PER_POST = 20
@@ -46,7 +52,20 @@ export type ChannelPostTopicLabel = {
   name: string
 }
 
+/**
+ * Which counts the channel ever reported for a post. A count that is not known
+ * is stored as 0 but must read as "not reported", never as zero.
+ */
+export type ChannelPostMetricsKnown = {
+  comments: boolean
+  reactions: boolean
+  shares: boolean
+  views: boolean
+}
+
 export type ChannelPostManagementItem = {
+  /** Picture of the creator (`authorExternalId`); null when none is known. */
+  authorAvatar: string | null
   authorExternalId: string | null
   authorName: string | null
   caption: string | null
@@ -63,6 +82,7 @@ export type ChannelPostManagementItem = {
   liveStatus: ChannelPostLiveStatus | null
   mediaType: string | null
   metricsFetchedAt: Date | null
+  metricsKnown: ChannelPostMetricsKnown
   permalink: string | null
   phoneCommentsCount: number
   publishedAt: Date | null
@@ -104,6 +124,18 @@ const isCursorForSort = (
     BigInt(cursor.sortValue) <= MAX_COUNT_SORT_VALUE
   )
 }
+
+const toMetricsKnown = (
+  row: Pick<ChannelPostManagementRow, "metricsKnownMask" | "viewsCount">,
+): ChannelPostMetricsKnown => ({
+  comments: hasMetricBit(row.metricsKnownMask, channelPostMetricBits.comments),
+  reactions: hasMetricBit(
+    row.metricsKnownMask,
+    channelPostMetricBits.reactions,
+  ),
+  shares: hasMetricBit(row.metricsKnownMask, channelPostMetricBits.shares),
+  views: row.viewsCount !== null,
+})
 
 /** `null` stays `null`; a stored value outside the enum (never written by us) reads as `null`. */
 const parseOptional = <Value extends string>(
@@ -418,11 +450,19 @@ class ChannelPostManagementService extends BaseService {
     if (rows.length === 0) {
       return []
     }
-    const [topicRows, { storageUrl }] = await Promise.all([
+    const [topicRows, { storageUrl }, authorAvatars] = await Promise.all([
       postTopicRepository.listForPosts({
         channelPostIds: rows.map((row) => row.id),
       }),
       resolveTenantSettings({ workspaceId }),
+      channelPostAuthorAvatarService.listAvatarUrls({
+        authors: rows.flatMap((row) =>
+          row.authorExternalId
+            ? [{ externalId: row.authorExternalId, inboxId: row.inboxId }]
+            : [],
+        ),
+        workspaceId,
+      }),
     ])
 
     const topicsByPost = new Map<string, ChannelPostTopicLabel[]>()
@@ -443,6 +483,14 @@ class ChannelPostManagementService extends BaseService {
       }
       return [
         {
+          authorAvatar: row.authorExternalId
+            ? (authorAvatars.get(
+                channelPostAuthorKey({
+                  externalId: row.authorExternalId,
+                  inboxId: row.inboxId,
+                }),
+              ) ?? null)
+            : null,
           authorExternalId: row.authorExternalId,
           authorName: row.authorName,
           caption: row.caption,
@@ -459,6 +507,7 @@ class ChannelPostManagementService extends BaseService {
           liveStatus: parseOptional(channelPostLiveStatuses, row.liveStatus),
           mediaType: row.mediaType,
           metricsFetchedAt: row.metricsFetchedAt,
+          metricsKnown: toMetricsKnown(row),
           permalink: row.permalink,
           phoneCommentsCount: row.phoneCommentsCount,
           publishedAt: row.publishedAt,

@@ -26,6 +26,10 @@ import {
   buildUsageLimitReachedMjml,
   type UsageLimitReachedProps,
 } from "./emails/usage-limit-reached"
+import {
+  buildSystemNoticeMjml,
+  type SystemNoticeProps,
+} from "./emails/system-notice"
 import { keys } from "./keys"
 import { createSmtpTransporter, type SmtpTransportOptions } from "./transport"
 
@@ -264,3 +268,35 @@ export const sendPointsBalanceNotice = async (
     await compileMjml(buildPointsBalanceNoticeMjml(props)),
   )
 }
+/** An operator notice (license expiry, limits) with one call to action. */
+export const sendSystemNotice = async (
+  email: string,
+  props: SystemNoticeProps,
+  transport?: SmtpTransportOptions & { fromEmail: string; fromName?: string },
+) => {
+  const html = await compileMjml(buildSystemNoticeMjml(props))
+  await sendMail(
+    email,
+    props.subject,
+    html,
+    transport ? { from: formatFrom(transport), transport } : undefined,
+  )
+}
+
+export type EnvSmtpIssue = "missing_server" | "missing_from"
+
+/**
+ * Why the env transport was not configured on purpose, or `null` when it was:
+ * both `SMTP_SERVER` and `SMTP_FROM` must be set. The server default points at
+ * a local catcher, so optional mail (operator notices) is skipped rather than
+ * sent there. `missing_from` is the half-configured state that otherwise drops
+ * the notices silently; the caller logs it (this package has no logger).
+ */
+export const getEnvSmtpIssue = (): EnvSmtpIssue | null => {
+  if (!process.env.SMTP_SERVER?.trim()) {
+    return "missing_server"
+  }
+  return process.env.SMTP_FROM?.trim() ? null : "missing_from"
+}
+
+export const isEnvSmtpConfigured = (): boolean => getEnvSmtpIssue() === null

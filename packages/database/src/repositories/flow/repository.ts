@@ -15,6 +15,8 @@ export type FlowListInput = {
   active?: boolean | null
   /** Restrict to flows an agent may start from the inbox (`enableInInbox`). */
   enableInInbox?: boolean | null
+  /** Attach only the published version (`isLatest && !isDraft`) to each flow. */
+  publishedOnly?: boolean | null
   page?: number | null
   perPage?: number | null
   sort?: { id: string; desc: boolean }[] | null
@@ -95,9 +97,9 @@ export const flowRepository = {
       ...pagination,
       with: {
         flowVersions: {
-          where: {
-            OR: [{ isDraft: true }, { isLatest: true }],
-          },
+          where: input.publishedOnly
+            ? { isDraft: false, isLatest: true }
+            : { OR: [{ isDraft: true }, { isLatest: true }] },
         },
       },
     })
@@ -153,6 +155,23 @@ export const flowRepository = {
       columns: { nodes: true },
     })
     return version?.nodes ?? []
+  },
+
+  /**
+   * The published version's nodes of an ACTIVE flow in one query (flow plus
+   * its `flowVersion` relation, nodes column only): `undefined` when the flow
+   * is missing, inactive, or has no published version.
+   */
+  async findActiveCurrentVersionNodes(
+    input: { workspaceId: string; flowId: string },
+    tx: DatabaseClient = db,
+  ) {
+    const flow = await tx.query.flowModel.findFirst({
+      where: { workspaceId: input.workspaceId, id: input.flowId, active: true },
+      columns: { id: true },
+      with: { flowVersion: { columns: { nodes: true } } },
+    })
+    return flow?.flowVersion?.nodes
   },
 
   /**

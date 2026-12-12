@@ -8,6 +8,8 @@ import {
 } from "@chatbotx.io/worker-config"
 import { Queue } from "bullmq"
 import { env } from "../../env"
+import { conversionSchedules } from "../conversion-schedules"
+import { everyMinuteAtOffset } from "../every-minute-offsets"
 
 /**
  * Quota/billing schedulers only make sense on the cloud edition. The trial
@@ -60,53 +62,6 @@ const registerWesalBillingSchedules = async () => {
   }
 }
 const LICENSE_REFRESH_MINUTE = randomInt(60)
-
-/**
- * Second of the minute each every-minute scanner fires at, so they do not all
- * start at :00 (a CPU/DB spike on an idle worker). Jobs that read the minute
- * boundary (`startOfMinute`) or start user-scheduled sends stay on
- * "* * * * *" and are deliberately NOT listed here: enqueueBroadcast,
- * enqueueRecurringBroadcasts, enqueueMarketingMessages, evaluateTriggers,
- * evaluateDateTimeWebhooks.
- */
-const EVERY_MINUTE_SECOND_OFFSETS = {
-  // Smallest offsets for the two deadline-driven jobs. Both already act up to
-  // a minute after the deadline (it falls on an arbitrary second), so this
-  // adds at most 2 s / 4 s to how late an overdue order expires or an overdue
-  // leaderboard finishes.
-  expireUnpaidOrders: 2,
-  finishOverdueLeaderboards: 4,
-  // Reads campaigns in status "sending", which the steps queued by
-  // enqueueMarketingMessages (kept at :00) set. Running a few seconds later
-  // lets a fast step land first; no ordering is required or guaranteed.
-  dispatchMarketingMessages: 8,
-  materializeSocialPostRecurrences: 12,
-  scanSocialPostFeeds: 14,
-  scanAbandonedCarts: 16,
-  reconcileBroadcasts: 20,
-  dispatchProfileSnapshots: 24,
-  scanCoexistRuns: 28,
-  scanContactScans: 32,
-  scanChannelPostSyncs: 34,
-  scanAiHandoverBulkRuns: 36,
-  scanContactSyncRuns: 38,
-  finalizeBroadcasts: 40,
-  refreshSocialAccountTokens: 42,
-  finalizeMarketingMessages: 44,
-  enqueueSocialPostTargets: 46,
-  reconcileMetaCatalogSyncs: 48,
-  recoverSocialPostTargets: 50,
-  pollSmtpInboxes: 52,
-} as const satisfies Partial<Record<keyof typeof ScheduleJobData, number>>
-
-// Job names (the values call sites pass) that have an offset. Intersecting with
-// the table keys makes a name/key mismatch a compile error, not a lookup miss.
-type SpreadEveryMinuteJob = keyof typeof EVERY_MINUTE_SECOND_OFFSETS &
-  (typeof ScheduleJobData)[keyof typeof ScheduleJobData]
-
-/** BullMQ cron (cron-parser) reads a 6-field pattern as seconds-first. */
-const everyMinuteAtOffset = (job: SpreadEveryMinuteJob): string =>
-  `${EVERY_MINUTE_SECOND_OFFSETS[job]} * * * * *`
 
 export const registerSchedules = async () => {
   if (!(scheduleQueue instanceof Queue)) {
@@ -359,6 +314,22 @@ export const registerSchedules = async () => {
     },
   )
 
+  if (env.NEXT_PUBLIC_EDITION === "enterprise") {
+    // Self-hosted licenses are metered against one deployment pool; the cloud
+    // reconcile never runs here, so this is what grounds usage and rolls the
+    // UTC month.
+    await scheduleQueue.upsertJobScheduler(
+      ScheduleJobData.syncDeploymentQuota,
+      { every: env.QUOTA_SYNC_INTERVAL_SECONDS * 1000 },
+      {
+        name: ScheduleJobData.syncDeploymentQuota,
+        data: { type: ScheduleJobData.syncDeploymentQuota, data: {} },
+      },
+    )
+  } else {
+    await scheduleQueue.removeJobScheduler(ScheduleJobData.syncDeploymentQuota)
+  }
+
   if (isCloud) {
     await scheduleQueue.upsertJobScheduler(
       ScheduleJobData.syncUserQuota,
@@ -559,6 +530,20 @@ export const registerSchedules = async () => {
       name: ScheduleJobData.refreshSocialAccountTokens,
       data: {
         type: ScheduleJobData.refreshSocialAccountTokens,
+        data: {},
+      },
+    },
+  )
+
+  await scheduleQueue.upsertJobScheduler(
+    ScheduleJobData.sweepConnectLinks,
+    {
+      pattern: everyMinuteAtOffset(ScheduleJobData.sweepConnectLinks),
+    },
+    {
+      name: ScheduleJobData.sweepConnectLinks,
+      data: {
+        type: ScheduleJobData.sweepConnectLinks,
         data: {},
       },
     },
@@ -796,6 +781,29 @@ export const registerSchedules = async () => {
   )
 
   await scheduleQueue.upsertJobScheduler(
+    ScheduleJobData.metaCapiHousekeeping,
+    { pattern: "*/10 * * * *" },
+    {
+      name: ScheduleJobData.metaCapiHousekeeping,
+      data: {
+        type: ScheduleJobData.metaCapiHousekeeping,
+        data: {},
+      },
+    },
+  )
+
+  for (const schedule of conversionSchedules) {
+    await scheduleQueue.upsertJobScheduler(
+      schedule.jobType,
+      { pattern: schedule.pattern },
+      {
+        name: schedule.jobType,
+        data: { type: schedule.jobType, data: {} },
+      },
+    )
+  }
+
+  await scheduleQueue.upsertJobScheduler(
     ScheduleJobData.googleAdsSyncSetups,
     { pattern: "30 3 * * *" },
     {
@@ -887,11 +895,7 @@ export const registerSchedules = async () => {
     },
   )
 
-  if (env.NEXT_PUBLIC_EDITION === "community") {
-    // upsertJobScheduler persists in Redis: a scheduler left by an earlier
-    // licensed boot keeps firing after a downgrade until it is removed.
-    await scheduleQueue.removeJobScheduler(ScheduleJobData.refreshLicense)
-  } else {
+  if (env.NEXT_PUBLIC_EDITION === "enterprise") {
     await scheduleQueue.upsertJobScheduler(
       ScheduleJobData.refreshLicense,
       {
@@ -905,6 +909,12 @@ export const registerSchedules = async () => {
         },
       },
     )
+  } else {
+    // Only self-hosted enterprise licenses renew through the vendor (cloud
+    // licenses do not). upsertJobScheduler persists in Redis: a scheduler
+    // left by an earlier enterprise boot keeps firing after a change of
+    // edition until it is removed.
+    await scheduleQueue.removeJobScheduler(ScheduleJobData.refreshLicense)
   }
 
   if (isCloud) {
@@ -962,6 +972,66 @@ export const registerSchedules = async () => {
       name: ScheduleJobData.sweepStaleWhatsappCalls,
       data: {
         type: ScheduleJobData.sweepStaleWhatsappCalls,
+        data: {},
+      },
+    },
+  )
+
+  // Temporary files: recovery every 5 minutes, storage cleanup and row
+  // retention once a day.
+  await scheduleQueue.upsertJobScheduler(
+    ScheduleJobData.recoverTemporaryFiles,
+    {
+      pattern: "*/5 * * * *",
+    },
+    {
+      name: ScheduleJobData.recoverTemporaryFiles,
+      data: {
+        type: ScheduleJobData.recoverTemporaryFiles,
+        data: {},
+      },
+    },
+  )
+
+  await scheduleQueue.upsertJobScheduler(
+    ScheduleJobData.purgeTemporaryFiles,
+    {
+      pattern: "45 4 * * *",
+    },
+    {
+      name: ScheduleJobData.purgeTemporaryFiles,
+      data: {
+        type: ScheduleJobData.purgeTemporaryFiles,
+        data: {},
+      },
+    },
+  )
+
+  // Meta Business Agent reply watches: the stale-watch recovery every 5 minutes,
+  // the old outcomes cleared once a day.
+  await scheduleQueue.upsertJobScheduler(
+    ScheduleJobData.recoverStaleReplyWatches,
+    {
+      pattern: "*/5 * * * *",
+    },
+    {
+      name: ScheduleJobData.recoverStaleReplyWatches,
+      data: {
+        type: ScheduleJobData.recoverStaleReplyWatches,
+        data: {},
+      },
+    },
+  )
+
+  await scheduleQueue.upsertJobScheduler(
+    ScheduleJobData.clearExpiredReplyWatchOutcomes,
+    {
+      pattern: "45 4 * * *",
+    },
+    {
+      name: ScheduleJobData.clearExpiredReplyWatchOutcomes,
+      data: {
+        type: ScheduleJobData.clearExpiredReplyWatchOutcomes,
         data: {},
       },
     },

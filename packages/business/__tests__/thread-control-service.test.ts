@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   enqueueIntegrationJob: vi.fn(),
   loggerWarn: vi.fn(),
   bulkUpdateTracking: vi.fn(),
+  clearWatch: vi.fn(),
 }))
 
 vi.mock("../src/contact-inbox/service", () => ({
@@ -37,6 +38,7 @@ vi.mock("@chatbotx.io/database/repositories", () => ({
     setStandbyThreadOwnerExpiresAt: mocks.setStandbyThreadOwnerExpiresAt,
     promoteStandbyToOwnerDelivery: mocks.promoteStandbyToOwnerDelivery,
   },
+  contactInboxAiReplyWatchRepository: { clear: mocks.clearWatch },
   inboxRepository: { touchThreadControlSeen: mocks.touchThreadControlSeen },
   createMessageRepository: mocks.createMessageRepository,
 }))
@@ -118,6 +120,7 @@ beforeEach(() => {
   mocks.touchThreadControlSeen.mockResolvedValue(true)
   mocks.enqueueIntegrationJob.mockResolvedValue(undefined)
   mocks.bulkUpdateTracking.mockResolvedValue(null)
+  mocks.clearWatch.mockResolvedValue(null)
 })
 
 describe("threadControlService.recordEvent — lastMessageAt bump", () => {
@@ -227,9 +230,13 @@ describe("threadControlService.recordEvent", () => {
       // Role-based channel: no app ids, written as null (inert for WhatsApp).
       ownerAppId: null,
       previousOwnerAppId: null,
+      previousOwnerRole: null,
       // New standby session (the thread was `owned` before): any stale expiry is
       // cleared rather than inherited.
       threadOwnerExpiresAt: null,
+      // A Meta handover that names the owner is evidence; no automatic take stored.
+      ownerRoleProvenance: { source: "metaEvent", observedAt: occurredAt },
+      recovery: null,
       occurredAt,
     })
     expect(result).toMatchObject({ eventApplied: true, stateChanged: true })
@@ -1227,6 +1234,51 @@ describe("threadControlService.requestAction", () => {
     })
   })
 
+  test("remembers the role it took the thread from, and keeps it when the same action repeats", async () => {
+    mocks.findModelByIdForWorkspace.mockResolvedValue(
+      makeContactInbox({ threadOwnerRole: "ai_agent" }),
+    )
+    mocks.applyThreadControlTransition.mockResolvedValue(
+      appliedRow("taken", null, NOW),
+    )
+    const take = () =>
+      threadControlService.requestAction({
+        workspaceId: "ws-1",
+        contactInboxId: "ci-1",
+        conversationId: "conv-1",
+        action: "take",
+        applyOnChannel: vi
+          .fn()
+          .mockResolvedValue({ ownerRole: "escalation", ownerAppId: null }),
+      })
+
+    await take()
+    expect(mocks.applyThreadControlTransition).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        event: "taken",
+        previousOwnerRole: "ai_agent",
+      }),
+    )
+
+    // The repeat reads the row our first take left: we own it, taken from the AI.
+    mocks.findModelByIdForWorkspace.mockResolvedValue(
+      makeContactInbox({
+        threadOwnerRole: "escalation",
+        threadControlState: "owned",
+        threadControlLastEvent: "taken",
+        threadControlUpdatedAt: NOW,
+        threadPreviousOwnerRole: "ai_agent",
+      }),
+    )
+    await take()
+    expect(mocks.applyThreadControlTransition).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        event: "taken",
+        previousOwnerRole: "ai_agent",
+      }),
+    )
+  })
+
   test("persists the owner app id the channel returned and remembers the previous owner app", async () => {
     mocks.findModelByIdForWorkspace.mockResolvedValue(
       makeContactInbox({ threadOwnerAppId: "app-bot" }),
@@ -1421,6 +1473,99 @@ describe("threadControlService.requestAction", () => {
 
     expect(finals[0]).toEqual(finals[1])
     expect(finals[0]).toMatchObject({ state: "standby", role: "ai_agent" })
+  })
+})
+
+describe("threadControlService.recordEvent — previous owner role", () => {
+  const recordHandover = (input: {
+    contactInbox: ContactInboxModel
+    occurredAt: Date
+    previousOwnerRole?: string | null
+  }) => {
+    mocks.applyThreadControlTransition.mockResolvedValue(
+      appliedRow("controlPassed", "escalation", input.occurredAt),
+    )
+    return threadControlService.recordEvent({
+      workspaceId: "ws-1",
+      inbox: inbox(ago(HOUR)),
+      contactInbox: input.contactInbox,
+      conversationId: "conv-1",
+      event: "controlPassed",
+      ownerRole: "escalation",
+      previousOwnerRole: input.previousOwnerRole,
+      occurredAt: input.occurredAt,
+    })
+  }
+
+  const written = () =>
+    mocks.applyThreadControlTransition.mock.calls[0]?.[0] as {
+      previousOwnerRole: string | null
+    }
+
+  test("a handover without a payload previous owner records the role the row held", async () => {
+    await recordHandover({
+      contactInbox: makeContactInbox({
+        threadControlState: "standby",
+        threadOwnerRole: "ai_agent",
+        threadControlUpdatedAt: ago(HOUR),
+        threadControlLastEvent: "inboundReceived",
+      }),
+      occurredAt: NOW,
+    })
+
+    expect(written().previousOwnerRole).toBe("ai_agent")
+  })
+
+  test("the payload's previous owner wins over the row's", async () => {
+    await recordHandover({
+      contactInbox: makeContactInbox({
+        threadControlState: "standby",
+        threadOwnerRole: "ai_agent",
+        threadControlUpdatedAt: ago(HOUR),
+        threadControlLastEvent: "inboundReceived",
+      }),
+      occurredAt: NOW,
+      previousOwnerRole: "customer_service",
+    })
+
+    expect(written().previousOwnerRole).toBe("customer_service")
+  })
+
+  test("a redelivery keeps the previous role the row stored the first time", async () => {
+    await recordHandover({
+      contactInbox: makeContactInbox({
+        threadControlState: "owned",
+        threadOwnerRole: "escalation",
+        threadPreviousOwnerRole: "ai_agent",
+        threadControlUpdatedAt: NOW,
+        threadControlLastEvent: "controlPassed",
+      }),
+      occurredAt: NOW,
+    })
+
+    expect(written().previousOwnerRole).toBe("ai_agent")
+  })
+
+  test("an event that is not a handover records no previous role", async () => {
+    mocks.applyThreadControlTransition.mockResolvedValue(
+      appliedRow("inboundReceived", "ai_agent", NOW),
+    )
+
+    await threadControlService.recordEvent({
+      workspaceId: "ws-1",
+      inbox: inbox(ago(HOUR)),
+      contactInbox: makeContactInbox({
+        threadControlState: "standby",
+        threadOwnerRole: "ai_agent",
+        threadControlUpdatedAt: ago(HOUR),
+      }),
+      conversationId: "conv-1",
+      event: "inboundReceived",
+      ownerRole: "ai_agent",
+      occurredAt: NOW,
+    })
+
+    expect(written().previousOwnerRole).toBeNull()
   })
 })
 
@@ -1838,12 +1983,32 @@ describe("threadControlService.resolveCurrentState", () => {
       ownerRole: null,
       lastEvent: null,
       previousOwnerAppId: null,
+      previousOwnerRole: null,
       threadControlUpdatedAt: ago(HOUR),
+      recovery: null,
+      ownerEvidence: { role: null, source: null, observedAt: null },
     })
     expect(mocks.findModelByIdForWorkspace).toHaveBeenCalledWith({
       id: "ci-1",
       workspaceId: "ws-1",
     })
+  })
+
+  test("returns the role that held the thread before the last event", async () => {
+    mocks.findModelByIdForWorkspace.mockResolvedValue(
+      makeContactInbox({
+        threadControlState: "owned",
+        threadOwnerRole: "escalation",
+        threadPreviousOwnerRole: "ai_agent",
+        threadControlUpdatedAt: ago(HOUR),
+        threadControlLastEvent: "controlTaken",
+        lastIncomingMessageAt: ago(HOUR),
+      }),
+    )
+
+    await expect(
+      threadControlService.resolveCurrentState(input),
+    ).resolves.toMatchObject({ previousOwnerRole: "ai_agent" })
   })
 
   test("resolves the fresh state, not the one the job was enqueued for", async () => {
@@ -1912,6 +2077,49 @@ describe("threadControlService.resolveCurrentState", () => {
     await expect(
       threadControlService.resolveCurrentState(input),
     ).resolves.toBeNull()
+  })
+
+  describe("ownerEvidence: the last observed owner an automatic take is decided on", () => {
+    const observedAt = ago(2 * HOUR)
+
+    test("carries the role with how it was learned and when", async () => {
+      mocks.findModelByIdForWorkspace.mockResolvedValue(
+        makeContactInbox({
+          threadControlState: "standby",
+          threadOwnerRole: "customer_service",
+          threadOwnerRoleSource: "metaEvent",
+          threadOwnerRoleObservedAt: observedAt,
+          threadControlUpdatedAt: ago(HOUR),
+        }),
+      )
+
+      await expect(
+        threadControlService.resolveCurrentState(input),
+      ).resolves.toMatchObject({
+        ownerEvidence: {
+          role: "customer_service",
+          source: "metaEvent",
+          observedAt,
+        },
+      })
+    })
+
+    test("a role with no provenance is no evidence (a row without a source is unknown)", async () => {
+      mocks.findModelByIdForWorkspace.mockResolvedValue(
+        makeContactInbox({
+          threadControlState: "standby",
+          threadOwnerRole: "ai_agent",
+          threadControlUpdatedAt: ago(HOUR),
+        }),
+      )
+
+      await expect(
+        threadControlService.resolveCurrentState(input),
+      ).resolves.toMatchObject({
+        ownerRole: "ai_agent",
+        ownerEvidence: { role: null, source: null, observedAt: null },
+      })
+    })
   })
 })
 
@@ -2855,5 +3063,317 @@ describe("threadControlService.recordEvent — previous owner of a handover", ()
       occurredAt: OCCURRED_AT,
     })
     expect(writtenPreviousOwner()).toBeNull()
+  })
+})
+
+describe("threadControlService.recordInboundDelivery - unnamed standby owner", () => {
+  const resolver = vi.fn()
+  const deliver = (input: {
+    delivery: "owner" | "standby"
+    ownerAppId?: string | null
+    ownerRole?: "escalation" | null
+    contactInbox?: ContactInboxModel
+    context?: boolean
+  }) =>
+    threadControlService.recordInboundDelivery({
+      workspaceId: "ws-1",
+      inbox: inbox(ago(DAY)),
+      contactInbox: input.contactInbox ?? makeContactInbox(),
+      conversationId: "conv-1",
+      delivery: input.delivery,
+      ownerAppId: input.ownerAppId,
+      ownerRole: input.ownerRole,
+      resolveUnnamedStandbyOwner: resolver,
+      occurredAt: NOW,
+      now: NOW,
+      ...(input.context
+        ? { context: { type: "summary", text: "s" } as const }
+        : {}),
+    })
+
+  beforeEach(() => {
+    resolver.mockReset()
+    resolver.mockResolvedValue("ai_agent")
+    mocks.applyThreadControlTransition.mockResolvedValue(
+      appliedRow("standbyReceived", null, NOW),
+    )
+  })
+
+  test("a delivery that moves the thread into standby records the owner the resolver names, asking once for this inbox", async () => {
+    await deliver({ delivery: "standby" })
+
+    expect(resolver).toHaveBeenCalledExactlyOnceWith({
+      workspaceId: "ws-1",
+      inboxId: "inbox-1",
+    })
+    expect(mocks.applyThreadControlTransition).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: "standbyReceived",
+        ownerRole: "ai_agent",
+      }),
+    )
+  })
+
+  test("a stale stored role is irrelevant: a fresh entry into standby asks again (idle thread whose last owner role was escalation)", async () => {
+    await deliver({
+      delivery: "standby",
+      contactInbox: makeContactInbox({
+        threadControlState: "idle",
+        threadOwnerRole: "escalation",
+      }),
+    })
+
+    expect(resolver).toHaveBeenCalledTimes(1)
+  })
+
+  test("a failed lookup never blocks the write: the standby transition is recorded with no role and nothing throws", async () => {
+    resolver.mockResolvedValue(null)
+
+    await expect(deliver({ delivery: "standby" })).resolves.not.toBeNull()
+
+    expect(mocks.applyThreadControlTransition).toHaveBeenCalledWith(
+      expect.objectContaining({ event: "standbyReceived", ownerRole: null }),
+    )
+  })
+
+  test("a thread already standby with no known owner is asked again, and labelled once the agent can be read", async () => {
+    const standbyNoOwner = makeContactInbox({
+      threadControlState: "standby",
+      threadControlUpdatedAt: ago(HOUR),
+      threadControlLastEvent: "standbyReceived",
+    })
+    resolver.mockResolvedValue(null)
+
+    await expect(
+      deliver({ delivery: "standby", contactInbox: standbyNoOwner }),
+    ).resolves.toBeNull()
+    expect(mocks.applyThreadControlTransition).not.toHaveBeenCalled()
+
+    resolver.mockResolvedValue("ai_agent")
+    await deliver({ delivery: "standby", contactInbox: standbyNoOwner })
+
+    expect(resolver).toHaveBeenCalledTimes(2)
+    expect(mocks.applyThreadControlTransition).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: "standbyReceived",
+        ownerRole: "ai_agent",
+      }),
+    )
+  })
+
+  test("a failed lookup on a thread that already has a stored standby role keeps that role instead of failing", async () => {
+    resolver.mockResolvedValue(null)
+
+    await deliver({
+      delivery: "standby",
+      contactInbox: makeContactInbox({
+        threadControlState: "standby",
+        threadControlUpdatedAt: ago(25 * HOUR),
+        threadOwnerRole: "ai_agent",
+      }),
+    })
+
+    expect(mocks.applyThreadControlTransition).toHaveBeenCalledWith(
+      expect.objectContaining({ ownerRole: "ai_agent" }),
+    )
+  })
+
+  test("an unknown owner is recorded as today (null)", async () => {
+    resolver.mockResolvedValue(null)
+
+    await deliver({ delivery: "standby" })
+
+    expect(mocks.applyThreadControlTransition).toHaveBeenCalledWith(
+      expect.objectContaining({ ownerRole: null }),
+    )
+  })
+
+  describe("an unnamed delivery to a thread stored as standby", () => {
+    const standbyByAiAgent = (lastTransitionAgo: number) =>
+      makeContactInbox({
+        threadControlState: "standby",
+        threadControlUpdatedAt: ago(lastTransitionAgo),
+        threadControlLastEvent: "standbyReceived",
+        threadOwnerRole: "ai_agent",
+      })
+
+    const writtenOwnerRole = () =>
+      mocks.applyThreadControlTransition.mock.calls[0]?.[0].ownerRole
+
+    test("keeps the stored role when the thread went idle by time and the resolver names no owner (the lazy take-back reads it)", async () => {
+      resolver.mockResolvedValue(null)
+
+      await deliver({
+        delivery: "standby",
+        contactInbox: standbyByAiAgent(25 * HOUR),
+      })
+
+      expect(writtenOwnerRole()).toBe("ai_agent")
+    })
+
+    test("a context card on an already-standby thread does not wipe the stored role", async () => {
+      await deliver({
+        delivery: "standby",
+        context: true,
+        contactInbox: standbyByAiAgent(HOUR),
+      })
+
+      expect(writtenOwnerRole()).toBe("ai_agent")
+    })
+
+    test("a role the resolver names wins over the stored one", async () => {
+      resolver.mockResolvedValue("escalation")
+
+      await deliver({
+        delivery: "standby",
+        contactInbox: standbyByAiAgent(25 * HOUR),
+      })
+
+      expect(writtenOwnerRole()).toBe("escalation")
+    })
+
+    test("a delivery that names its owner app does not inherit the stored role", async () => {
+      await deliver({
+        delivery: "standby",
+        ownerAppId: "app-bot",
+        contactInbox: standbyByAiAgent(25 * HOUR),
+      })
+
+      expect(writtenOwnerRole()).toBeNull()
+    })
+
+    test.each([
+      "owned",
+      "idle",
+    ] as const)("a stored %s state never carries its leftover role over", async (state) => {
+      resolver.mockResolvedValue(null)
+
+      await deliver({
+        delivery: "standby",
+        contactInbox: makeContactInbox({
+          threadControlState: state,
+          threadControlUpdatedAt: ago(HOUR),
+          threadOwnerRole: "escalation",
+        }),
+      })
+
+      expect(writtenOwnerRole()).toBeNull()
+    })
+  })
+
+  test.each([
+    [
+      "the thread is already standby with a known owner (no per-message lookup, even with a context card)",
+      {
+        delivery: "standby" as const,
+        context: true,
+        contactInbox: makeContactInbox({
+          threadControlState: "standby",
+          threadControlUpdatedAt: ago(HOUR),
+          threadOwnerRole: "ai_agent",
+        }),
+      },
+    ],
+    [
+      "the delivery names its owner role",
+      { delivery: "standby" as const, ownerRole: "escalation" as const },
+    ],
+    [
+      "the delivery names its owner app",
+      { delivery: "standby" as const, ownerAppId: "app-bot" },
+    ],
+    ["it is an owner delivery", { delivery: "owner" as const }],
+  ])("never asks when %s", async (_label, input) => {
+    await deliver(input)
+
+    expect(resolver).not.toHaveBeenCalled()
+  })
+
+  test("a delivery that records nothing asks nothing", async () => {
+    await threadControlService.recordInboundDelivery({
+      workspaceId: "ws-1",
+      inbox: inbox(null),
+      contactInbox: makeContactInbox(),
+      conversationId: "conv-1",
+      delivery: "owner",
+      resolveUnnamedStandbyOwner: resolver,
+      occurredAt: NOW,
+      now: NOW,
+    })
+
+    expect(resolver).not.toHaveBeenCalled()
+  })
+})
+
+describe("threadControlService.requestAction - reply watch", () => {
+  const take = (
+    recoveryReason?: "agentOff",
+    isStale = false,
+    aiReplyWatchOutcome: "pending" | "flagged" | null = "pending",
+  ) => {
+    mocks.findModelByIdForWorkspace.mockResolvedValue(
+      makeContactInbox({ aiReplyWatchOutcome }),
+    )
+    mocks.applyThreadControlTransition.mockResolvedValue(
+      isStale ? null : appliedRow("taken", null, NOW),
+    )
+    return threadControlService.requestAction({
+      workspaceId: "ws-1",
+      contactInboxId: "ci-1",
+      conversationId: "conv-1",
+      action: "take",
+      applyOnChannel: () => Promise.resolve({ ownerRole: null }),
+      ...(recoveryReason ? { recoveryReason } : {}),
+    })
+  }
+
+  test("a human take clears a pending or flagged watch (generation bump)", async () => {
+    await take()
+    expect(mocks.clearWatch).toHaveBeenCalledWith({
+      id: "ci-1",
+      workspaceId: "ws-1",
+      fromOutcomes: ["pending", "flagged"],
+    })
+  })
+
+  test("a take on a thread with no watch costs no clear query", async () => {
+    await take(undefined, false, null)
+    expect(mocks.clearWatch).not.toHaveBeenCalled()
+  })
+
+  test("an automatic take leaves the watch to its own job", async () => {
+    await take("agentOff")
+    expect(mocks.clearWatch).not.toHaveBeenCalled()
+  })
+
+  test.each([
+    "release",
+    "pass",
+  ] as const)("a %s never clears it", async (action) => {
+    mocks.findModelByIdForWorkspace.mockResolvedValue(makeContactInbox())
+    mocks.applyThreadControlTransition.mockResolvedValue(
+      appliedRow(action === "release" ? "released" : "passed", null, NOW),
+    )
+    await threadControlService.requestAction({
+      workspaceId: "ws-1",
+      contactInboxId: "ci-1",
+      conversationId: "conv-1",
+      action,
+      applyOnChannel: () => Promise.resolve({ ownerRole: null }),
+    })
+    expect(mocks.clearWatch).not.toHaveBeenCalled()
+  })
+
+  test("a stale take (a newer event won) clears nothing", async () => {
+    await take(undefined, true)
+    expect(mocks.clearWatch).not.toHaveBeenCalled()
+  })
+
+  test("a failure while clearing is logged and never fails the take", async () => {
+    mocks.clearWatch.mockRejectedValue(new Error("db down"))
+    await expect(take()).resolves.toMatchObject({
+      threadControlLastEvent: "taken",
+    })
+    expect(mocks.loggerWarn).toHaveBeenCalled()
   })
 })

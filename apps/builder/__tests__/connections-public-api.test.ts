@@ -167,6 +167,7 @@ vi.mock("../src/features/connections/lib/connect-session-resource", () => ({
 
 vi.mock("../src/features/connections/lib/resolve-connect-credential", () => ({
   resolveOAuthCredential: mocks.resolveOAuthCredential,
+  resolveReconnectOAuthCredential: mocks.resolveOAuthCredential,
 }))
 
 vi.mock("@/lib/oauth-referer", () => ({
@@ -198,7 +199,7 @@ const findProcedure = (method: string, path: string): CapturedProcedure => {
 
 const context = {
   workspace: { id: "workspace-1", ownerId: "owner-1" },
-  apiToken: { id: "token-1" },
+  apiToken: { id: "token-1", kind: "workspace" },
 }
 
 beforeEach(() => {
@@ -494,6 +495,34 @@ describe("POST /v1/connections", () => {
     })
   })
 
+  test("an account token starts the session as its user, never with the synthetic token id (FK to WorkspaceApiToken)", async () => {
+    mocks.resolveChannelPolicy.mockResolvedValueOnce({
+      ownerId: "owner-1",
+      creatable: ["messenger"],
+      visibleChannels: ["messenger"],
+    })
+    mocks.resolveOAuthCredential.mockResolvedValueOnce({
+      credential: { clientId: "id" },
+      callbackUrl: "https://app.example.test/integrations/messenger/callback",
+    })
+    connectionServiceMocks.startSession.mockResolvedValueOnce({
+      session: { id: "session-1" },
+    })
+
+    await procedure.handler?.({
+      context: {
+        ...context,
+        apiToken: { id: "account:9", kind: "account" },
+        accountToken: { id: "9", userId: "user-5" },
+      },
+      input: { provider: "messenger" },
+    })
+
+    const [call] = connectionServiceMocks.startSession.mock.calls.at(-1) ?? []
+    expect(call).toMatchObject({ actorUserId: "user-5" })
+    expect(call).not.toHaveProperty("actorTokenId")
+  })
+
   test("throws channelHidden when the channel is outside the tenant's visibleChannels policy", async () => {
     mocks.resolveChannelPolicy.mockResolvedValueOnce({
       ownerId: "owner-1",
@@ -733,6 +762,32 @@ describe("DELETE /v1/connect-sessions/{id}", () => {
   })
 })
 
+describe("public connections API rejects the dedicated-only voice provider", () => {
+  test("DELETE /v1/connections/{id} rejects a voice connection", async () => {
+    mocks.getForWorkspace.mockResolvedValueOnce({
+      id: "conn-1",
+      provider: "voice",
+    })
+    await expect(
+      findProcedure("DELETE", "/v1/connections/{id}").handler?.({
+        context,
+        input: { id: "conn-1" },
+      }),
+    ).rejects.toMatchObject({ code: "connectionProviderDedicatedOnly" })
+    expect(connectionServiceMocks.disconnect).not.toHaveBeenCalled()
+  })
+
+  test("POST /v1/connections rejects voice before any connect work", async () => {
+    await expect(
+      findProcedure("POST", "/v1/connections").handler?.({
+        context,
+        input: { provider: "voice", config: {} },
+      }),
+    ).rejects.toMatchObject({ code: "connectionProviderDedicatedOnly" })
+    expect(connectionServiceMocks.connectFromCredentials).not.toHaveBeenCalled()
+  })
+})
+
 describe("public connections API rejects the dedicated-only googleAds provider", () => {
   const rejected = { code: "connectionProviderDedicatedOnly" }
 
@@ -830,4 +885,21 @@ describe("public connections API rejects the dedicated-only googleAds provider",
     ).rejects.toMatchObject(rejected)
     expect(mocks.cancelSession).not.toHaveBeenCalled()
   })
+})
+
+test.each([
+  "GET",
+  "DELETE",
+])("%s hides dedicated WhatsApp sessions", async (method) => {
+  mocks.findSessionByIdForWorkspace.mockResolvedValueOnce({
+    id: "session-1",
+    provider: "whatsapp",
+  })
+  await expect(
+    findProcedure(method, "/v1/connect-sessions/{id}").handler?.({
+      context,
+      input: { id: "session-1" },
+    }),
+  ).rejects.toMatchObject({ code: "notFound" })
+  expect(mocks.cancelSession).not.toHaveBeenCalled()
 })

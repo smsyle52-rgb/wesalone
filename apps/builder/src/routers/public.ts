@@ -25,6 +25,7 @@ import {
 } from "@/features/channel-integrations/api/public"
 import { channelPostManagementPublicRouter } from "@/features/channel-posts/api/management-public"
 import { channelPostsPublicRouter } from "@/features/channel-posts/api/public"
+import { connectLinksPublicRouter } from "@/features/connect-links/api/public"
 import {
   connectionProvidersPublicRouter,
   connectionsPublicRouter,
@@ -34,6 +35,12 @@ import { contactScanPublicRouter } from "@/features/contact-scan/api/public"
 import { contactSyncPublicRouter } from "@/features/contact-sync/api/public"
 import { contactsPublicRouter } from "@/features/contacts/api/public"
 import { conversationsPublicRouter } from "@/features/conversations/api/public"
+import {
+  conversionDestinationsPublicRouter,
+  conversionEventsPublicRouter,
+  conversionSettingsPublicRouter,
+  conversionsPublicRouter,
+} from "@/features/conversions/api/public"
 import { couponsPublicRouter } from "@/features/coupons/api/public"
 import { customFieldsPublicRouter } from "@/features/custom-fields/api/public"
 import { decisionConnectionsPublicRouter } from "@/features/decision-connections/api/public"
@@ -68,6 +75,7 @@ import { messengerChannelsPublicRouter } from "@/features/integration-messenger/
 import { messengerTemplatesPublicRouter } from "@/features/integration-messenger/message-templates/api/public"
 import { smtpIntegrationsPublicRouter } from "@/features/integration-smtp/api/public"
 import { tiktokChannelsPublicRouter } from "@/features/integration-tiktok/api/public"
+import { voicePublicRouter } from "@/features/integration-voice/api/public"
 import { webchatsPublicRouter } from "@/features/integration-webchat/api/public"
 import { whatsappCallingPublicRouter } from "@/features/integration-whatsapp/calling/api/public"
 import { whatsappFlowsPublicRouter } from "@/features/integration-whatsapp/flows/api/public"
@@ -77,12 +85,15 @@ import {
 } from "@/features/integration-whatsapp/message-templates/api/public"
 import { whatsappPaymentPublicRouter } from "@/features/integration-whatsapp/payment/api/public"
 import { zaloChannelsPublicRouter } from "@/features/integration-zalo/api/public"
+import { zaloPersonalPublicRouter } from "@/features/integration-zalo-personal/api/public"
 import { integrationsPublicRouter } from "@/features/integrations/api/public"
 import { leaderboardsPublicRouter } from "@/features/leaderboards/api/public"
 import { magicLinksPublicRouter } from "@/features/magic-links/api/public"
 import { mePublicRouter } from "@/features/me/api/public"
 import { mediaLibraryPublicRouter } from "@/features/media-library/api/public"
 import { messagesPublicRouter } from "@/features/messages/api/public"
+import { metaBusinessAgentPublicRouter } from "@/features/meta-business-agent/api/public"
+import { metaCapiEventsPublicRouter } from "@/features/meta-conversions/api/public"
 import { miniAppsPublicRouter } from "@/features/mini-apps/api/public"
 import { minigamesPublicRouter } from "@/features/minigames/api/public"
 import { ordersPublicRouter } from "@/features/orders/api/public"
@@ -140,6 +151,7 @@ import { whatsappCallsPublicRouter } from "@/features/whatsapp-calls/api/public"
 import { wooCommercePublicRouter } from "@/features/woocommerce/api/public"
 import { workingHoursPublicRouter } from "@/features/working-hours/api/public"
 import { workspaceMembersPublicRouter } from "@/features/workspace-members/api/public"
+import { workspacesPublicRouter } from "@/features/workspaces/api/account-public"
 import { workspaceSettingsPublicRouter } from "@/features/workspaces/api/public"
 
 export const publicRouter = {
@@ -147,6 +159,7 @@ export const publicRouter = {
   aiAgents: aiAgentsPublicRouter,
   aiFiles: aiFilesPublicRouter,
   aiHandover: aiHandoverPublicRouter,
+  metaBusinessAgent: metaBusinessAgentPublicRouter,
   translation: translationPublicRouter,
   aiFunctions: aiFunctionsPublicRouter,
   aiMcpServers: aiMcpServersPublicRouter,
@@ -173,6 +186,7 @@ export const publicRouter = {
   commentAutomations: commentAutomationsPublicRouter,
   connectionProviders: connectionProvidersPublicRouter,
   connections: connectionsPublicRouter,
+  connectLinks: connectLinksPublicRouter,
   connectSessions: connectSessionsPublicRouter,
   contactScans: contactScanPublicRouter,
   contactSyncs: contactSyncPublicRouter,
@@ -198,6 +212,10 @@ export const publicRouter = {
   igComments: igCommentsPublicRouter,
   igStories: igStoriesPublicRouter,
   channelIntegrations: channelIntegrationsPublicRouter,
+  conversionDestinations: conversionDestinationsPublicRouter,
+  conversionSettings: conversionSettingsPublicRouter,
+  conversionEvents: conversionEventsPublicRouter,
+  conversions: conversionsPublicRouter,
   instagramChannels: {
     ...createChannelReadRoutes("instagram"),
     ...createCoexistRoute("instagram"),
@@ -213,6 +231,7 @@ export const publicRouter = {
   me: mePublicRouter,
   mediaLibrary: mediaLibraryPublicRouter,
   messages: messagesPublicRouter,
+  metaCapiEvents: metaCapiEventsPublicRouter,
   messengerChannels: messengerChannelsPublicRouter,
   messengerPersonas: messengerPersonasPublicRouter,
   messengerTemplates: messengerTemplatesPublicRouter,
@@ -275,7 +294,10 @@ export const publicRouter = {
   responseSla: responseSlaPublicRouter,
   workingHours: workingHoursPublicRouter,
   workspaceMembers: workspaceMembersPublicRouter,
+  workspaces: workspacesPublicRouter,
   workspaceSettings: workspaceSettingsPublicRouter,
   lineChannels: lineChannelsPublicRouter,
+  zaloPersonal: zaloPersonalPublicRouter,
   zaloChannels: zaloChannelsPublicRouter,
+  voiceChannels: voicePublicRouter,
 }

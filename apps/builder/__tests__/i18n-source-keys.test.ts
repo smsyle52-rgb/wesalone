@@ -248,7 +248,8 @@ test("the scan actually reached the source tree", () => {
   // 210: the payment request form and card key their labels by method/field.
   // 230: the Posts area keys its labels by enum value (post type, sort, content
   // type, account status and reason, counters).
-  // 265: Wesal One's own screens (plans, billing, marketing pages) key a few
+  // 290: the Conversions area keys its labels by status, source and event,
+  // and Wesal One's own screens (plans, billing, marketing pages) key a few
   // labels by plan slug, payment method and section.
-  expect(dynamicKeys).toBeLessThan(265)
+  expect(dynamicKeys).toBeLessThan(290)
 })

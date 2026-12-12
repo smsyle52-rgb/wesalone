@@ -98,6 +98,10 @@ export type IncomingContact = {
 export type ChannelPostDetails = {
   caption?: string | null
   mediaType?: string | null
+  /**
+   * The channel could not describe the post; only derivable fields are set.
+   */
+  partial?: boolean
   permalink?: string | null
   publishedAt?: Date | null
   thumbnailUrl?: string | null
@@ -169,6 +173,13 @@ export type ChannelLiveBroadcast = {
 export type ChannelPostListPage = {
   items: ChannelPostListItem[]
   nextCursor: string | null
+  /**
+   * Posts this page reports that are no longer public (a Zalo OA article
+   * hidden or back to draft). Left out of `items`; the sync hides their stored
+   * rows so they cannot be sent, and a later listing that returns them in
+   * `items` shows them again. A channel that only lists public posts omits it.
+   */
+  hiddenExternalPostIds?: string[]
 }
 
 /**
@@ -586,6 +597,15 @@ export type ThreadOwnerResult = {
   aiAgentAppId?: string | null
 }
 
+/** A channel whose AI agent is a named app (Messenger's Business AI). */
+export type AiAgentAppIdIdentity = { kind: "appId"; appId: string }
+
+/** A channel whose AI agent is a thread-control role (WhatsApp's Meta Business Agent). */
+export type AiAgentRoleIdentity = { kind: "role" }
+
+/** How a channel names the AI agent that held a thread before this app took it. */
+export type AiAgentIdentity = AiAgentAppIdIdentity | AiAgentRoleIdentity
+
 export type ThreadControlWebhookResult =
   | { kind: "handover"; event: ThreadControlWebhookEvent }
   /** A thread request: parsed and ignored (no ownership change). */
@@ -602,8 +622,14 @@ export type ThreadControlWebhookResult =
        * (the channel does not resend it). Absent when it cannot be replayed.
        */
       ownerReplayPayload?: unknown
-      /** The channel's AI-agent app id, to recognise a thread this app took from it. */
-      aiAgentAppId?: string
+      /** How the channel names its AI agent, to recognise a thread this app took from it. */
+      aiAgentIdentity?: AiAgentIdentity
+      /**
+       * The provider's own time of the customer's message; absent when it sent
+       * none (never replaced by the receive time, which could not be ordered
+       * against another responder's reply).
+       */
+      providerTimestamp?: Date
     }
 export type MessageType = z.infer<typeof messageTypes>
 
@@ -625,6 +651,7 @@ export type IncomingMessage = {
     | MessageWhatsappFlowResponseEntity
     | MessageStoryReplyEntity
     | MessageSharedPostEntity
+    | MessageUnsupportedContentEntity
     | MessageWhatsappCallEntity
     | MessageWhatsappCallPermissionReplyEntity
     | MessageWhatsappPaymentMethodEntity
@@ -684,6 +711,29 @@ export type MessageSharedPostEntity = {
     url?: string
   }
 }
+
+/**
+ * Carried on an inbound message whose content the channel never hands over:
+ * TikTok reports a GIF or voice message as `type: "other"` with no text, media
+ * or id to fetch it by, and no endpoint returns it later. The row is still kept
+ * so the agent knows the contact wrote; the inbox renders a "view it in the
+ * app" notice instead of an empty bubble.
+ *
+ * `channelContentType` is the channel's own label, verbatim, so a type the
+ * channel starts sending later can be told apart in the data without a deploy.
+ */
+export type MessageUnsupportedContentEntity = {
+  type: "unsupported_content"
+  channelContentType: string
+}
+
+export const isMessageUnsupportedContentEntity = (
+  value: unknown,
+): value is MessageUnsupportedContentEntity =>
+  typeof value === "object" &&
+  value !== null &&
+  "type" in value &&
+  value.type === "unsupported_content"
 
 /**
  * Written when a WhatsApp call terminates. The single progressive activity message for a

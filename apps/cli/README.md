@@ -61,6 +61,7 @@ Available on every command:
 |---|---|
 | `--apiKey` | Override API key for this run |
 | `--apiUrl` | Override API URL for this run |
+| `--workspace` | Workspace id sent as `x-workspace-id` (also `CHATBOTX_WORKSPACE_ID`, or `config set --workspace`). Needed when the API key is an account API token (`cbx_acc_…`) acting inside one workspace |
 | `--allowSelfSignedCert` | Disable TLS cert validation |
 | `--refresh-spec` | Force re-fetch the OpenAPI spec (clears cache) |
 
@@ -208,6 +209,7 @@ The `<identifier>` parameter (`packages/business/src/contact/utils.ts` `parseCon
 ```bash
 # Basic CRUD
 chatbotx contacts list                               # [--page --perPage --sort --keyword --contactFilter]
+chatbotx contacts search                             # Same filter as `list`, in the request body: use it for long `contactFilter`s (`in`/`notIn` with up to 500 ids per condition) [--page --perPage --sort --keyword --contactFilter --withCount]
 chatbotx contacts create --email <email>             # [--phoneNumber --sourceUserId --contactId --firstName --lastName]  (WhatsApp: a phone number, a BSUID in --sourceUserId, or both)
 chatbotx contacts count                              # Count matching filter [--page --perPage --sort --keyword --contactFilter]
 chatbotx contacts get <identifier>
@@ -221,9 +223,25 @@ chatbotx contacts unblock <identifier>
 chatbotx contacts filter-fields                      # Field/operator reference for --contactFilter
                                                      # [--surface flowCondition] also lists flow-only fields (isWithinWorkingHours)
                                                      # `pipelineItems` = pipelines + stages and the shapes of `pipelineItem` conditions
+                                                     # `contactId` and the channel id fields (whatsappId, whatsappBsuid, messengerPsid, instagramIgsid, ...) list `valueShapes` and, for channel ids, an `identifier` block (channel, normalization, example)
 chatbotx contacts ad-referrals <identifier>           # Ads the contact came from [--perPage --cursor]
 chatbotx contacts touchpoints <identifier>            # How the contact came in and the tools they took part in, newest first [--perPage --cursor --kinds poll,minigame]
 chatbotx contacts broadcasts list <identifier>        # Broadcasts sent to the contact, newest first [--perPage --cursor --search]
+chatbotx contacts meta-capi-event add <identifier>    --eventName Purchase --value 19.99 [--currency USD --orderId ORD-1 --inboxId --idempotencyKey]
+                                                     # Send a Meta Conversions API signal for the contact (LeadSubmitted: --email or --phone); returns the final status (sent / failed + failureReason); no retry
+                                                     # Also: --event purchase|lead (friendly name, instead of --eventName), --orderNumber, --occurredAt (at most 7 days back),
+                                                     # --dryRun (check only), --testEventCode (real send to Meta, also shown in Test events; may affect ad measurement). Dry runs and test sends count toward the 5 calls / 10 s limit
+chatbotx meta-capi-events get <id>                    # Stored outcome of that event: status, failureReason, sentAt
+
+# Find contacts by id: `contactId` and each channel's id field take exact matches only
+# (eq, ne, in, notIn; channel ids also isEmpty, isNotEmpty). Ids are matched after normalization
+# (a WhatsApp ID keeps its digits), only against a contact's current id; `in`/`notIn` take up to 500 values.
+# ne, notIn and isEmpty also match contacts that have no id on that channel.
+chatbotx contacts list --contactFilter '{"operator":"and","conditions":[{"field":"whatsappId","operator":"eq","value":"+84 912 345 678"}]}'
+chatbotx contacts list --contactFilter '{"operator":"and","conditions":[{"field":"whatsappBsuid","operator":"in","value":["US.13491208655302741918"]}]}'
+chatbotx contacts list --contactFilter '{"operator":"and","conditions":[{"field":"contactId","operator":"eq","value":"123456789"}]}'
+# A long `in` list: use `search` with the same --contactFilter (the total is included; pass --withCount false to skip it)
+chatbotx contacts search --contactFilter '{"operator":"and","conditions":[{"field":"messengerPsid","operator":"in","value":["psid-1","psid-2"]}]}'
 
 # Discover IDs accepted by contactFilter.commentedOnPost
 chatbotx channel-posts list                           # [--limit --search --inboxId --cursor]
@@ -241,6 +259,7 @@ chatbotx post-analytics top-posts                       # [same filters --metric
 chatbotx post-analytics best-times                      # [--channels --inboxIds --destinationIds --contentTypes --topicIds] Weekday x hour slots; `insufficientData` below 3 posts per slot / 20 overall
 chatbotx social-posts get-metrics <id>                         # [--from --to] Metrics per destination of a composed post
 chatbotx channel-posts list-authors                   # [--channels --inboxIds] Up to 100 post authors with post counts; pass an id as `list-managed --authorIds`
+chatbotx channel-posts list-connections              # Every post channel (messenger, instagram, threads, tiktok) with its inboxes and state `connected|needsReauthorization|disconnected`; an unconnected channel has no inboxes
 chatbotx channel-posts list-comments <id>             # [--search --hasPhone --limit --cursor] Comments of one post, newest first
 chatbotx channel-posts merge-comments --postIds <ids> # [--search --hasPhone --limit --cursor] Comments of up to 20 posts as one list
 chatbotx channel-posts like-comment <id> <commentId> --createdAt <iso> --liked true|false   # Not on Instagram or Threads (409)
@@ -345,7 +364,7 @@ chatbotx contacts inboxes list <identifier>          # List per-channel contact-
 chatbotx contacts refresh-profile add <identifier> --contactInboxId <contactInboxId>
 
 # Messaging & Automation
-chatbotx contacts messages list <identifier>         # [--perPage --cursor]
+chatbotx contacts messages list <identifier>         # [--perPage --cursor]  perPage default 20, max 50
 chatbotx contacts message get <identifier> <messageId>
 chatbotx contacts message send <identifier>          # [--text --files --mediaFile --mediaFileId --mediaFileIds
                                                      #  --products (JSON catalog products; ids from `products sendable`)
@@ -379,9 +398,10 @@ chatbotx conversations follow add <id>
 chatbotx conversations unfollow add <id>
 chatbotx conversations enable-bot add <id>
 chatbotx conversations disable-bot add <id>
+chatbotx conversations sync-message add <id>       # [--contactInboxId] re-read Messenger/Instagram history (90 days) and store missing messages; 409 while one runs
 
 # Messages
-chatbotx conversations messages list <conversationId>  # [--perPage --cursor]
+chatbotx conversations messages list <conversationId>  # [--perPage --cursor]  perPage default 20, max 50
 chatbotx conversations message get <conversationId> <messageId> --createdAt <createdAt>
 chatbotx conversations flow-response get <conversationId> <messageId> --createdAt <createdAt>  # WhatsApp Flow answers, labelled
                                                      # file answers: kind "files", each {status: stored (url, size) | failed (failureReason) | unprocessed (no stored copy)}
@@ -601,6 +621,34 @@ chatbotx ai-agents delete <id>
 
 ---
 
+### `workspaces` / `connect-links` (agency onboarding; account API token)
+
+Create an account API token in Account settings, then:
+
+```bash
+chatbotx config set --apiKey cbx_acc_... --apiUrl https://app.chatbotx.io/api
+
+# Account level — no workspace needed (scope `workspaces:provision`)
+chatbotx workspaces create --name "Client A" --timezone Asia/Ho_Chi_Minh   # store the returned id against your client id
+chatbotx workspaces list [--cursor <nextCursor>] [--limit 50]              # owned workspaces only
+chatbotx workspaces get <id>
+chatbotx workspaces update <id> --name "Client A Ltd"                      # scope `workspaces:rename`
+chatbotx workspaces delete <id>                                            # scope `workspaces:delete`; schedules deletion
+
+# Inside one workspace — pass --workspace (scope `connect_links`)
+chatbotx connect-links create --workspace <id> --provider instagram [--expiresInDays 7] [--callbackUrl https://...]
+chatbotx connect-links create --workspace <id> --provider tiktok --reconnectConnectionId <connectionId>
+chatbotx connect-links get <linkId> --workspace <id>                       # poll: pending → in_progress → connected | expired | revoked
+chatbotx connect-links list --workspace <id>
+chatbotx connect-links delete <linkId> --workspace <id>                    # revoke
+```
+
+`connect-links create` returns the `url` (and `callbackSecret` with a callback) **once**. One link
+authorizes one provider and one external account — create a separate link per provider.
+See `docs/connect-links.md`.
+
+---
+
 ### `integrations`
 
 ```bash
@@ -612,6 +660,36 @@ chatbotx integrations find-by-ai --provider <provider>  # Get AI provider integr
 chatbotx integrations update-ai --provider <provider> --autoReply <true|false>  # Turn the AI Reply switch on/off
                                                      # (claude, deepseek, gemini, muse, openai; connect the provider first)
 ```
+
+---
+
+### `connections`
+
+```bash
+chatbotx connection-providers list                  # Discover providers and their connection strategy
+chatbotx connections create --provider <provider>   # Starts OAuth or connects a credential provider
+chatbotx connect-sessions get <id>                  # Poll an OAuth session after opening nextAction.url
+chatbotx connect-sessions target add <id> --targetIds <ids>  # Finish when multiple targets require selection
+```
+
+An OAuth callback completes automatically when exactly one target is
+selectable. If several targets are selectable, poll until
+`awaiting_selection`, then connect the chosen IDs.
+
+Instagram Unified Login is enabled by the platform administrator, not through
+a workspace CLI flag. In **Admin → Platform credentials → Instagram**, the
+optional `unifiedLoginConfigId` is Meta's Login for Business `config_id`. When
+it is empty, the legacy direct Instagram OAuth flow remains in use. The Meta
+configuration must issue a non-expiring Business Integration System User token;
+user tokens and expiring system-user tokens are not refreshable by the current
+Instagram integration.
+Channels connected earlier by direct Instagram Login keep reconnecting through
+their own Instagram app; their webhooks need the optional Instagram Login app
+secret in the same settings. When that Instagram Login app (App ID + secret)
+is also filled in, both logins are offered; pick one with
+`chatbotx connections create --provider instagram --config '{"loginType":"direct"}'`
+(or `"unified"`, the default). A login the platform does not offer fails with
+`instagramLoginUnavailable`.
 
 ---
 
@@ -699,6 +777,35 @@ chatbotx error-logs list                             # [--page --perPage --sort 
 
 ---
 
+### `conversions`
+
+The Conversions section (Overview, Events, Destinations, Sources), scope `ads`; see `docs/conversions.md`.
+
+```bash
+chatbotx conversions overview                        # [--from --to --platform --destinationKeys --event --source] Events by status, purchases, leads, value, daily series
+chatbotx conversions settings get                    # orderEventDedup: oncePerOrder (default) | perSource
+chatbotx conversions settings update --orderEventDedup <oncePerOrder|perSource>
+chatbotx conversion-destinations list                # [--classification --platform --channel --hasAdCustomers --connected --search --sort --limit --cursor] Pages / WhatsApp numbers / Google Ads with state, stuck setup step, counts
+chatbotx conversion-destinations get <destinationKey>
+chatbotx conversion-events list                      # [--platform --destinationKey --destinationKeys --event --source --status --importId --ruleId --search --from --to --limit --cursor]
+chatbotx conversion-events get <id>                  # mc_ (Meta), ac_ (Auto send), ga_ (Google Ads); detail carries products, errorCode, importRow, resentAs, actions
+chatbotx conversion-events create --destinationKey <key> --events '[...]'  # Send up to 100 sales or leads to Meta (in-store customers too); [--dryRun --testEventCode]; 5 calls / 10 s / workspace
+chatbotx conversion-events retry <id>                # Retry a failed Meta event once (notRetryable + data.reason when not allowed)
+chatbotx conversion-events resend <id> [--idempotencyKey]  # Send a copy of a finished Meta event as a new one
+chatbotx conversion-events import-template           # [--language] XLSX template as base64
+chatbotx conversion-events imports-upload-url        # Step 1: declare the file, get a presigned URL + fileId
+chatbotx conversion-events imports-files-headers <fileId>  # Optional: headers + suggestedColumnMap
+chatbotx conversion-events imports create --fileId <id> --destinationKey <key>  # Start an import; [--columnMap --event --currency --timezone --allowDuplicates --dryRun] previews without sending
+chatbotx conversion-events imports list              # Import jobs, newest first
+chatbotx conversion-events find-by-imports <id>      # One import: progress, countsByReason, errorSample, startedBy
+chatbotx conversion-events imports-cancel <id>
+chatbotx conversion-events imports-test-row --fileId <id> --destinationKey <key> --testEventCode <code> [--rowNumber 2 + the imports create options]  # One row to Meta Test events
+```
+
+`conversions settings`, `conversion-events imports` and the `retry` / `resend` verbs are named by `METHOD_VERBED_SINGLETON_PATHS`, `METHOD_VERBED_COLLECTION_PATHS` and `COMMAND_NAME_OVERRIDES` in `apps/cli/src/openapi-loader.ts`; without them `GET` and `PATCH /v1/conversions/settings` (and `GET` and `POST /v1/conversion-events/imports`) would collide and one would be dropped. The names are pinned in `apps/cli/__tests__/openapi-loader-command-names.test.ts`.
+
+---
+
 ### `ads`
 
 ```bash
@@ -707,6 +814,10 @@ chatbotx ads create-conversion-rule --event <event> --conversionType <conversion
 chatbotx ads find-by-conversion-rules <id>           # Get conversion rule
 chatbotx ads update-conversion-rule <id>             # Update; `enabled` also enables/disables the rule
 chatbotx ads delete-conversion-rule <id>
+chatbotx ads conversion-rules-suggestions --destinationKey <key>   # Rules your other destinations use that this one lacks (nothing is created)
+chatbotx ads conversion-rules-stats                  # Per rule: sent / skipped / failed in 30 days, main skip reason, last sent, last editor
+chatbotx ads conversion-rules-batch --rule '{...}' --destinationKeys <k1,k2>  # Same rule on up to 50 destinations; [--dryRun] reports wouldCreate / alreadyExists / rejected
+chatbotx ads conversion-rules-test <id> --testEventCode <code> --contact id:<id>  # Send what the rule would report to Meta with a test code (also shown in Test events; Meta may use it for ad measurement)
 chatbotx ads funnel                                  # Get ad conversion funnel
 chatbotx ads funnel-timeseries                       # Get daily ad conversion funnel
 chatbotx ads capi-delivery                           # Get Conversions API delivery status
@@ -1204,6 +1315,69 @@ chatbotx inboxes retry add <inboxId>                      # Retry the latest app
 chatbotx inboxes history list <inboxId>                   # [--page --perPage]
 ```
 
+### `inboxes` Meta AI agent (Meta Business Agent, scope `integrations`)
+
+Meta's AI answering on a WhatsApp number. `<inboxId>` is the inbox id of the channel (`inboxes list`, or `inboxId` on the WhatsApp channel list). The group is `inboxes` because the routes live under `/v1/inboxes/{inboxId}/meta-business-agent`. Writes are confirmed by the MCP server; `read_only` tokens can only use the reads; a trial-expired workspace can still use `enabled delete` and `store-connection delete`. See `docs/meta-business-agent.md`.
+
+```bash
+chatbotx inboxes meta-business-agent list <inboxId>       # Status (notSupported|unavailable|termsRequired|noAccess|notSetUp|off|live|liveForTestNumbers) + setup checklist
+chatbotx inboxes setup add <inboxId>                      # Set the agent up at Meta (idempotent)
+chatbotx inboxes business-info list <inboxId>
+chatbotx inboxes business-info update <inboxId> --description <text> --openingHours <text> --address <text> --email <email> --paymentMethods <text> --deliveryAndShipping <text> --returnPolicy <text> --howToOrder <text>
+                                                          # Send at least one; omitted fields keep their value, "null" clears one
+chatbotx inboxes faqs list <inboxId>
+chatbotx inboxes faq add <inboxId> --question <text> --answer <text>
+chatbotx inboxes faqs update <inboxId> <faqId> --question <text> --answer <text>   # The id can change: use the returned one
+chatbotx inboxes faq delete <inboxId> <faqId>
+chatbotx inboxes instructions list <inboxId>              # reviewStatus: active|inReview|blocked
+chatbotx inboxes instruction add <inboxId> --name <name> --whenToUse <text> --instructions <text>   # name is normalized to a slug
+chatbotx inboxes instructions update <inboxId> <instructionId> --name --whenToUse --instructions
+chatbotx inboxes instruction delete <inboxId> <instructionId>
+chatbotx inboxes store-connection list <inboxId>          # Products/opening-hours connection: notConnected|connecting|connected|failed|disconnecting
+chatbotx inboxes store-connection update <inboxId>        # Connect the store (PUT; needs a visible product; takes tens of seconds)
+chatbotx inboxes store-connection delete <inboxId>        # Disconnect; the token stops working at once
+chatbotx inboxes test-message add <inboxId> --message <text> [--conversationId <id>]   # Try the agent as a customer; 60/hour per inbox
+chatbotx inboxes enabled update <inboxId> [--audience everyone|testNumbersOnly]   # Turn the agent on (PUT); without --audience the number keeps its current audience
+chatbotx inboxes enabled delete <inboxId>                 # Turn it off; conversations it held return to the bot on the customer's next message
+chatbotx inboxes setup-summary list <inboxId>             # Counts for the optional setup; a failing part is {state: unavailable}
+chatbotx inboxes audience list <inboxId>                  # Who the agent answers + the test list
+chatbotx inboxes audience update <inboxId> --audience everyone|testNumbersOnly
+chatbotx inboxes test-number add <inboxId> --phoneNumber <+84...> | --bsuid <id>   # Exactly one; a repeat returns alreadyPresent
+chatbotx inboxes test-number delete <inboxId> <testNumberId>
+chatbotx inboxes no-reply-chats list <inboxId>            # [--outcome pending|autoTaken|flagged --cursor --limit] test-only chats with no reply seen
+chatbotx inboxes behaviour list <inboxId>
+chatbotx inboxes behaviour update <inboxId> --releaseAfterHandoff <bool> --handoffMessage <json> --followUp <json> --neverSayPhrases <json>   # Send at least one
+chatbotx inboxes websites list <inboxId>
+chatbotx inboxes website add <inboxId> --crawl wholeSite|onlyTheseUrls --url <https url> [--urls <json>]   # Public https only
+chatbotx inboxes websites update <inboxId> <websiteId> --crawl --url [--urls]   # PUT: send every field
+chatbotx inboxes website delete <inboxId> <websiteId>
+chatbotx inboxes files list <inboxId>
+chatbotx inboxes upload add <inboxId> --fileName <name.pdf> --sizeBytes <n>   # Returns uploadUrl: PUT the bytes within 5 minutes
+chatbotx inboxes complete add <inboxId> <uploadId>        # Starts sending the file to Meta (202); then poll `inboxes upload get`
+chatbotx inboxes upload get <inboxId> <uploadId>
+chatbotx inboxes upload delete <inboxId> <uploadId>       # Clears a failed upload that never reached Meta (no Meta file); anything else is refused
+chatbotx inboxes check add <inboxId> <uploadId>           # Settles an outcomeUnknown upload by listing Meta's files
+chatbotx inboxes file delete <inboxId> <fileId>
+chatbotx inboxes connectors list <inboxId>
+chatbotx inboxes connector get|delete <inboxId> <connectorId>
+chatbotx inboxes connector add <inboxId> --name --description --baseUrl --protocol http|mcp --auth <json>   # Secrets are write-only
+chatbotx inboxes connectors update <inboxId> <connectorId> --description --baseUrl --userAuthInjection --requiresCertificate
+chatbotx inboxes credentials update <inboxId> <connectorId> --credentials <json>   # Replaces the WHOLE credential set
+chatbotx inboxes certificate update <inboxId> <connectorId> --clientCertificate <pem> --clientKey <pem> [--caCertificate <pem>]
+chatbotx inboxes tool-refresh add <inboxId> <connectorId> # MCP only; sync: ready|pending|error
+chatbotx inboxes logs list <inboxId> <connectorId> --view events|summary [--since --until --toolId --limit --topN --includeStats true]   # Full-access token only
+chatbotx inboxes tools list <inboxId> <connectorId>
+chatbotx inboxes tool get|delete <inboxId> <connectorId> <toolId>
+chatbotx inboxes tool add <inboxId> <connectorId> --name --description --request <json> --requiresUserAuth <bool>   # Not for MCP or the store connection
+chatbotx inboxes tools update <inboxId> <connectorId> <toolId> [--name --description --request --requiresUserAuth]
+chatbotx inboxes test-run add <inboxId> <connectorId> <toolId> --input <json>   # Calls the real service once; full-access token; 20/min per inbox; never retried
+chatbotx inboxes steps list <inboxId> <conversationId>    # Why the agent answered a test chat; full-access token only
+chatbotx inboxes budget list <inboxId>                    # Usage limits of the business portfolio (+ version)
+chatbotx inboxes budget update <inboxId> --expectedVersion <v> --budgets <json>   # Replaces the whole list
+```
+
+Diagnostic data (`logs`, `test-run`, `steps`) can hold customer data or tokens: a `read_only` token is refused even on a GET, nothing is cached or replayed for an `Idempotency-Key`, and each text field is cut at 64 KB (`truncated: true`). Deletes stay allowed on a trial-expired workspace.
+
 ### Conversation thread control (scope `inbox`)
 
 ```bash
@@ -1218,7 +1392,7 @@ chatbotx conversations thread-control add <id> --contactInboxId <id> --action ta
 ```bash
 chatbotx workspace settings get                       # Get workspace settings
 chatbotx workspace settings update --defaultReply --defaultReplyFrequency --smartResponseDelaySeconds --capiLimitedDataUse --logo
-                                                    # also --targetCountry --language --timezone --brandColor --developmentMode
+                                                    # also --targetCountry --language --timezone --timeDisplayFormat 24-hour|12-hour --brandColor --developmentMode
 ```
 
 ### `whatsapp` calls (scope `integrations`)
@@ -1235,7 +1409,8 @@ chatbotx whatsapp-channels sync add <id>             # Sync WhatsApp templates f
 chatbotx whatsapp-channels dataset update <id> [--datasetId <id>]    # Set the CAPI dataset; omit --datasetId to create one (also instagram/messenger)
 chatbotx whatsapp-channels test-event-code update <id> --testEventCode <code>         # "" clears it
 chatbotx whatsapp-channels capi delete <id>                       # Disconnect CAPI (also instagram/messenger)
-chatbotx whatsapp-channels test-event add <id> --messagingId <id>
+chatbotx whatsapp-channels test-event add <id> [--testEventCode <code>] (--contact id:<id>|phone:<n>|email:<e> | --messagingId <id>)  # name the customer: one of --contact / --messagingId is required, none is picked for you; returns contactId
+chatbotx whatsapp-channels custom-connection update <id> --datasetId <id> --accessToken <token>  # Paste a dataset ID + access token (also instagram/messenger); needs a full token with scope `ads`; 5 attempts/min
 ```
 
 ### `channel-integrations`
@@ -1289,7 +1464,7 @@ chatbotx leaderboards start add <id>                    # Resume a paused leader
 chatbotx leaderboards finish add <id>                   # Freeze scores (also automatic at endsAt)
 chatbotx leaderboards reset-point add <id>              # Danger: every score → 0 (active only)
 chatbotx leaderboards top list <id>                     # [--limit] current top N with names
-chatbotx leaderboards view-link list <id>               # [--contactId] public page URL (signed for that contact when given)
+chatbotx leaderboards view-link list <id>               # [--contactId] short public link /lb/<code> (that contact's code when given)
 chatbotx leaderboards export add <id>                   # Queue participants CSV → fileId
 chatbotx leaderboards find-by-exports <fileId>          # Export status + downloadUrl
 chatbotx leaderboards trigger-reward add <id>           # Send the reward flow to the top N (finished only, once)
@@ -1737,6 +1912,41 @@ chatbotx line-channels list|get <id>
 chatbotx line-channels create --channelId <id> --channelSecret <secret>
 chatbotx line-channels delete <id>
 chatbotx line-channels test-webhook add <id>   # POST /v1/line-channels/{id}/test-webhook; no collision, derived name ends in `:add`
+```
+
+---
+
+### `zalo-personal`
+
+A personal Zalo account (not a Zalo OA), connected by QR scan. Unofficial: see `docs/zalo-personal.md`.
+
+```bash
+chatbotx zalo-personal qr-login start            # returns a QR login id; poll it (--accountId <id> re-scans through that account's proxy):
+chatbotx zalo-personal qr-login get <id>         # status qr → show qrImage (base64 PNG); connected → inboxId
+chatbotx zalo-personal qr-login cancel <id>
+chatbotx zalo-personal list|get <id>
+chatbotx zalo-personal reconnect <id>            # resume after `lastError: session_replaced`
+chatbotx zalo-personal delete <id>
+chatbotx zalo-personal find-user <id> --phoneNumber 0912345678
+chatbotx zalo-personal send-friend-request <id> --userId <zaloUserId> --message "Chào bạn"
+chatbotx zalo-personal history-sync set <id> --enabled true   # import old 1:1 chats (90 days); --aiReadsSyncedHistory true to let the AI read them
+chatbotx zalo-personal history-sync get <id>                  # progress: run.phase, run.status, chatsDone/chatsTotal, importedMessageCount
+chatbotx zalo-personal proxy test --proxyUrl http://user:pass@203.0.113.7:3128   # ok + latencyMs, or reason (authFailed, unreachable, …)
+chatbotx zalo-personal proxy set <id> --proxyUrl http://user:pass@203.0.113.7:3128  # the channel's own proxy (needed for history-sync); --proxyUrl null removes it
+```
+
+The non-derived names come from `COMMAND_NAME_OVERRIDES` in `apps/cli/src/openapi-loader.ts`.
+
+### `voice-channels`
+
+```bash
+chatbotx voice-channels list
+chatbotx voice-channels twilio-numbers --accountSid <AC...> --authToken <token>   # POST /v1/voice-channels/twilio/numbers; lists the account's numbers
+chatbotx voice-channels twilio --accountSid <AC...> --authToken <token> --numberSids <PN...>   # POST /v1/voice-channels/twilio; one Voice inbox per number
+chatbotx voice-channels audiocodes --phoneNumbers <+E164...>   # POST /v1/voice-channels/audiocodes; one Voice inbox per number; returns the LiveHub bot URL and the token once
+chatbotx voice-channels audiocodes-endpoint   # GET /v1/voice-channels/audiocodes/endpoint; bot URL + token prefix (never the token)
+chatbotx voice-channels audiocodes-token   # POST /v1/voice-channels/audiocodes/token; new token, the old one stops working at once
+chatbotx voice-channels delete <id>   # restores the number's previous Twilio Voice URL / TwiML App
 ```
 
 ---

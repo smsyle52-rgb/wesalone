@@ -3,6 +3,7 @@ import { distributedStore } from "@chatbotx.io/redis"
 import { logger } from "@/lib/log"
 
 const WINDOW_SECONDS = 10
+const MAX_WINDOW_SECONDS = 86_400
 const REQUEST_LIMIT = 120
 const TOO_MANY_REQUESTS_STATUS = 429
 // Exported for the eviction regression test only — never touch in app code.
@@ -30,10 +31,21 @@ export type ApiRateLimitScope =
   | "ai-file-search-rate-limit"
   | "ai-file-reindex-rate-limit"
   | "ai-file-create-url-rate-limit"
+  | "zalo-personal-proxy-test-rate-limit"
   | "mcp-client-registration"
+  | "account-token-rate-limit"
+  | "connect-link-landing-rate-limit"
+  | "connect-link-start-rate-limit"
+  | "connect-link-select-rate-limit"
   | "mobile-user-rate-limit"
   | "mobile-token-password-ip-rate-limit"
   | "mobile-token-password-account-rate-limit"
+  | "external-agent-preauth"
+  | "external-agent"
+  | "meta-business-agent-test"
+  | "meta-business-agent-tool-run"
+  | "conversion-events-send-rate-limit"
+  | "capi-custom-connection-rate-limit"
 
 type ApiRateLimitInput = {
   scope: ApiRateLimitScope
@@ -45,6 +57,11 @@ type ApiRateLimitInput = {
    * many identities behind one key.
    */
   limit?: number
+  /**
+   * Length of the fixed window in whole seconds, 1 to 86400. Defaults to 10 s;
+   * pass a longer one for a budget that is not a burst guard (e.g. per hour).
+   */
+  windowSeconds?: number
   store?: RateLimitStore
   now?: number
 }
@@ -52,6 +69,18 @@ type ApiRateLimitInput = {
 type ApiRateLimitResult = {
   limited: boolean
   retryAfter: number
+}
+
+const assertValidWindowSeconds = (windowSeconds: number) => {
+  if (
+    !Number.isInteger(windowSeconds) ||
+    windowSeconds < 1 ||
+    windowSeconds > MAX_WINDOW_SECONDS
+  ) {
+    throw new RangeError(
+      `windowSeconds must be a whole number of seconds from 1 to ${MAX_WINDOW_SECONDS}`,
+    )
+  }
 }
 
 const buildRateLimitKey = (scope: string, key: string, windowSuffix: string) =>
@@ -76,11 +105,13 @@ const secondsUntilNextWindow = (now: number, windowSeconds: number) => {
 // a request bounded while capping the map at roughly the active key set.
 let nextMemorySweepAt = 0
 
-const sweepExpiredMemoryCounters = (now: number, windowSeconds: number) => {
+const sweepExpiredMemoryCounters = (now: number) => {
   if (now < nextMemorySweepAt) {
     return
   }
-  nextMemorySweepAt = now + windowSeconds * 1000
+  // Every entry carries its own `expiresAt`, so the cadence is independent of
+  // any one scope's window length.
+  nextMemorySweepAt = now + WINDOW_SECONDS * 1000
   for (const [key, entry] of memoryCounters) {
     if (entry.expiresAt <= now) {
       memoryCounters.delete(key)
@@ -90,7 +121,7 @@ const sweepExpiredMemoryCounters = (now: number, windowSeconds: number) => {
 
 const incrementMemoryWindowCounter = (key: string, windowSeconds: number) => {
   const now = Date.now()
-  sweepExpiredMemoryCounters(now, windowSeconds)
+  sweepExpiredMemoryCounters(now)
   const current = memoryCounters.get(key)
   if (!current || current.expiresAt <= now) {
     memoryCounters.set(key, {
@@ -121,22 +152,24 @@ export const checkApiRateLimit = async ({
   scope,
   key: identityKey,
   limit = REQUEST_LIMIT,
+  windowSeconds = WINDOW_SECONDS,
   store = distributedStore,
   now = Date.now(),
 }: ApiRateLimitInput): Promise<ApiRateLimitResult> => {
-  const windowSuffix = buildWindowSuffix(now, WINDOW_SECONDS)
-  const retryAfter = secondsUntilNextWindow(now, WINDOW_SECONDS)
+  assertValidWindowSeconds(windowSeconds)
+  const windowSuffix = buildWindowSuffix(now, windowSeconds)
+  const retryAfter = secondsUntilNextWindow(now, windowSeconds)
   const key = buildRateLimitKey(scope, identityKey, windowSuffix)
 
   try {
-    const count = await incrementWindowCounter(store, key, WINDOW_SECONDS)
+    const count = await incrementWindowCounter(store, key, windowSeconds)
     return { limited: count > limit, retryAfter }
   } catch (error) {
     logger.warn(
       { err: error, scope, key: identityKey },
       "API rate limit store failed, using local fallback",
     )
-    const count = incrementMemoryWindowCounter(key, WINDOW_SECONDS)
+    const count = incrementMemoryWindowCounter(key, windowSeconds)
     return { limited: count > limit, retryAfter }
   }
 }

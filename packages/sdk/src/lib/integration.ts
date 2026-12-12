@@ -115,6 +115,25 @@ export type ChannelSendFlowStepProps<IAuth extends AuthValue> = {
      * by the SMTP channel; other channels ignore it.
      */
     emailThread?: Record<string, unknown>
+    /**
+     * True when a Get User Data question waits for this contact's answer at
+     * send time, or is about to be asked by a later step of the same flow
+     * node (its instruction text). Set only for voice, which then hears
+     * speech and keeps whole key sequences while this message is spoken;
+     * other channels never receive it.
+     */
+    awaitingStepAnswer?: boolean
+    /**
+     * With `awaitingStepAnswer`: this message is the question's own prompt
+     * (not its retry message), after which voice waits for the answer.
+     */
+    stepQuestion?: boolean
+    /**
+     * With `awaitingStepAnswer`: this message is text before the question in
+     * the same flow node (its instruction). Voice holds it and speaks it
+     * together with the question.
+     */
+    precedesStepQuestion?: boolean
   }
 }
 export type OutgoingSendResult = {
@@ -178,6 +197,12 @@ export type MessageHandlers<
         commentAnchor?: CommentAnchor
         /** See {@link ChannelSendFlowStepProps}. */
         emailThread?: Record<string, unknown>
+        /** See {@link ChannelSendFlowStepProps}. */
+        awaitingStepAnswer?: boolean
+        /** See {@link ChannelSendFlowStepProps}. */
+        stepQuestion?: boolean
+        /** See {@link ChannelSendFlowStepProps}. */
+        precedesStepQuestion?: boolean
       }
     },
     OutgoingSendResult
@@ -314,6 +339,22 @@ export type ConversationHandlers<IAuth extends AuthValue> = {
         /** Channel id of the newest incoming message (WhatsApp wamid). */
         messageSourceId?: string
       }
+    },
+    void
+  >
+  /** Ends the live call for a voice contact (voice channel only). */
+  hangUpCall?: Handler<
+    { ctx: Context<IAuth>; data: { contact: OutgoingContact } },
+    void
+  >
+  /**
+   * Transfers the live call of a voice contact to `phoneNumber` (E.164),
+   * after what was queued before it has been spoken (voice channel only).
+   */
+  transferCall?: Handler<
+    {
+      ctx: Context<IAuth>
+      data: { contact: OutgoingContact; phoneNumber: string }
     },
     void
   >
@@ -624,6 +665,17 @@ export type IChannel<
 // Integration definition
 // ---------------------------------------------------------------------------
 
+/**
+ * How a channel recognises a webhook that only echoes the business's own
+ * sends, so the shared webhook request log can skip it.
+ */
+export type WebhookEchoDetector = {
+  /** Substrings every echo body contains; a body with none is never parsed. */
+  markers: readonly string[]
+  /** True when every event in the parsed body is an echo. */
+  isEchoOnly: (payload: unknown) => boolean
+}
+
 export type IntegrationDefinition<
   IConfig extends BaseConfig,
   IAuth extends AuthValue,
@@ -644,6 +696,8 @@ export type IntegrationDefinition<
    * successful send treated as the delivery moment.
    */
   deliveryReceipts?: boolean
+  /** Declared by a channel whose provider echoes the business's own sends. */
+  webhookEcho?: WebhookEchoDetector
   handleRequest: Handler<
     HandleRequestProps<IConfig>,
     Oauth2AuthValue | string | number
@@ -733,6 +787,10 @@ export class Integration<
 
   get deliveryReceipts(): boolean {
     return this.props.deliveryReceipts === true
+  }
+
+  get webhookEcho(): WebhookEchoDetector | undefined {
+    return this.props.webhookEcho
   }
 
   get disconnect(): T["disconnect"] {
@@ -978,6 +1036,7 @@ export class Integration<
     throw new AuthRefreshException(
       `Integration "${this.name}" auth refresh failed after ${attempts} attempt(s).`,
       lastError,
+      isTerminal,
     )
   }
 }

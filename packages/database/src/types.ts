@@ -26,6 +26,14 @@ export type GoogleAdsSettingsModel =
 export type IntegrationGoogleAdsModel =
   typeof schema.integrationGoogleAdsModel.$inferSelect
 export type MetaCapiEventModel = typeof schema.metaCapiEventModel.$inferSelect
+export type ConversionEventModel =
+  typeof schema.conversionEventModel.$inferSelect
+export type ConversionDailyStatModel =
+  typeof schema.conversionDailyStatModel.$inferSelect
+export type ConversionIdempotencyKeyModel =
+  typeof schema.conversionIdempotencyKeyModel.$inferSelect
+export type ConversionHistoryBackfillModel =
+  typeof schema.conversionHistoryBackfillModel.$inferSelect
 export type ContactReferralEventModel =
   typeof schema.contactReferralEventModel.$inferSelect
 export type FieldModel = typeof schema.customFieldModel.$inferSelect
@@ -68,11 +76,14 @@ export type WorkspaceMemberModel =
   typeof schema.workspaceMemberModel.$inferSelect
 export type WorkspaceApiTokenModel =
   typeof schema.workspaceApiTokenModel.$inferSelect
+export type AccountApiTokenModel =
+  typeof schema.accountApiTokenModel.$inferSelect
 export type OAuthClientModel = typeof schema.oauthClientModel.$inferSelect
 export type UserQuotaModel = typeof schema.userQuotaModel.$inferSelect
 export type WorkspaceUsageModel = typeof schema.workspaceUsageModel.$inferSelect
 export type ContactModel = typeof schema.contactModel.$inferSelect
 export type ConnectionModel = typeof schema.connectionModel.$inferSelect
+export type ConnectLinkModel = typeof schema.connectLinkModel.$inferSelect
 export type ConnectSessionModel = typeof schema.connectSessionModel.$inferSelect
 export type ConversationModel = typeof schema.conversationModel.$inferSelect
 export type CouponTopicModel = typeof schema.couponTopicModel.$inferSelect
@@ -125,8 +136,14 @@ export type IntegrationZaloModel =
   typeof schema.integrationZaloModel.$inferSelect
 export type IntegrationLineModel =
   typeof schema.integrationLineModel.$inferSelect
+export type IntegrationZaloPersonalModel =
+  typeof schema.integrationZaloPersonalModel.$inferSelect
 export type IntegrationTelegramModel =
   typeof schema.integrationTelegramModel.$inferSelect
+export type IntegrationVoiceModel =
+  typeof schema.integrationVoiceModel.$inferSelect
+export type VoiceAudioCodesEndpointModel =
+  typeof schema.voiceAudioCodesEndpointModel.$inferSelect
 export type IntegrationTiktokModel =
   typeof schema.integrationTiktokModel.$inferSelect
 export type MessageModel = typeof schema.messageModel.$inferSelect
@@ -151,6 +168,10 @@ export type DecisionConnectionModel =
 export type DecisionProfileModel =
   typeof schema.decisionProfileModel.$inferSelect
 export type TenantModel = typeof schema.tenantModel.$inferSelect
+export type DeploymentQuotaModel =
+  typeof schema.deploymentQuotaModel.$inferSelect
+export type DeploymentUsagePeriodModel =
+  typeof schema.deploymentUsagePeriodModel.$inferSelect
 export type LicenseModel = typeof schema.licenseModel.$inferSelect
 export type PlatformAdminModel = typeof schema.platformAdminModel.$inferSelect
 export type TenantHelpItemModel = typeof schema.tenantHelpItemModel.$inferSelect
@@ -228,6 +249,9 @@ export type TriggerExecutionModel =
   typeof schema.triggerExecutionModel.$inferSelect
 export type WebhookExecutionModel =
   typeof schema.webhookExecutionModel.$inferSelect
+export type ExternalAgentConnectorModel =
+  typeof schema.externalAgentConnectorModel.$inferSelect
+export type TemporaryFileModel = typeof schema.temporaryFileModel.$inferSelect
 export type ExternalWebhookModel =
   typeof schema.externalWebhookModel.$inferSelect
 export type ContactInboxModel = typeof schema.contactInboxModel.$inferSelect
@@ -303,6 +327,7 @@ export type LeaderboardScoreEventModel =
   typeof schema.leaderboardScoreEventModel.$inferSelect
 export type LeaderboardAuditLogModel =
   typeof schema.leaderboardAuditLogModel.$inferSelect
+export type ShortLinkModel = typeof schema.shortLinkModel.$inferSelect
 export type MagicLinkModel = typeof schema.magicLinkModel.$inferSelect
 export type IntegrationInstagramModel =
   typeof schema.integrationInstagramModel.$inferSelect
@@ -348,10 +373,12 @@ export type InboxWithIntegrations = InboxModel & {
   integrationThreads?: IntegrationThreadsModel | null
   integrationMessenger?: IntegrationMessengerModel | null
   integrationTelegram?: IntegrationTelegramModel | null
+  integrationVoice?: IntegrationVoiceModel | null
   integrationWebchat?: IntegrationWebchatModel | null
   integrationWhatsapp?: IntegrationWhatsappModel | null
   integrationZalo?: IntegrationZaloModel | null
   integrationLine?: IntegrationLineModel | null
+  integrationZaloPersonal?: IntegrationZaloPersonalModel | null
   integrationSmtp?: IntegrationSmtpModel | null
   integrationTiktok?: IntegrationTiktokModel | null
 }

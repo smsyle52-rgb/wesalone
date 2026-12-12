@@ -152,20 +152,24 @@
     "restore": "还原",
     "loadMore": "加载更多",
     "retry": "重试",
-    "saveAsDraft": "Save as draft",
+    "saveAsDraft": "保存为草稿",
     "schedule": "Schedule",
-    "moveToDraft": "Move to draft",
+    "moveToDraft": "移至草稿",
     "stop": "Stop",
     "resume": "Resume",
     "viewRuns": "查看运行记录",
     "editSchedule": "编辑计划",
     "newLineHint": "Shift + Enter 换行",
     "tryAgain": "Try again",
-    "sendTemplate": "Send template"
+    "sendTemplate": "Send template",
+    "syncMessages": "从渠道同步消息",
+    "syncMessagesDone": "已同步 {count} 条缺失的消息",
+    "syncMessagesUpToDate": "消息已是最新"
   },
   "errors": {
     "superAdminRequired": "您必须是工作区超级管理员才能执行此操作。",
-    "unexpected": "Something went wrong"
+    "unexpected": "Something went wrong",
+    "permissionRequired": "您没有执行此操作的权限。"
   },
   "inboxTranslation": {
     "settings": {
@@ -279,10 +283,10 @@
   },
   "aiAgentActions": {
     "title": "AI Actions",
-    "description": "Let the AI automatically take actions while talking to customers.",
+    "description": "让 AI 在与客户对话时自动执行操作。",
     "when": "When",
-    "whenPlaceholder": "Describe when the AI should do this...",
-    "whatShouldAIDo": "What should the AI do?",
+    "whenPlaceholder": "描述 AI 应在何时执行此操作...",
+    "whatShouldAIDo": "AI 应该做什么？",
     "action": "Action {number}",
     "actionType": "Action type",
     "addRule": "Add action rule",
@@ -290,17 +294,17 @@
     "duplicateRule": "Duplicate rule",
     "removeRule": "Remove rule",
     "removeAction": "Remove action",
-    "moveUp": "Move action up",
-    "moveDown": "Move action down",
+    "moveUp": "上移操作",
+    "moveDown": "下移操作",
     "flow": "Flow",
     "admin": "Admin",
     "tag": "Tag",
     "customField": "Custom field",
     "actionPrompt": {
       "label": "Action prompt",
-      "description": "Private instructions used only when the AI evaluates action rules.",
-      "placeholder": "Add optional instructions for matching action rules...",
-      "open": "Configure action prompt",
+      "description": "仅在 AI 评估操作规则时使用的私有指令。",
+      "placeholder": "添加用于匹配操作规则的可选指令...",
+      "open": "配置操作提示词",
       "reset": "Reset"
     },
     "actionTypes": {
@@ -323,7 +327,7 @@
     "detail": {
       "title": "Knowledge details",
       "details": "Details",
-      "noChunkingInfo": "No processing information is available yet."
+      "noChunkingInfo": "暂无处理信息。"
     },
     "chunking": {
       "title": "Chunking",
@@ -339,19 +343,19 @@
         "tabular": "Tabular",
         "markdown": "Markdown"
       },
-      "configDefault": "Chunking parameters: defaults ({chunkSize} characters, overlap {overlapSize}).",
-      "configCustom": "Chunking parameters: {chunkSize} characters, overlap {overlapSize}."
+      "configDefault": "分块参数：默认值（{chunkSize} 个字符，重叠 {overlapSize}）。",
+      "configCustom": "分块参数：{chunkSize} 个字符，重叠 {overlapSize}。"
     },
     "processingRun": {
       "title": "Processing run",
-      "noRun": "No processing run has been tracked for this file yet.",
+      "noRun": "尚未跟踪到此文件的处理记录。",
       "queuedAt": "Queued at",
       "startedAt": "Started at",
       "heartbeatAt": "Last heartbeat",
       "finishedAt": "Finished at",
-      "stale": "Processing appears stalled",
+      "stale": "处理似乎已停滞",
       "failedBadge": "Processing failed",
-      "successNote": "Chunking and embedding enqueueing completed. The file is searchable when embedding status is also complete.",
+      "successNote": "分块和嵌入入队已完成。当嵌入状态也为完成时，文件即可被搜索。",
       "status": {
         "queued": "Queued",
         "processing": "Processing",
@@ -359,100 +363,100 @@
         "error": "Failed"
       },
       "error": {
-        "fileTooLarge": "The file is too large to process.",
-        "tooManyChunks": "The file produced too many chunks.",
-        "fileUnreadable": "The file could not be read. For CSV files, save as CSV UTF-8 and try again.",
-        "noExtractableContent": "No content could be extracted. Check the spreadsheet header row, or the file may be a scan or empty.",
-        "noEmbeddingProvider": "No embedding provider is configured.",
-        "enqueueFailed": "The file was saved but processing could not be queued. Reindex it to try again.",
-        "unknown": "Processing failed unexpectedly."
+        "fileTooLarge": "文件过大，无法处理。",
+        "tooManyChunks": "文件生成的分块过多。",
+        "fileUnreadable": "无法读取该文件。对于 CSV 文件，请另存为 CSV UTF-8 后重试。",
+        "noExtractableContent": "无法提取任何内容。请检查电子表格的表头行，或该文件可能是扫描件或为空。",
+        "noEmbeddingProvider": "尚未配置嵌入提供商。",
+        "enqueueFailed": "文件已保存，但无法加入处理队列。请重新索引后重试。",
+        "unknown": "处理意外失败。"
       }
     },
     "reindex": {
       "action": "Reindex",
-      "confirmTitle": "Reindex this file?",
-      "confirmDescription": "The file will be processed with the current chunker.",
-      "downtimeWarning": "Search may be temporarily unavailable while this file is reindexed.",
+      "confirmTitle": "重新索引此文件？",
+      "confirmDescription": "文件将使用当前的分块器重新处理。",
+      "downtimeWarning": "重新索引此文件期间，搜索可能暂时不可用。",
       "queued": "Reindex queued",
-      "alreadyRunning": "Processing is already running for this file.",
-      "rateLimited": "Too many requests. Try again shortly.",
+      "alreadyRunning": "此文件正在处理中。",
+      "rateLimited": "请求过多，请稍后再试。",
       "parameters": "Chunking parameters",
-      "strategyLabel": "How to split",
+      "strategyLabel": "拆分方式",
       "strategy": {
-        "auto": "Automatic (by file type)",
+        "auto": "自动（按文件类型）",
         "prose": "Plain text"
       },
-      "chunkSize": "Chunk size (characters)",
+      "chunkSize": "分块大小（字符数）",
       "overlapSize": "Overlap (characters)",
-      "overlapDisabledTabular": "Spreadsheets keep each row whole, so overlap is not used.",
-      "tabularHeaderRow": "Header row (spreadsheets)",
+      "overlapDisabledTabular": "电子表格会保持每一行完整，因此不使用重叠。",
+      "tabularHeaderRow": "表头行（电子表格）",
       "presets": {
         "small": "Small",
         "medium": "Medium",
         "large": "Large",
-        "custom": "Custom chunk size"
+        "custom": "自定义分块大小"
       },
       "resetDefaults": "Restore defaults",
-      "estimate": "Estimate: about {estimate} chunks (currently {current})",
-      "reembedWarning": "Changing parameters re-embeds the whole file (about {count} chunks) with your workspace key, and the file cannot be searched until it finishes.",
-      "largeChunkWarning": "Larger chunks make every agent answer read more text and cost more tokens.",
-      "noChangeNote": "Parameters are unchanged: chunks that are already embedded are kept and not embedded again.",
-      "conflict": "This file is being processed, so the new parameters were not applied. Try again when processing finishes."
+      "estimate": "预计：约 {estimate} 个分块（当前 {current} 个）",
+      "reembedWarning": "更改参数会使用您工作区的密钥重新嵌入整个文件（约 {count} 个分块），在完成之前该文件无法被搜索。",
+      "largeChunkWarning": "分块越大，AI 每次回答需要读取的文本越多，消耗的 token 也越多。",
+      "noChangeNote": "参数未更改：已嵌入的分块将被保留，不会重新嵌入。",
+      "conflict": "此文件正在处理中，因此新参数未生效。请在处理完成后重试。"
     },
     "chunks": {
-      "indexOutdated": "Some chunks have no position yet. Reindex the file to number them."
+      "indexOutdated": "部分分块尚无位置编号。请重新索引文件以为其编号。"
     },
     "description": "让您的Agent程序访问 PDF、文件等",
     "title": "知识",
     "noEmbeddingProvider": "尚未设置嵌入提供者。AI 文件嵌入需要 OpenAI 或 Gemini 集成；DeepSeek 和 Claude 不支持嵌入模型。",
     "testQuery": {
       "title": "Test query",
-      "description": "Pick files, ask a question and see which chunk answers it. Only the retrieval step is simulated; no AI answer is generated.",
+      "description": "选择文件并提问，查看哪个分块能回答该问题。仅模拟检索步骤，不会生成 AI 回答。",
       "open": "Test query",
-      "backToKnowledge": "Back to Knowledge",
+      "backToKnowledge": "返回知识库",
       "run": "Run test",
       "files": "Files",
-      "filterFiles": "Filter files by name",
-      "selectAllReady": "Select all ready files",
+      "filterFiles": "按名称筛选文件",
+      "selectAllReady": "选择所有就绪文件",
       "selectedCount": "{count}/{max} selected",
-      "fileNotReady": "This file has no chunks ready for search yet.",
+      "fileNotReady": "此文件尚无可供搜索的分块。",
       "question": "Question",
-      "expected": "Expected answer (optional)",
-      "expectedHelp": "Type the answer exactly as it appears in the document, accents included. It is matched against every chunk of the selected files.",
+      "expected": "预期答案（可选）",
+      "expectedHelp": "请按文档中的原样输入答案，包括重音符号。系统会将其与所选文件的每个分块进行匹配。",
       "limit": "Result limit",
-      "simulationNote": "This simulates retrieval only; an agent may phrase a question differently. Each run uses one embedding from your workspace key.",
-      "rateLimited": "Too many test requests. Try again shortly.",
+      "simulationNote": "此功能仅模拟检索；智能体可能会用不同的方式表述问题。每次运行会使用您工作区密钥的一次嵌入。",
+      "rateLimited": "测试请求过多，请稍后再试。",
       "byFile": "By file",
-      "matches": "{count} matching chunks",
-      "bestRank": "best rank {rank}",
+      "matches": "{count} 个匹配分块",
+      "bestRank": "最佳排名 {rank}",
       "needsReindex": "Needs reindex",
       "openDetail": "Open details",
       "rank": "#{rank}",
       "chunkNumber": "chunk #{index}",
-      "chunkUnnumbered": "chunk not numbered",
-      "aiWillSee": "AI will see",
+      "chunkUnnumbered": "分块未编号",
+      "aiWillSee": "AI 将看到",
       "belowThreshold": "Below threshold",
-      "containsExpected": "Contains the answer",
+      "containsExpected": "包含答案",
       "thresholdLine": "Threshold {threshold}",
       "appliedConfig": "Applied configuration",
-      "agentDefaultThreshold": "Agent default threshold",
+      "agentDefaultThreshold": "智能体默认阈值",
       "timings": "Search time",
-      "scoreNotComparable": "Similarity scores are not directly comparable across embedding models.",
-      "answerLocation": "Answer is in {file} · {chunk} · rank {rank}",
-      "splitHint": "The answer may be split between two chunks. Try a larger chunk size or overlap, or check the file was read correctly.",
-      "previousRun": "Previous run ({time}): answer rank {from} → now {to}",
-      "previousRunTop": "Previous run ({time}): {changed} of {total} top chunks changed",
+      "scoreNotComparable": "不同嵌入模型之间的相似度分数不能直接比较。",
+      "answerLocation": "答案位于 {file} · {chunk} · 排名 {rank}",
+      "splitHint": "答案可能被拆分在两个分块中。请尝试更大的分块大小或重叠，或检查文件是否被正确读取。",
+      "previousRun": "上次运行（{time}）：答案排名 {from} → 现在 {to}",
+      "previousRunTop": "上次运行（{time}）：前几名分块中有 {changed}/{total} 个发生变化",
       "verdict": {
-        "inTopResults": "The AI will see the expected answer.",
-        "foundButLowRank": "The answer is in the documents but ranks too low for the AI to see it. Try a closer question, or reindex with smaller chunks.",
-        "notInAnyChunk": "No chunk of the selected files contains the answer. The document may be read or split wrongly: view the chunks or reindex with other settings."
+        "inTopResults": "AI 将看到预期答案。",
+        "foundButLowRank": "答案在文档中，但排名过低，AI 看不到。请尝试更贴近的问题，或使用更小的分块重新索引。",
+        "notInAnyChunk": "所选文件的所有分块都不包含该答案。文档可能被错误读取或拆分：请查看分块，或使用其他设置重新索引。"
       },
       "diagnosis": {
-        "ok": "Matching chunks found.",
-        "noReadyChunks": "No chunks are ready for search yet. Open the file to check its processing status.",
-        "allBelowThreshold": "Chunks were found but all are below the threshold. Try a lower trial threshold.",
-        "noMatches": "No matching chunks were found.",
-        "agentHasNoFiles": "This agent has no knowledge files."
+        "ok": "已找到匹配的分块。",
+        "noReadyChunks": "尚无可供搜索的分块。请打开文件查看其处理状态。",
+        "allBelowThreshold": "已找到分块，但均低于阈值。请尝试降低试用阈值。",
+        "noMatches": "未找到匹配的分块。",
+        "agentHasNoFiles": "此智能体没有知识文件。"
       }
     },
     "create": {
@@ -872,19 +876,19 @@
       "expand": "Expand panel"
     },
     "empty": {
-      "title": "No broadcasts yet",
-      "description": "Create your first broadcast to reach your contacts.",
-      "filteredTitle": "No broadcasts match",
-      "filteredDescription": "Try another status or clear the search."
+      "title": "暂无广播",
+      "description": "创建您的第一个广播，触达您的联系人。",
+      "filteredTitle": "没有匹配的广播",
+      "filteredDescription": "请尝试其他状态或清除搜索。"
     },
     "scheduleDialog": {
       "title": "Schedule broadcast",
-      "description": "Choose when \"{name}\" should be sent."
+      "description": "选择“{name}”的发送时间。"
     },
     "deleteDialog": {
-      "title": "{count, plural, one {Delete broadcast} other {Delete broadcasts}}",
-      "description": "{count, plural, one {\"{name}\" will be removed. Its data is deleted in the background.} other {# broadcasts will be removed. Their data is deleted in the background.}}",
-      "partial": "{deleted} of {requested} deleted — the rest changed status"
+      "title": "{count, plural, one {删除广播} other {删除广播}}",
+      "description": "{count, plural, one {“{name}”将被移除。其数据将在后台删除。} other {# 个广播将被移除。其数据将在后台删除。}}",
+      "partial": "已删除 {deleted}/{requested} — 其余广播的状态已发生变化"
     },
     "calendar": {
       "today": "Today",
@@ -898,28 +902,28 @@
       },
       "previous": "Previous",
       "next": "Next",
-      "emptyDay": "No broadcasts on this day",
-      "emptyRange": "No broadcasts in this range",
-      "jumpToDate": "Jump to date"
+      "emptyDay": "这一天没有广播",
+      "emptyRange": "此范围内没有广播",
+      "jumpToDate": "跳转到日期"
     },
     "fields": {
       "id": "ID"
     },
     "moveToDraftDialog": {
-      "title": "Move to draft",
-      "description": "\"{name}\" will be unscheduled and moved back to drafts.",
+      "title": "移至草稿",
+      "description": "“{name}”将取消排期并移回草稿。",
       "templateTitle": "编辑计划",
       "templateDescription": "“{name}”将被暂停并移回草稿，以便您修改计划。"
     },
     "stopDialog": {
       "title": "Stop broadcast",
-      "description": "Remaining messages for \"{name}\" stop within about a minute. A few already handed to the channel may still deliver. You can resume later — only unsent recipients will receive.",
+      "description": "“{name}”的剩余消息将在约一分钟内停止发送。已交给渠道的少量消息仍可能送达。您可以稍后恢复 — 仅未发送的收件人会收到。",
       "templateTitle": "暂停重复广播",
       "templateDescription": "“{name}”将不再创建新的运行。已在发送的运行会继续。您可以稍后恢复；暂停期间的运行会被跳过。"
     },
     "resumeDialog": {
       "title": "Resume broadcast",
-      "description": "\"{name}\" will continue sending to recipients who have not received it yet.",
+      "description": "“{name}”将继续发送给尚未收到的收件人。",
       "templateDescription": "“{name}”将从下一个计划时间起重新重复。暂停期间的运行已被跳过。",
       "blocked": {
         "title": "因渠道账号无法发送而停止",
@@ -1002,7 +1006,13 @@
         "undo": "撤销",
         "error": "此次发送已无法更改"
       }
-    }
+    },
+    "zaloPersonalAllContacts": {
+      "title": "Zalo 个人",
+      "description": "如果要向您的 Zalo 个人联系人发送群发消息，请使用此消息类型。"
+    },
+    "restrictedFilterNote": "此受众使用了你无权查看的条件，因此无法保存或发送。请联系工作区管理员进行更改。",
+    "receiversUnavailable": "数量不可用"
   },
   "commentAutomation": {
     "stats": {
@@ -1321,7 +1331,6 @@
     },
     "fieldGroups": {
       "opportunity": "机会",
-      "instagram": "Instagram",
       "analytics": "分析",
       "facebookInstagramComment": "Facebook / Instagram 留言",
       "broadcastWhatsapp": "广播 (WhatsApp)",
@@ -1398,6 +1407,31 @@
         "has": "有",
         "hasNo": "没有"
       }
+    },
+    "moreValues": "另外 {count} 个",
+    "valueExample": "例如 {example}",
+    "textList": {
+      "label": "ID 列表",
+      "placeholder": "粘贴 ID，每行一个或用逗号分隔",
+      "placeholderLines": "粘贴 ID，每行一个",
+      "count": "{count, plural, one {# 个 ID} other {# 个 ID}}",
+      "duplicates": "{count, plural, one {已移除 # 个重复项} other {已移除 # 个重复项}}",
+      "invalid": "{count, plural, one {# 个无效} other {# 个无效}}",
+      "invalidValues": "无效：{values}",
+      "overLimit": "ID 过多。每个条件最多 {max} 个；请删除 {extra} 个后再保存。",
+      "clearAll": "全部清除"
+    },
+    "identifier": {
+      "negativeHint": "没有{field}的联系人也会匹配。"
+    },
+    "exactMatch": {
+      "invalid": "{field}无效。",
+      "variablesNotAllowed": "变量只能用于流程的条件步骤。",
+      "tooLong": "太长了。上限为 {max} 个字符。"
+    },
+    "restricted": {
+      "value": "已隐藏",
+      "label": "你无权查看或更改此条件。"
     }
   },
   "channels": {
@@ -1405,7 +1439,7 @@
     "duplicated": {
       "generic": "此帐户已连接到另一个工作区。",
       "instagram": "此 Instagram 帐户已连接到另一个工作区。",
-      "line": "This LINE channel is already connected to another workspace.",
+      "line": "此 LINE 渠道已连接到另一个工作区。",
       "messenger": "此Facebook 页面已连接到另一个工作区。",
       "telegram": "此Telegram 机器人已连接到另一个工作区。",
       "threads": "此Threads帐户已连接到另一个工作区。",
@@ -1499,7 +1533,57 @@
       },
       "progressLabel": "进度"
     },
-    "channelLimit": "You have reached the number of channels included in your current plan. Disconnect a channel or upgrade your plan to add another one."
+    "channelLimit": "You have reached the number of channels included in your current plan. Disconnect a channel or upgrade your plan to add another one.",
+    "voice": {
+      "accountSidLabel": "Account SID",
+      "authTokenLabel": "Auth Token",
+      "credentialsHelp": "输入 Twilio Console 中的 Account SID 和 Auth Token,然后选择要连接的号码。每个号码都会成为独立的 Voice 收件箱。",
+      "loadNumbers": "加载号码",
+      "numbersLabel": "电话号码",
+      "noNumbers": "此 Twilio 账户中未找到电话号码。",
+      "alreadyConnected": "已连接",
+      "notVoiceCapable": "此号码无法接听来电。",
+      "inUseWarning": "当前由 {url} 使用。连接后将被替换;断开连接后将恢复。",
+      "defaultReplyNote": "来电会运行你的默认回复流程(设置 → 常规)。请使用 Voice 渠道构建。",
+      "authFailed": "Twilio 拒绝了 Account SID 或 Auth Token。",
+      "channelHidden": "此工作区无法使用 Voice。",
+      "phoneNumber": "电话号码",
+      "done": "完成",
+      "status": {
+        "connected": "已连接",
+        "duplicated": "已被连接",
+        "failed": "失败"
+      },
+      "trunkNotSupported": "此号码由 SIP 中继路由。请先在 Twilio 中将其从中继解除,才能连接。",
+      "reason": {
+        "notFound": "在此 Twilio 账户中找不到该号码。",
+        "notVoiceCapable": "此号码无法接听来电。",
+        "trunkAttached": "由 SIP 中继路由。请先在 Twilio 中将其从中继解除。",
+        "duplicated": "已在此工作区或其他工作区中连接。",
+        "unknown": "出现问题,请重试。"
+      },
+      "providerLabel": "提供商",
+      "providerTwilio": "Twilio",
+      "providerAudioCodes": "AudioCodes",
+      "audioCodesHelp": "请按国际格式输入来电者拨打的电话号码（即路由到您机器人的 LiveHub 号码）。每个号码都会成为独立的 Voice 收件箱。",
+      "phoneNumbersLabel": "电话号码",
+      "addNumber": "添加号码",
+      "removeNumber": "移除号码",
+      "invalidPhoneNumber": "请使用国际格式,例如 +15551234567。",
+      "botUrlLabel": "机器人 URL",
+      "tokenLabel": "安全令牌",
+      "tokenShownOnce": "请立即复制此令牌。它只显示一次,之后无法再次查看。",
+      "tokenPrefixInfo": "当前令牌以 {prefix} 开头",
+      "tokenRegenerated": "已生成新令牌。",
+      "regenerateTitle": "重新生成令牌?",
+      "regenerateWarning": "当前令牌会立即失效。请在 LiveHub 中更新,否则通话将失败。",
+      "endpointTitle": "LiveHub 连接",
+      "stepsTitle": "设置 LiveHub",
+      "liveHubStep1": "打开 Bot connections 并选择 Add。",
+      "liveHubStep2": "选择“AudioCodes Bot API”并选择 HTTP 模式。",
+      "liveHubStep3": "粘贴上方的机器人 URL 和安全令牌。",
+      "liveHubStep4": "将您的号码路由到此机器人。DTMF 无需设置。"
+    }
   },
   "workspace": {
     "schedule": {
@@ -1542,7 +1626,7 @@
       "permissionRequired": "您需要是超级管理员才能更改平台支持访问权限。",
       "enabledToast": "已启用平台支持访问。",
       "disabledToast": "已禁用平台支持访问。",
-      "consentDisabled": "Platform support access is available to platform administrators without this setting.",
+      "consentDisabled": "平台管理员无需此设置即可使用平台支持访问。",
       "toggleError": "出现问题，请重试。"
     }
   },
@@ -1585,7 +1669,10 @@
       "connectViaFacebook": "连接 Instagram 通过 Facebook",
       "viaFacebookTitle": "Instagram 通过 Facebook",
       "cloneFromMessenger": "从 Messenger 拷贝",
-      "clonedFromMessenger": "已从 Messenger 拷贝"
+      "clonedFromMessenger": "已从 Messenger 拷贝",
+      "metaBusinessLoginTitle": "直接连接",
+      "metaBusinessLoginTitleNote": "(Unified Onboarding)",
+      "metaBusinessLoginDescription": "直接连接企业的 IG 账号，充分利用 Instagram API 的各项功能"
     },
     "threads": {
       "label": "Threads"
@@ -1872,14 +1959,14 @@
       "savePayloadTo": "将回应保存到自订字段",
       "set_value": "设置值",
       "clear": "Clear value",
-      "formula": "Use custom formula",
-      "set_now": "Set to now",
-      "date_expression": "Free-form date (with math)",
+      "formula": "使用自定义公式",
+      "set_now": "设为当前时间",
+      "date_expression": "自由格式日期（支持运算）",
       "add_minutes": "Add minutes",
       "add_hours": "Add hours",
       "add_days": "Add days",
-      "formulaHint": "Math where value is the current number, e.g. round(value * 1.1). Functions: abs, ceil, floor, round, min, max, pow, sqrt, log, sin, cos.",
-      "dateExpressionHint": "e.g. now + 2 days - 3 hours. Units: min, h, d, w, mo, y.",
+      "formulaHint": "数学运算，其中 value 为当前数值，例如 round(value * 1.1)。函数：abs、ceil、floor、round、min、max、pow、sqrt、log、sin、cos。",
+      "dateExpressionHint": "例如 now + 2 days - 3 hours。单位：min、h、d、w、mo、y。",
       "append": "追加到末尾",
       "prepend": "加入到开头",
       "increase": "增加",
@@ -1896,12 +1983,12 @@
       "label": "缺省回复"
     },
     "defaultReplyFrequency": {
-      "description": "Controls how often the Default Reply flow may fire for the same contact on a channel.",
-      "label": "Default Reply activation frequency",
+      "description": "控制同一渠道上默认回复流程对同一联系人的触发频率。",
+      "label": "默认回复触发频率",
       "options": {
         "allTime": "All time",
-        "oncePerHour": "Once per 1h",
-        "oncePerDay": "Once per 24h"
+        "oncePerHour": "每 1 小时一次",
+        "oncePerDay": "每 24 小时一次"
       }
     },
     "smartResponseDelaySeconds": {
@@ -1971,12 +2058,12 @@
       "label": "联系人 ID"
     },
     "channelIdentity": {
-      "psid": "PSID",
-      "igsid": "IGSID",
+      "psid": "PSID (主页范围 ID)",
+      "igsid": "IGSID (Instagram 范围 ID)",
       "whatsappId": "WhatsApp ID",
-      "bsuid": "BSUID",
+      "bsuid": "BSUID (企业范围用户 ID)",
       "zaloUserId": "Zalo 用户 ID",
-      "lineUserId": "LINE User ID",
+      "lineUserId": "LINE 用户 ID",
       "telegramChatId": "Telegram 聊天 ID",
       "tiktokUserId": "TikTok 用户 ID",
       "threadsUsername": "Threads 用户名",
@@ -2514,7 +2601,7 @@
       "placeholders": {
         "instagram": "Instagram 用户 ID",
         "messenger": "MessengerPSID",
-        "line": "LINE user ID",
+        "line": "LINE 用户 ID",
         "telegram": "Telegram 聊天 ID",
         "tiktok": "TikTok 用户 ID",
         "zalo": "Zalo 用户 ID"
@@ -2621,7 +2708,13 @@
       "assignConversations": "Assign & transfer conversations",
       "emailAndPhone": "电子邮件和电话",
       "broadcast": "广播",
-      "ecommerce": "电子商务"
+      "ecommerce": "电子商务",
+      "triggers": "触发器",
+      "webhooks": "Webhook",
+      "conversions": "Conversions",
+      "triggersDescription": "创建、编辑和删除触发器。",
+      "webhooksDescription": "创建、编辑和删除 Webhook。",
+      "conversionsDescription": "发送、导入并自动化转化。拥有分析权限的成员可查看。"
     },
     "member": {
       "label": "会员"
@@ -2894,7 +2987,8 @@
         "unsupportedChannelStep": "{channel} 渠道不支持 {block}。",
         "channelStepConstraintExceeded": "{block} 超出 {channel} 限制：{actual} {unit}，最大值为 {allowed}。",
         "channelStepConstraintExceededGeneric": "{channel} 渠道不支持当前的 {block} 配置。"
-      }
+      },
+      "tooManyRows": "文件的行数超过 {rows} 行。"
     },
     "line": {
       "label": "线"
@@ -2943,9 +3037,9 @@
         "step3": "粘贴下面的凭证以进行连接。"
       },
       "commentToMessage": "Comment-to-Message",
-      "commentToMessageDescription": "Lets this account answer high-intent comments with a direct message. Required for TikTok comment automations that use a private reply.",
-      "commentToMessageEligibility": "Only available to Business Accounts registered in Vietnam, Indonesia or Thailand, owned by someone over 18, that are registered businesses or have run Messaging Ads, with messaging permissions set to \"Requests\".",
-      "commentToMessageUnknown": "Not checked with TikTok yet — refresh to read the current setting.",
+      "commentToMessageDescription": "允许此账号通过私信回复高意向评论。使用私信回复的 TikTok 评论自动化需要启用此项。",
+      "commentToMessageEligibility": "仅适用于在越南、印度尼西亚或泰国注册、所有者年满 18 周岁、为已注册企业或投放过消息广告，且消息权限设置为“请求”的企业账号。",
+      "commentToMessageUnknown": "尚未向 TikTok 检查 — 请刷新以读取当前设置。",
       "features": "功能",
       "featureMessaging": "消息",
       "featureMessagingDescription": "接收和发送私信。TikTok 不向在欧洲经济区、瑞士或英国注册的账号提供消息功能——请为这些账号关闭此项。",
@@ -3175,7 +3269,7 @@
       "label": "推荐人姓名"
     },
     "capiConfigId": {
-      "label": "Conversions API Config ID",
+      "label": "转化 API 配置 ID",
       "description": "连接 Conversions API 时用于请求 whatsapp_business_manage_events 权限的 Embedded Signup 配置 ID。"
     },
     "outboundAutomatedResponse": {
@@ -3287,7 +3381,29 @@
       "label": "Model",
       "placeholder": "Select a model"
     },
-    "selectOptionsPlaceholder": "Select options"
+    "selectOptionsPlaceholder": "Select options",
+    "unifiedLoginConfigId": {
+      "label": "统一登录配置 ID"
+    },
+    "instagramLoginApp": {
+      "title": "Instagram Login 应用（可选）",
+      "description": "在“通过 Meta Business 连接”旁保留“使用 Instagram 登录”选项，并让通过此应用连接的渠道的 Webhook 继续正常工作。",
+      "appIdLabel": "Instagram App ID",
+      "appSecretLabel": "Instagram App Secret",
+      "appSecretDescription": "留空则保留已保存的值。"
+    },
+    "timeDisplayFormat": {
+      "description": "收件箱中向成员显示时间的方式。",
+      "label": "时间格式",
+      "options": {
+        "24-hour": "24 小时制",
+        "12-hour": "12 小时制"
+      }
+    },
+    "zaloPersonal": {
+      "label": "Zalo 个人号"
+    },
+    "beta": "Beta"
   },
   "metaConversions": {
     "flowStep": {
@@ -3296,22 +3412,15 @@
     },
     "title": "Conversions API",
     "description": "将 Messenger、Instagram 和 WhatsApp 对话中的转化事件发送给 Meta。",
-    "datasetId": "数据集 ID",
     "reconnect": "重新连接权限",
     "connectViaFacebook": "通过 Facebook 连接",
     "unsupportedExplanation": "此 Instagram 帐户是通过 Instagram Business Login 连接的。请通过 Facebook 连接该帐户，以使用 Meta Conversions API。",
     "status": {
-      "title": "Meta Conversions API",
+      "title": "Meta 转化 API",
       "ready": "已就绪",
       "unsupported": "不支持",
       "notConnected": "未连接",
       "reconnect": "需要重新连接"
-    },
-    "statusDescriptions": {
-      "ready": "此集成的 Conversions API 事件将发送到 Meta。",
-      "unsupported": "Instagram 的 Meta Conversions API 需要通过 Facebook 商业登录连接的帐户。",
-      "notConnected": "Conversions API 是一款 Meta 商业工具，可让您与 Meta 共享数据，以提升广告效果。",
-      "reconnect": "Conversions API 权限已失效，事件已暂停发送。数据集和测试设置已保留；重新连接即可恢复发送。"
     },
     "errors": {
       "reconnect": "无法启动 Meta CAPI 重新连接。",
@@ -3328,7 +3437,10 @@
       "capiDisconnected": "此渠道的 Meta CAPI 已断开连接。请先重新连接，再发送测试事件。",
       "appNotConfigured": "此渠道的 Meta 应用尚未配置。",
       "capiNotConfigured": "尚未配置 Conversions API 连接。请联系管理员设置 Conversions API Config ID。",
-      "wabaMismatch": "授权的 WhatsApp Business 账号不是此号码所属的账号。请使用同一账号连接。"
+      "wabaMismatch": "授权的 WhatsApp Business 账号不是此号码所属的账号。请使用同一账号连接。",
+      "customConnectionRateLimited": "连接数据集的尝试次数过多。请等待一分钟后重试。",
+      "bulkMixedChannels": "Messenger 和 Instagram 各需要一次 Meta 确认。请选择同一渠道的目标。",
+      "bulkTooMany": "一次最多可连接 {max} 个目标。"
     },
     "fields": {
       "eventType": {
@@ -3425,7 +3537,7 @@
       "connect": "连接"
     },
     "limitedDataUse": {
-      "label": "Limited Data Use (US privacy)",
+      "label": "受限数据使用（美国隐私）",
       "description": "Restrict Meta's use of event data for users in applicable US states. Meta auto-detects the user's location from this event; no location data is sent by Wesal One."
     },
     "actionSource": {
@@ -3445,20 +3557,20 @@
     },
     "testEvents": {
       "title": "测试事件",
-      "description": "粘贴来自 Events Manager → Test events 的 test_event_code。设置期间,此渠道的每个事件都会连同完整数据(价值、货币、内容 ID)一起转到 Test events 视图,且不计入报告。完成后请清除它。",
+      "description": "粘贴事件管理工具 → 测试事件中的代码。清除前每个事件都会携带该代码，Meta 仍会使用这些事件。测试后请清除。",
       "codeLabel": "测试事件代码",
       "codePlaceholder": "例如：TEST12345",
       "save": "保存代码",
       "clear": "清除",
       "saved": "测试事件代码已保存。",
-      "cleared": "测试事件代码已清除。事件恢复正常上报。",
+      "cleared": "测试代码已删除。后续事件将不再携带该代码。",
       "send": "发送测试事件",
       "sent": "测试事件已发送。一分钟内会出现在 Events Manager 的 Test events 中。",
       "sendHint": "向你输入的消息 ID 发送一条示例 Purchase（100 USD）。不会使用任何已保存的联系人。",
-      "activeNotice": "测试模式已开启:在清除代码之前,该渠道的事件不计入报告。",
+      "activeNotice": "测试模式已开启。Meta 仍会使用这些事件。测试后请关闭。",
       "openTestEvents": "打开 Test events",
       "dialogTitle": "发送测试事件",
-      "dialogDescription": "将携带你的测试事件代码发送一条示例 Purchase（100 USD）。请粘贴 Events Manager → Test events → Messaging → Graph API Explorer 中的示例消息 ID，以免归因到真实联系人。",
+      "dialogDescription": "向 Meta 发送一个示例购买事件（100 USD）。它会显示在测试事件中，Meta 可能会使用。",
       "messagingIdLabel": {
         "messenger": "联系人 ID（page_scoped_user_id）",
         "instagram": "联系人 ID（ig_sid）",
@@ -3467,7 +3579,8 @@
       "messagingIdPlaceholder": "粘贴 Meta 提供的示例值",
       "messagingIdHint": "仅限字母、数字、连字符和下划线（最多 512 个字符）。",
       "cancel": "取消",
-      "confirmSend": "发送"
+      "confirmSend": "发送",
+      "confirmOnDescription": "每个事件都会携带测试代码，Meta 仍会使用这些事件。测试后请关闭测试模式。"
     },
     "connect": {
       "button": "连接 Conversions API",
@@ -3486,6 +3599,61 @@
         "sessionExpired": "连接耗时过长，或是在另一个标签页中发起的。请重试。",
         "failed": "无法连接 Conversions API。请重试。"
       }
+    },
+    "manualSignal": {
+      "title": "发送 Dataset CAPI 信号",
+      "openLabel": "发送 Dataset CAPI 信号",
+      "settingsLabel": "打开转化 API 设置",
+      "signalLabel": "信号 *",
+      "valueLabel": "订单金额（Value）*",
+      "orderIdLabel": "订单ID（Order ID）",
+      "identifierLabel": "邮箱或手机号",
+      "currencyLabel": "币种",
+      "testMode": "测试模式已开启：事件会发送到事件管理工具 → 测试事件，而不是你的广告。",
+      "noPermission": "请联系工作区管理员开通“转化”权限以发送信号。",
+      "loadFailed": "无法加载转化 API 状态。",
+      "sendFailed": "信号发送失败，请重试。",
+      "openErrorLog": "打开错误日志",
+      "support": {
+        "unsupportedChannel": "此会话的渠道不支持 Meta 转化 API 信号。",
+        "unsupportedLogin": "此 Instagram 账号是通过 Instagram Business Login 连接的。请通过 Facebook 连接后再发送信号。"
+      },
+      "connection": {
+        "notConnected": "此渠道尚未连接转化 API。请在“广告”标签页连接后再发送信号。",
+        "reconnect": "转化 API 权限已过期。请在“广告”标签页重新连接后再发送信号。"
+      },
+      "result": {
+        "sending": "此信号仍在发送中。",
+        "sent": "信号已发送至 Meta。",
+        "failed": "信号未送达 Meta。",
+        "unconfirmed": "Meta 未确认收到该信号。",
+        "alreadyRequested": "此信号已被请求过。"
+      },
+      "failureReason": {
+        "notConnected": "该渠道的转化 API 未连接。",
+        "noClickId": "此联系人没有点击 WhatsApp 广告的记录。",
+        "outcomeUnknown": "投递被中断，可能已送达 Meta。再次发送前请先查看事件管理工具。",
+        "expired": "信号在 7 天内未能投递，已被丢弃。",
+        "deliveryFailed": "Meta 拒绝了该信号，或无法连接到 Meta。"
+      },
+      "errors": {
+        "signalNotManual": "此信号无法手动发送。",
+        "channelUnsupported": "此渠道不支持 Meta 转化 API 信号。",
+        "notConnected": "此渠道尚未连接转化 API。",
+        "reconnectRequired": "此渠道需要重新连接转化 API。",
+        "clickIdMissing": "WhatsApp 信号需要点击 WhatsApp 广告的记录，而此联系人没有。",
+        "valueInvalid": "请输入大于 0 的订单金额，例如 19.99。",
+        "currencyInvalid": "请选择有效的币种。",
+        "orderIdInvalid": "订单 ID 必须为 1 到 200 个字符。",
+        "identifierRequired": "请输入邮箱或手机号。",
+        "emailInvalid": "邮箱地址无效。",
+        "phoneInvalid": "该手机号对此工作区所在国家无效。",
+        "idempotencyKeyConflict": "此请求已用于另一个信号。请修改某个字段后重试。"
+      }
+    },
+    "summary": {
+      "manage": "在 Conversions 中管理",
+      "noAccess": "你需要 Conversions 权限才能管理这些设置。"
     }
   },
   "googleAds": {
@@ -3920,12 +4088,12 @@
         "title": "结果占比"
       },
       "googleReport": {
-        "title": "Reported by Google Ads",
+        "title": "Google Ads 报告数据",
         "description": "Conversions Google Ads itself recorded for these days, next to what Wesal One sent and Google confirmed.",
         "sent": "Confirmed by Wesal One",
-        "reported": "Reported by Google",
-        "note": "Google can take hours to update its reports, and counts follow the action's own settings, so small gaps are normal.",
-        "unavailable": "Google Ads reporting is not available right now."
+        "reported": "Google 报告",
+        "note": "Google 更新报告可能需要数小时，且计数遵循操作自身的设置，因此出现小幅差异属正常现象。",
+        "unavailable": "Google Ads 报告目前不可用。"
       }
     }
   },
@@ -4098,7 +4266,7 @@
       "importJsonOnly": "仅限 JSON 文件",
       "whatsappCallButton": "通过 WhatsApp 通话",
       "whatsappLocation": "位置",
-      "metaConversions": "Meta Conversions API",
+      "metaConversions": "Meta 转化 API",
       "threadControl": "会话控制",
       "sendGoogleAdsConversion": "发送 Google Ads 转化",
       "changeGamificationScore": "更改积分",
@@ -4111,7 +4279,14 @@
       "callPhoneNumber": "拨打电话号码",
       "copyText": "复制文本",
       "sendChannelPost": "发送帖子",
-      "aiAgentGroup": "AI agent"
+      "aiAgentGroup": "AI agent",
+      "voice": "语音",
+      "voiceHangUp": "挂断",
+      "voiceTransferCall": "转接通话",
+      "voiceTransferCallHint": "通话将转接到此号码。此操作之后的内容不会在通话中播放。",
+      "zaloPersonal": "Zalo 个人号",
+      "zaloPersonalFindUser": "查找/添加 Zalo 用户",
+      "zaloPersonalFriendRequest": "发送 Zalo 好友请求"
     },
     "externalRequest": {
       "errors": {
@@ -4236,7 +4411,15 @@
     "dataWasSaved": "数据已保存",
     "media": {
       "stepUnsupportedOnChannel": "此渠道无法发送该类型的媒体，此步骤会被跳过。请删除该步骤，或将节点切换到支持的渠道。",
-      "buttonsSkippedOnChannel": "此渠道无法随媒体消息发送按钮，按钮会被跳过。请改为放在后面的文本步骤中。"
+      "buttonsSkippedOnChannel": "此渠道无法随媒体消息发送按钮，按钮会被跳过。请改为放在后面的文本步骤中。",
+      "captionLabel": "说明文字",
+      "sendAsVoiceNote": "以语音消息发送",
+      "sendAsVideoNote": "以圆形视频消息发送",
+      "voiceNoteHint": "请使用 OGG (Opus)、MP3 或 M4A 文件。",
+      "videoNoteHint": "请使用不超过 1 分钟的正方形 MP4。",
+      "videoNoteCaptionHint": "圆形视频消息不能带说明文字，因此说明文字会紧接着作为单独一条消息发送。",
+      "voiceNote": "语音消息",
+      "videoNote": "圆形视频消息"
     },
     "whatsappCallButton": {
       "editButtonTitle": "编辑按钮",
@@ -4458,7 +4641,7 @@
       "description": "选择您的一条帖子发送给客户。",
       "inbox": "收件箱",
       "inboxPlaceholder": "选择收件箱",
-      "noInboxes": "请连接 Instagram 或 Messenger 收件箱以发送帖子。",
+      "noInboxes": "请连接 Instagram、Messenger 或 Zalo OA 收件箱以发送帖子。",
       "search": "搜索帖子",
       "empty": "此收件箱暂无帖子。",
       "loadError": "无法加载帖子。",
@@ -4480,7 +4663,10 @@
       "noMatch": "没有与搜索匹配的帖子。"
     },
     "permissionDenied": "你没有管理流程的权限。请向工作区管理员申请“流程”权限。",
-    "startNode": "Start"
+    "startNode": "Start",
+    "getUserData": {
+      "voiceHint": "来电者通过语音或以 # 结尾的按键输入作答。电子邮件和链接常被误听。"
+    }
   },
   "folders": {
     "rootOption": "-- 根目录 --",
@@ -4801,78 +4987,25 @@
       }
     },
     "conversionEvents": {
-      "title": "转化事件",
       "tabs": {
         "facebook": "Facebook",
         "instagram": "Instagram",
         "messenger": "Messenger",
         "whatsapp": "WhatsApp"
       },
-      "manageAdsAccounts": "管理广告账号",
-      "export": "导出",
-      "selectAll": "全选",
-      "whatsappAsset": "WhatsApp 资产",
-      "selectWhatsappAsset": "选择 WhatsApp 资产",
       "selectIntegration": "集成",
-      "selectIntegrationPlaceholder": "选择集成",
-      "noIntegrationsConnected": "此渠道尚未连接任何集成。",
-      "connectIntegration": "连接渠道",
       "templates": "模板",
       "selectTemplates": "选择模板",
       "noTemplates": "未找到已批准的模板。",
-      "existingRules": "现有规则",
-      "noRules": "此 WhatsApp 资产还没有转化规则。",
-      "noRulesGeneric": "此集成还没有转化规则。",
-      "toggleRule": "启用或禁用规则",
-      "deleteRule": "删除规则",
-      "qualifyingTemplateMessageSent": "已发送符合条件的模板消息",
-      "qualifyingFirstReply": "联系人发送第一条消息",
-      "qualifyingAnyReply": "联系人发送消息",
-      "when": "当",
-      "whenOptions": {
-        "templateSent": "已发送符合条件的模板消息",
-        "tagApplied": "已为联系人添加标签",
-        "keywordMatched": "联系人的消息匹配关键字规则",
-        "contactReplied": "联系人发送消息"
-      },
       "tags": "标签",
       "selectTags": "选择标签",
       "noTags": "未找到标签。",
-      "untitledKeywordRule": "（未命名关键字规则）",
       "keywordRules": "关键字规则",
       "selectKeywordRules": "选择关键字规则",
       "noKeywordRules": "未找到任何传入关键字规则。",
       "replyOptions": "回复选项",
       "firstReplyOnly": "仅第一条消息",
-      "dedupeNote": "每个会话每条规则每天最多 1 个事件。",
-      "dealWon": "商机成交",
-      "eventTypeLead": "潜在客户",
-      "eventTypePurchase": "购买",
-      "messages": {
-        "ruleSaved": "转化规则已保存",
-        "ruleUpdated": "转化规则已更新",
-        "ruleDeleted": "转化规则已删除"
-      },
-      "mockAdAccount": "Banana 1",
-      "mockPages": {
-        "page1": "页面 1",
-        "page2": "页面 2"
-      },
-      "trackQualifiedLeads": {
-        "title": "跟踪合格潜在客户",
-        "question": "您希望在对话的哪个阶段将联系人判定为潜在客户？",
-        "when": "当",
-        "then": "然后将 CTWA 潜在客户标记为",
-        "thenGeneric": "然后将潜在客户标记为"
-      },
-      "trackPurchases": {
-        "title": "跟踪购买",
-        "question": "哪个模板用于确认购买？",
-        "when": "当",
-        "then": "然后",
-        "noValueNote": "基于规则的购买会记录一笔 Purchase 转化，但不包含订单金额。它会计入购买次数，但只会为营收增加 0。只有 Meta Automatic Events 会采集订单金额。",
-        "questionGeneric": "您想在对话的哪个时间点记录购买？"
-      }
+      "dedupeNote": "每个会话每条规则每天最多 1 个事件。"
     },
     "analytics": {
       "title": "广告分析",
@@ -5625,7 +5758,13 @@
       "dismiss": "忽略"
     },
     "sendChannelPostPostRequired": "请选择要发送的帖子。",
-    "messagingWindowClosedSendTemplate": "The 24-hour window has closed. Send an approved template; when the customer replies, the chat opens again."
+    "messagingWindowClosedSendTemplate": "The 24-hour window has closed. Send an approved template; when the customer replies, the chat opens again.",
+    "unsupportedContent": "此消息（如 GIF 或语音消息）无法在此显示。请打开应用查看。",
+    "unsupportedContentPreview": "发送了不支持的消息",
+    "voiceComposerDisabled": "无法向电话通话中发送消息。",
+    "mediaCaptionUnsupported": "此渠道无法随媒体发送说明文字。请删除说明文字，或将此节点改为支持说明文字的渠道。",
+    "mediaCaptionTooLongForChannel": "说明文字超过了此渠道允许的长度，请缩短。",
+    "mediaNoteUnsupported": "此渠道无法发送语音消息或圆形视频消息。请关闭以笔记形式发送的选项。"
   },
   "instagram": {
     "description": "此集成可让您创建Instagram 机器人。",
@@ -5669,7 +5808,7 @@
       "notEligible": "此号码不符合历史同步条件。",
       "triggerFailed": "无法启动同步。请稍后重试。",
       "unknown": "无法激活同步。请稍后重试。",
-      "contactImportRunning": "History sync can't start while this page's contacts are importing; it starts by itself afterwards."
+      "contactImportRunning": "此主页的联系人正在导入时，无法开始历史同步；导入完成后会自动开始。"
     }
   },
   "messenger": {
@@ -5802,41 +5941,41 @@
     "title": "Muse"
   },
   "decision": {
-    "addConnection": "Add AI Router connection",
+    "addConnection": "添加 AI Router 连接",
     "advanced": "Advanced",
     "context": "Context",
-    "discardTypeChangeDescription": "Changing the AI Router type will discard its criteria and threshold.",
-    "discardTypeChangeTitle": "Change AI Router type?",
+    "discardTypeChangeDescription": "更改 AI Router 类型将丢弃其条件和阈值。",
+    "discardTypeChangeTitle": "更改 AI Router 类型？",
     "output": "Output",
     "outputNoul": "probabilityTrue (0–1)",
     "statement": "Statement",
-    "thresholdChoice": "Require minimum confidence",
-    "thresholdNoul": "Require minimum TRUE probability",
-    "thresholdScore": "Require score threshold",
-    "thresholds": "Confidence & thresholds",
-    "addProfile": "Add AI Router profile",
+    "thresholdChoice": "要求最低置信度",
+    "thresholdNoul": "要求最低 TRUE 概率",
+    "thresholdScore": "要求分数阈值",
+    "thresholds": "置信度与阈值",
+    "addProfile": "添加 AI Router 配置",
     "globalRouter": "Global Router",
     "globalRouterRoutesDiscarded": "Global Router 路由和元数据映射也将被删除。",
-    "globalRouterDescription": "This profile becomes the workspace Global Router and replaces any previously selected Global Router.",
+    "globalRouterDescription": "此配置将成为工作区的全局路由器，并替换之前选择的任何全局路由器。",
     "globalRouterChooseDestination": "Choose destination",
     "globalRouterDefaultDestination": "Default destination",
-    "globalRouterDestinationRequired": "Choose where unmatched messages should go.",
-    "globalRouterRouteDestinationRequired": "Choose a destination for this result.",
-    "globalRouterRoutes": "Route recognized results",
-    "globalRouterUsesFallback": "Uses default destination",
+    "globalRouterDestinationRequired": "请选择未匹配的消息应转到的目标。",
+    "globalRouterRouteDestinationRequired": "请为此结果选择目标。",
+    "globalRouterRoutes": "路由已识别的结果",
+    "globalRouterUsesFallback": "使用默认目标",
     "globalRouterDestinationTypes": {
       "flow": "Flow",
       "aiAgent": "AI Agent",
-      "assignConversation": "Assign Conversation to an Admin"
+      "assignConversation": "将会话分配给管理员"
     },
-    "globalRouterFallbackDescription": "A default destination is required. It applies only when the Global Router is usable but evaluation has no valid result or route; unavailable connections or models use the workspace Default AI/Flow.",
-    "globalRouterFalseMaximum": "FALSE maximum probability",
-    "globalRouterMetadataMappings": "Optional result metadata mappings",
-    "globalRouterNoulDescription": "Values between the FALSE maximum and TRUE minimum use the fallback. The profile threshold does not affect Global Router Noul routing.",
-    "globalRouterRuntimeUnsupported": "This model has not been certified for AI Router runtime. You can save the configuration, but the Global Router remains inactive until certification.",
-    "globalRouterTrueMinimum": "TRUE minimum probability",
-    "flowStepDescription": "Select an active profile and map its typed results to contact custom fields.",
-    "profile": "AI Router profile",
+    "globalRouterFallbackDescription": "必须设置默认目标。仅当全局路由器可用但评估没有有效结果或路由时才会使用；连接或模型不可用时，将使用工作区的默认 AI/流程。",
+    "globalRouterFalseMaximum": "FALSE 最大概率",
+    "globalRouterMetadataMappings": "可选的结果元数据映射",
+    "globalRouterNoulDescription": "介于 FALSE 最大值与 TRUE 最小值之间的数值将使用回退目标。配置阈值不影响全局路由器的 Noul 路由。",
+    "globalRouterRuntimeUnsupported": "此模型尚未通过 AI Router 运行时认证。您可以保存配置，但在通过认证之前，全局路由器将保持未启用状态。",
+    "globalRouterTrueMinimum": "TRUE 最小概率",
+    "flowStepDescription": "选择一个已启用的配置，并将其类型化结果映射到联系人自定义字段。",
+    "profile": "AI Router 配置",
     "question": "Question",
     "result": "Result",
     "resultValues": {
@@ -5846,41 +5985,41 @@
       "probability": "Probability",
       "score": "Score"
     },
-    "connection": "AI Router connection",
-    "connectionUnavailable": "AI Router connection unavailable",
-    "charactersRemaining": "{count} characters remaining",
-    "modelUnavailable": "Selected model is no longer available. Choose another model.",
+    "connection": "AI Router 连接",
+    "connectionUnavailable": "AI Router 连接不可用",
+    "charactersRemaining": "还可输入 {count} 个字符",
+    "modelUnavailable": "所选模型已不可用。请选择其他模型。",
     "editProfile": "编辑 AI Router 配置文件",
     "evaluateDecision": "AI Router",
     "model": "Model",
-    "profileDescription": "A profile combines an AI Router connection, model and typed question contract.",
-    "profiles": "AI Router profiles",
+    "profileDescription": "配置由 AI Router 连接、模型和类型化问题约定组合而成。",
+    "profiles": "AI Router 配置",
     "status": {
       "active": "Active",
       "inactive": "Inactive",
       "label": "Status"
     },
-    "connectionDescription": "Configure a provider credential and the AI Router models it may use.",
-    "connections": "AI Router connections",
-    "connectionsDescription": "Connections are available to AI Router profiles in this workspace.",
-    "credentialKeepExisting": "Leave blank to keep the existing credential.",
-    "credentialRequired": "A provider credential is required.",
+    "connectionDescription": "配置提供商凭证以及可使用的 AI Router 模型。",
+    "connections": "AI Router 连接",
+    "connectionsDescription": "连接可供此工作区中的 AI Router 配置使用。",
+    "credentialKeepExisting": "留空以保留现有凭证。",
+    "credentialRequired": "必须提供提供商凭证。",
     "defaultModel": "Default model",
-    "editConnection": "Edit AI Router connection",
-    "empty": "No AI Router connections yet.",
+    "editConnection": "编辑 AI Router 连接",
+    "empty": "暂无 AI Router 连接。",
     "endpoint": "Compatible endpoint",
-    "endpointDescription": "Use the provider's System One-compatible API endpoint.",
+    "endpointDescription": "使用提供商兼容 System One 的 API 端点。",
     "modelCatalog": "Available models",
-    "modelCatalogDescription": "Enter one model ID per line, or separate model IDs with commas.",
+    "modelCatalogDescription": "每行输入一个模型 ID，或用逗号分隔多个模型 ID。",
     "provider": "Provider",
     "providers": {
       "openrouterDecision": "OpenRouter Decision",
       "systemOneCompatible": "System One-compatible",
       "typesafe": "TypeSafe"
     },
-    "testFailed": "AI Router connection test failed.",
-    "testPassed": "AI Router connection test passed.",
-    "toolDescription": "Create reusable profiles for the AI Router flow step.",
+    "testFailed": "AI Router 连接测试失败。",
+    "testPassed": "AI Router 连接测试通过。",
+    "toolDescription": "为 AI Router 流程步骤创建可复用的配置。",
     "title": "AI Router",
     "contactContext": "联系人上下文",
     "contextProviderWarning": "选中的联系人字段值将发送给 AI Router 提供商。"
@@ -5991,7 +6130,9 @@
       "accessDenied": "登录已取消。",
       "signUpDisabled": "此账户尚不存在，且注册已禁用。请让管理员为您创建账户。",
       "invalidInvitation": "此邀请无效或已过期。",
-      "generic": "登录失败。请重试。"
+      "generic": "登录失败。请重试。",
+      "noDefaultPlan": "该站点暂未开放注册，请联系管理员。",
+      "subAccountsLimitReached": "该站点已达到账号上限，请联系管理员。"
     },
     "signInVisual": {
       "title": "A unified platform for your customers' conversations.",
@@ -6064,7 +6205,7 @@
     "invalidApiKey": "API 密钥无效",
     "maxMustBeGreaterThanMin": "{maxField} 必须大于或等于 {minField}",
     "trigger": {
-      "actionReferenceNotFound": "An action refers to a record that no longer exists. Re-select it in the action and save again.",
+      "actionReferenceNotFound": "某个操作引用的记录已不存在。请在该操作中重新选择并再次保存。",
       "postCommentPostsInvalid": "所选的某篇帖子不存在于此工作区，或不属于所选的收件箱。请重新选择帖子后再保存。"
     },
     "inboundWebhook": {
@@ -6129,7 +6270,6 @@
     },
     "connectExisting": "连接现有的 WhatsApp Business 帐号",
     "embeddedSignupDone": "注册完成 — 您可以关闭此标签。",
-    "embeddedSignupPopupBlocked": "请允许此网站弹出窗口，然后再试一次。",
     "fillRequiredFields": "请填写所有必填字段",
     "continueManualConnect": "继续 — 手动连接",
     "icebreakers": {
@@ -6316,7 +6456,8 @@
       "usefulLinks": "有用链接",
       "conversionsApi": "广告优化",
       "settings": "设置",
-      "calls": "Calls"
+      "calls": "Calls",
+      "metaBusinessAgent": "AI 智能体 (Meta)"
     },
     "accountHealths": {
       "title": "管理您的WhatsApp帐户",
@@ -6451,7 +6592,7 @@
     "manualAppSecretMissingNotice": "在您添加 Meta App Secret 之前，Webhook 签名不会被验证。",
     "calls": {
       "title": "WhatsApp Calls",
-      "description": "Let customers call your business on WhatsApp and control how calling works for this number.",
+      "description": "允许客户通过 WhatsApp 致电您的企业，并控制此号码的通话方式。",
       "enableLabel": "Enable calling",
       "enableHelper": "Allow WhatsApp calls to and from this business number.",
       "iconVisibilityLabel": "Show call icon",
@@ -6459,29 +6600,29 @@
       "callbackPermissionLabel": "Callback permission requests",
       "callbackPermissionHelper": "Automatically ask customers for permission to call them back after a missed or completed call.",
       "propagationNote": "Changes are applied by Meta immediately, but the WhatsApp app of your customers can take up to 7 days to reflect them.",
-      "loadFailed": "Failed to load calling settings from Meta. Check the connection of this number and try again.",
+      "loadFailed": "无法从 Meta 加载通话设置。请检查此号码的连接后重试。",
       "errors": {
-        "notFound": "WhatsApp integration not found",
-        "notWhatsappConversation": "This conversation is not on WhatsApp",
-        "callNotFound": "Call not found",
-        "callNotReady": "The call is not ready to answer yet — try again",
-        "inAppCallingUnavailable": "In-app calling is not configured on this server",
-        "noCallPermission": "The contact has not granted call permission",
+        "notFound": "未找到 WhatsApp 集成",
+        "notWhatsappConversation": "此会话不在 WhatsApp 上",
+        "callNotFound": "未找到通话",
+        "callNotReady": "通话尚未准备好接听 — 请重试",
+        "inAppCallingUnavailable": "此服务器未配置应用内通话",
+        "noCallPermission": "联系人尚未授予通话权限",
         "permissionRequestLimitReached": "WhatsApp 每 7 天对每位联系人最多只允许发送 2 次通话权限请求。该联系人已达到上限，请稍后再试。",
-        "audioConnectFailed": "Could not connect call audio",
-        "updateFailed": "Meta rejected the calling settings change",
-        "savedOnMetaOnly": "Meta saved the change but this workspace did not. Save again to finish.",
-        "bicUnavailable": "Business-initiated calling is not available for this country",
-        "callAlreadyInProgress": "A call to this contact is already in progress",
-        "hangupFailed": "Could not end the call",
-        "voipCannotAnswer": "This call is no longer available to answer",
-        "voipCallEnded": "The call ended before it could be answered",
-        "voipAnswerFailed": "Could not answer the WhatsApp call",
+        "audioConnectFailed": "无法连接通话音频",
+        "updateFailed": "Meta 拒绝了通话设置的更改",
+        "savedOnMetaOnly": "Meta 已保存该更改，但此工作区未保存。请再次保存以完成。",
+        "bicUnavailable": "该国家/地区不支持企业发起的通话",
+        "callAlreadyInProgress": "与此联系人的通话已在进行中",
+        "hangupFailed": "无法结束通话",
+        "voipCannotAnswer": "此通话已无法接听",
+        "voipCallEnded": "通话在接听前已结束",
+        "voipAnswerFailed": "无法接听 WhatsApp 通话",
         "voipRejectFailed": "无法拒绝此 WhatsApp 通话",
         "voipHangupFailed": "无法结束此 WhatsApp 通话",
         "voipNotReservedAgent": "您不是分配给此通话的坐席",
         "voipCallAccessDenied": "您无权处理此通话",
-        "voipTurnCredentialsRateLimited": "Too many call setup requests. Please wait a moment and try again.",
+        "voipTurnCredentialsRateLimited": "通话建立请求过多。请稍候再试。",
         "callNoLongerRinging": "该来电已不再响铃",
         "transcriptionRequiresRecording": "请先开启通话录音，再开启转写。",
         "supportSessionCallingBlocked": "平台支持会话期间无法使用通话功能。",
@@ -6518,59 +6659,59 @@
         "loadMoreError": "无法加载更多通话，请重试。",
         "callInformation": "通话信息"
       },
-      "permissionRequestTitle": "Request call permission",
-      "permissionRequestDescription": "Ask this customer to allow calls from your business on WhatsApp. Meta limits requests to 1 per 24 hours and 2 per 7 days per customer.",
+      "permissionRequestTitle": "请求通话权限",
+      "permissionRequestDescription": "请该客户允许您的企业通过 WhatsApp 致电。Meta 限制每位客户每 24 小时 1 次、每 7 天 2 次请求。",
       "permissionRequestBodyLabel": "Message",
-      "permissionRequestDefaultBody": "We would like to call you on WhatsApp to help you faster. Do you allow us to call you?",
-      "permissionRequestSent": "Call permission request sent",
-      "inAppCallingLabel": "In-app calling (beta)",
-      "inAppCallingHelper": "Route this number's WhatsApp calls to the inbox so agents can answer them in the browser.",
+      "permissionRequestDefaultBody": "我们希望通过 WhatsApp 致电您，以便更快地为您提供帮助。您是否允许我们致电？",
+      "permissionRequestSent": "通话权限请求已发送",
+      "inAppCallingLabel": "应用内通话（测试版）",
+      "inAppCallingHelper": "将此号码的 WhatsApp 通话转接到收件箱，以便客服在浏览器中接听。",
       "recordingLabel": "Record calls",
       "recordingHelper": "录制在收件箱中接听或拨出的通话，并将录音添加到会话中。",
       "recordingInProgress": "已请求录音",
-      "incomingCall": "Incoming WhatsApp call…",
+      "incomingCall": "WhatsApp 来电…",
       "voipConnecting": "Connecting…",
       "unknownCaller": "Unknown caller",
-      "incomingCallBanner": "Incoming WhatsApp call",
+      "incomingCallBanner": "WhatsApp 来电",
       "answer": "Answer",
       "reject": "Reject",
       "ringingBadge": "Ringing",
       "ringingCountdown": "{seconds}s",
-      "updateFailedTitle": "Meta rejected the change",
-      "callContact": "Call on WhatsApp",
+      "updateFailedTitle": "Meta 拒绝了该更改",
+      "callContact": "通过 WhatsApp 通话",
       "dialing": "Calling…",
-      "startCall": "Start WhatsApp call",
-      "retentionLabel": "Recording retention (days)",
-      "retentionHelper": "How long call recordings are kept before they are permanently deleted.",
+      "startCall": "发起 WhatsApp 通话",
+      "retentionLabel": "录音保留时间（天）",
+      "retentionHelper": "通话录音在被永久删除前的保留时长。",
       "transcriptionLabel": "Transcribe calls",
       "transcriptionHelper": "将每通已录制通话的文字记录添加到会话中。",
       "preflight": {
         "title": "Calling eligibility",
-        "appSubscriptionMissing": "Configure the WhatsApp webhook for this app in the Meta App Dashboard first, then try again.",
-        "appSubscriptionFailed": "Could not verify the app's 'calls' webhook subscription. Try again shortly.",
+        "appSubscriptionMissing": "请先在 Meta 应用面板中为此应用配置 WhatsApp Webhook，然后重试。",
+        "appSubscriptionFailed": "无法验证应用的“calls”Webhook 订阅。请稍后重试。",
         "callsNotSubscribed": "This app is not subscribed to the 'calls' webhook field, so call events cannot reach Wesal One (Meta error 138018: technical pre-requisites are not met — ensure at least one app subscribed to the WABA also has the calls webhook field).",
         "fixButton": "Fix",
-        "fixSuccess": "The app is now subscribed to WhatsApp call webhooks.",
-        "manualIntegrationNotice": "This number was connected manually and has no app credentials here. Subscribe the 'calls' webhook field for your app in the Meta App Dashboard.",
-        "coexistenceWarning": "This number uses WhatsApp Business app coexistence, which Meta does not support for calling. Move it to Cloud API only."
+        "fixSuccess": "应用现已订阅 WhatsApp 通话 Webhook。",
+        "manualIntegrationNotice": "此号码为手动连接，此处没有应用凭证。请在 Meta 应用面板中为您的应用订阅“calls”Webhook 字段。",
+        "coexistenceWarning": "此号码使用 WhatsApp Business 应用共存模式，Meta 不支持该模式下的通话。请将其迁移为仅使用 Cloud API。"
       },
       "recordingActivity": {
         "showTranscript": "显示转录文本",
         "hideTranscript": "隐藏转录文本"
       },
       "outbound": {
-        "needsPermission": "You need permission to call this contact. Request permission first.",
-        "permissionCheckFailed": "We could not check your call permission for this contact right now. Please try again in a moment.",
+        "needsPermission": "您需要获得许可才能致电此联系人。请先请求权限。",
+        "permissionCheckFailed": "我们暂时无法检查您对此联系人的通话权限。请稍后重试。",
         "businessCallingUnavailable": "WhatsApp 尚未为此号码启用商家发起的通话。这取决于所在国家/地区的可用性以及 Meta 的账户资格，因此无法在此处开启。",
-        "callAlreadyInProgress": "A call to this contact is already in progress.",
-        "dailyLimitReached": "You have reached the connected-call limit with this contact for now.",
-        "ineligibleNumber": "This number is not eligible for business-initiated calling.",
-        "recipientUncallable": "This contact cannot be called on WhatsApp right now.",
-        "temporarilyDisabled": "Calling is temporarily disabled for this number due to call quality.",
-        "rateLimited": "Too many call attempts. Please wait a moment and try again.",
-        "paymentIssue": "There is a billing issue with your WhatsApp Business account.",
-        "callingNotEnabled": "Calling is not enabled for this WhatsApp number.",
-        "callFailed": "The call could not be placed. Please try again.",
+        "callAlreadyInProgress": "与此联系人的通话已在进行中。",
+        "dailyLimitReached": "您与此联系人的已接通通话次数目前已达上限。",
+        "ineligibleNumber": "此号码不符合企业发起通话的条件。",
+        "recipientUncallable": "目前无法通过 WhatsApp 致电此联系人。",
+        "temporarilyDisabled": "由于通话质量问题，此号码的通话功能已被暂时停用。",
+        "rateLimited": "通话尝试次数过多。请稍候再试。",
+        "paymentIssue": "您的 WhatsApp Business 账号存在账单问题。",
+        "callingNotEnabled": "此 WhatsApp 号码未启用通话功能。",
+        "callFailed": "无法拨出通话。请重试。",
         "callAccessDenied": "您无权拨打此联系人。",
         "calling": "Calling…",
         "ringback": "Ringing…",
@@ -6698,8 +6839,8 @@
           "noOpenHours": "请至少为一天添加时间段。"
         }
       },
-      "inboundLabel": "Accept incoming calls",
-      "inboundHelper": "Let customers call in. Turn off to keep dialling out without the inbox ringing."
+      "inboundLabel": "接听来电",
+      "inboundHelper": "允许客户来电。关闭后仍可外呼，但收件箱不会振铃。"
     },
     "credentialSecretsRequired": "请输入应用密钥和系统用户令牌。它们尚未保存。",
     "embeddedSignupCancelled": "注册已取消——你可以关闭此标签页。",
@@ -6716,7 +6857,8 @@
     "ecommerce": {
       "title": "Sell your products on WhatsApp",
       "manageProducts": "Manage your products"
-    }
+    },
+    "embeddedSignupRelayFailed": "请返回 ChatbotX 并重试。"
   },
   "zalo": {
     "title": "ZaloOA",
@@ -6960,7 +7102,7 @@
       "displayPhoneNumber": "WhatsApp 手机号（精度较低）",
       "botId": "Telegram 机器人 ID",
       "oaId": "Zalo OA ID",
-      "channelId": "LINE Channel ID",
+      "channelId": "LINE 渠道 ID",
       "openId": "TikTok 账号 open id",
       "threadsUserId": "Threads 用户 ID"
     },
@@ -6969,7 +7111,7 @@
       "igsid": "Instagram IGSID",
       "telegramChatId": "Telegram 聊天 ID",
       "zaloUserId": "Zalo 用户 ID",
-      "lineUserId": "LINE user id",
+      "lineUserId": "LINE 用户 ID",
       "tiktokCustomerOpenId": "TikTok 客户 open id",
       "threadsUsername": "Threads 用户名",
       "apiSourceId": "联系人来源 ID",
@@ -7156,7 +7298,7 @@
       "setCustomField": "设置自订字段",
       "clearCustomField": "清除自订字段",
       "startAnotherFlow": "开始另一个流程",
-      "startExternalStep": "Start External Step",
+      "startExternalStep": "启动外部步骤",
       "notifyAdmins": "通知管理员",
       "sendMetaCapiEvent": "发送 Meta CAPI 事件",
       "transferConversationToHuman": "将对话转移给人类",
@@ -7221,38 +7363,38 @@
   },
   "contactScan": {
     "menu": {
-      "importFromFile": "Import from File",
-      "automaticScan": "Automatic Customer Scan"
+      "importFromFile": "从文件导入",
+      "automaticScan": "自动客户扫描"
     },
-    "title": "Automatic Customer Scan",
+    "title": "自动客户扫描",
     "submit": "Automatic Scan",
     "fields": {
       "inbox": "Inbox",
-      "scanFrom": "Scan Inbox from Time"
+      "scanFrom": "从指定时间开始扫描收件箱"
     },
     "hint": {
-      "range": "The system will scan customers who have messaged the page from {from} until now.",
-      "beforeChoose": "After scanning, you must wait another 24 hours before you can use this feature again."
+      "range": "系统将扫描从 {from} 至今向该主页发过消息的客户。",
+      "beforeChoose": "扫描完成后，您需要再等待 24 小时才能再次使用此功能。"
     },
     "status": {
-      "idle": "No scan has been run yet for this inbox. Choose a start date and run your first Automatic Customer Scan.",
-      "running": "The system is performing an automatic scan; estimated completion time is {eta}.",
-      "nextScan": "Next scan time: {at}",
-      "finished": "The system completed the last customer scan request at {at}.",
-      "total": "Total customers scanned: {count}",
-      "waitCooldown": "You must wait another 24 hours before you can use this feature again.",
-      "failed": "The last scan failed. You can try again once the cooldown ends.",
-      "partial": "The last scan finished partially — some conversations could not be imported.",
+      "idle": "此收件箱尚未运行过扫描。请选择开始日期并运行您的第一次自动客户扫描。",
+      "running": "系统正在执行自动扫描，预计完成时间为 {eta}。",
+      "nextScan": "下次扫描时间：{at}",
+      "finished": "系统已于 {at} 完成上一次客户扫描请求。",
+      "total": "已扫描客户总数：{count}",
+      "waitCooldown": "您需要再等待 24 小时才能再次使用此功能。",
+      "failed": "上次扫描失败。冷却结束后您可以重试。",
+      "partial": "上次扫描部分完成 — 部分会话无法导入。",
       "cancelled": "上一次扫描在完成前已被取消。"
     },
     "errors": {
-      "contactScanFromTimeInvalid": "Scan-from time must be in the past.",
-      "contactScanInboxNotFound": "Inbox not found.",
-      "contactScanChannelUnsupported": "This channel does not support Automatic Customer Scan.",
-      "contactScanIntegrationDisconnected": "This inbox is not connected.",
-      "contactScanCooldown": "This inbox was scanned recently. Please wait before scanning again.",
-      "contactScanAlreadyRunning": "A scan is already running for this inbox.",
-      "contactScanForbidden": "You do not have permission to run an Automatic Customer Scan."
+      "contactScanFromTimeInvalid": "扫描起始时间必须早于当前时间。",
+      "contactScanInboxNotFound": "未找到收件箱。",
+      "contactScanChannelUnsupported": "此渠道不支持自动客户扫描。",
+      "contactScanIntegrationDisconnected": "此收件箱未连接。",
+      "contactScanCooldown": "此收件箱最近已扫描过。请稍后再扫描。",
+      "contactScanAlreadyRunning": "此收件箱已有扫描正在运行。",
+      "contactScanForbidden": "您没有运行自动客户扫描的权限。"
     },
     "histories": {
       "title": "Scan History",
@@ -7272,7 +7414,7 @@
         "failed": "Failed",
         "cancelled": "已取消"
       },
-      "empty": "No scans have been run yet."
+      "empty": "尚未运行任何扫描。"
     },
     "cancel": {
       "button": "取消扫描",
@@ -7640,7 +7782,7 @@
     "title": "投票管理器",
     "description": "开展投票或表决。您也可以用它来收集客户的意见。",
     "feature": "Poll",
-    "deleteDescription": "Deleting a poll also deletes its candidates and votes. This cannot be undone.",
+    "deleteDescription": "删除投票也会删除其候选项和投票记录。此操作无法撤销。",
     "list": {
       "startDate": "Start Date",
       "endDate": "End Date",
@@ -7649,36 +7791,36 @@
     },
     "getLink": {
       "title": "Get Link",
-      "description": "Share a link that opens a chat and starts the poll.",
+      "description": "分享一个可打开聊天并开始投票的链接。",
       "omnichannel": "Omnichannel",
-      "noInboxes": "No connected channels can open this poll yet.",
-      "loadError": "Could not load the links."
+      "noInboxes": "暂无可打开此投票的已连接渠道。",
+      "loadError": "无法加载链接。"
     },
     "form": {
       "createTitle": "Create poll",
       "editTitle": "Edit poll",
       "votingPeriod": "Voting period",
-      "imageRequired": "An image is required.",
+      "imageRequired": "必须提供图片。",
       "dateRangeInvalid": "结束日期必须晚于开始日期。",
-      "candidatesTitle": "Candidates or Options",
+      "candidatesTitle": "候选人或选项",
       "candidateNumber": "Candidate {number}",
       "moreOptions": "More Options",
-      "afterVoteFlow": "Flow to be sent after the user votes",
+      "afterVoteFlow": "用户投票后发送的流程",
       "afterVoteFlowNone": "None",
       "removeVotesTitle": "Remove candidates?",
-      "removeVotesDescription": "Deleting candidates also deletes their votes."
+      "removeVotesDescription": "删除候选项也会删除其投票记录。"
     },
     "analytics": {
       "title": "Analytics",
       "results": "Results",
-      "votesPerGender": "Votes per gender",
+      "votesPerGender": "各性别投票数",
       "totalVotes": "Total votes",
-      "noVotes": "No votes yet",
+      "noVotes": "暂无投票",
       "other": "Other",
       "male": "Male",
       "female": "Female",
       "unknown": "Unknown",
-      "loadError": "Could not load the analytics.",
+      "loadError": "无法加载分析数据。",
       "columns": {
         "name": "Name",
         "totalVotes": "Total votes",
@@ -8085,7 +8227,7 @@
       "delayMustBeZero": "所选的时机选项不支持延迟时间，请设为零。",
       "atLeastOneFieldRequired": "请至少填写一个字段。",
       "replyTextRequired": "请至少输入一条回复消息。",
-      "hideKeywordsRequired": "Enter at least one keyword to hide comments by keyword.",
+      "hideKeywordsRequired": "要按关键词隐藏评论，请至少输入一个关键词。",
       "hashtagsRequired": "请至少添加一个话题标签。"
     },
     "hideCommentsDescription": "只能隐藏您帖子下的顶级回复。",
@@ -8109,30 +8251,30 @@
     "loadPostsError": "无法加载贴文。你仍可手动输入 ID。"
   },
   "tiktokCommentAutomation": {
-    "title": "TikTok Comment Automation",
-    "description": "Automate replies, likes and hiding on comments under your TikTok videos.",
+    "title": "TikTok 评论自动化",
+    "description": "自动回复、点赞并隐藏您 TikTok 视频下的评论。",
     "create": "Create Automation",
     "replies": "Replies",
-    "empty": "No TikTok comment automations yet.",
-    "deliveryDelayNote": "TikTok delivers comment events within five minutes, so replies are not instant. Any reply delay you set is added on top of that.",
-    "trackCommentsOn": "Track comments on",
-    "publicReply": "Public reply to comment",
+    "empty": "暂无 TikTok 评论自动化。",
+    "deliveryDelayNote": "TikTok 会在五分钟内推送评论事件，因此回复并非即时。您设置的任何回复延迟会叠加在此之上。",
+    "trackCommentsOn": "跟踪评论范围",
+    "publicReply": "公开回复评论",
     "publicReplyDescription": "Send a public reply to matching TikTok comments. 最多 10 条文本消息(支持 spintax),每条作为单独的回复发布。",
     "replyMessage": "Reply message",
     "replyFlow": "Reply flow",
-    "replyAIAgent": "Reply AI Agent",
+    "replyAIAgent": "回复 AI 智能体",
     "includeKeywordsType": "Reply to",
-    "includeKeywords": "Keywords to match",
+    "includeKeywords": "匹配关键词",
     "excludeKeywords": "排除包含以下内容的评论",
-    "keywordsPlaceholder": "Type and press Enter...",
+    "keywordsPlaceholder": "输入后按 Enter...",
     "replyAfter": "Reply after",
     "replyAfterValue": "Value",
-    "specificPostIds": "Specific video IDs",
-    "postIdPlaceholder": "Enter video IDs and press Enter...",
-    "hideCommentsDescription": "Hidden comments stay visible to their author only.",
+    "specificPostIds": "指定视频 ID",
+    "postIdPlaceholder": "输入视频 ID 后按 Enter...",
+    "hideCommentsDescription": "被隐藏的评论仅对其作者可见。",
     "card": {
-      "targeting": "Targeting & Reply",
-      "filters": "Filters & Options",
+      "targeting": "目标与回复",
+      "filters": "筛选与选项",
       "hideComments": "Hide Comments",
       "replyTiming": "Reply Timing"
     },
@@ -8153,30 +8295,30 @@
     },
     "replyAfterType": {
       "immediately": "Immediately",
-      "seconds": "After X seconds",
-      "minutes": "After X minutes",
-      "hours": "After X hours",
-      "randomWithin3Minutes": "Random within 3 minutes",
-      "randomWithin5Minutes": "Random within 5 minutes",
-      "randomWithin10Minutes": "Random within 10 minutes",
-      "randomWithin20Minutes": "Random within 20 minutes",
-      "randomWithin30Minutes": "Random within 30 minutes",
-      "randomWithin60Minutes": "Random within 60 minutes"
+      "seconds": "X 秒后",
+      "minutes": "X 分钟后",
+      "hours": "X 小时后",
+      "randomWithin3Minutes": "3 分钟内随机",
+      "randomWithin5Minutes": "5 分钟内随机",
+      "randomWithin10Minutes": "10 分钟内随机",
+      "randomWithin20Minutes": "20 分钟内随机",
+      "randomWithin30Minutes": "30 分钟内随机",
+      "randomWithin60Minutes": "60 分钟内随机"
     },
     "options": {
-      "replyToNewContactsOnly": "Only reply to new contacts",
-      "replyOncePerUserPerPost": "Reply only once to each user per video",
-      "replyToUsersWhoCommentedOnOtherPosts": "Reply to users who commented on other videos",
-      "ignoreCommentReplies": "Don't reply to replies to comments",
-      "likeUserComment": "Like the user's comment"
+      "replyToNewContactsOnly": "仅回复新联系人",
+      "replyOncePerUserPerPost": "每个视频对每位用户仅回复一次",
+      "replyToUsersWhoCommentedOnOtherPosts": "回复在其他视频下评论过的用户",
+      "ignoreCommentReplies": "不回复评论的回复",
+      "likeUserComment": "点赞用户的评论"
     },
     "hide": {
-      "all": "Hide every comment",
-      "hasPhoneNumber": "Hide comments containing a phone number",
-      "hasLink": "Hide comments containing a link",
-      "hasKeywords": "Hide comments containing keywords",
-      "keywords": "Keywords to hide",
-      "showCommentsAfter": "Show hidden comments again after"
+      "all": "隐藏所有评论",
+      "hasPhoneNumber": "隐藏包含电话号码的评论",
+      "hasLink": "隐藏包含链接的评论",
+      "hasKeywords": "隐藏包含关键词的评论",
+      "keywords": "要隐藏的关键词",
+      "showCommentsAfter": "在以下时间后重新显示被隐藏的评论"
     },
     "showCommentsAfter": {
       "none": "Never",
@@ -8194,22 +8336,22 @@
       "10d": "10 days"
     },
     "validation": {
-      "postIdsMustBeEmptyForAll": "Video IDs must be empty when targeting all videos.",
-      "postIdsRequired": "Select at least one video ID when targeting specific videos.",
-      "keywordsMustBeEmptyForAll": "Keywords must be empty when matching all comments.",
-      "keywordsRequired": "Enter at least one keyword for the selected match type.",
-      "delayMustBePositive": "Delay value must be greater than zero.",
-      "delayMustBeZero": "Delay value must be zero for the selected timing option.",
-      "hideKeywordsRequired": "Enter at least one keyword to hide comments by keyword.",
-      "atLeastOneFieldRequired": "At least one field is required.",
+      "postIdsMustBeEmptyForAll": "针对所有视频时，视频 ID 必须为空。",
+      "postIdsRequired": "针对指定视频时，请至少选择一个视频 ID。",
+      "keywordsMustBeEmptyForAll": "匹配所有评论时，关键词必须为空。",
+      "keywordsRequired": "所选匹配类型至少需要输入一个关键词。",
+      "delayMustBePositive": "延迟值必须大于零。",
+      "delayMustBeZero": "所选时间选项的延迟值必须为零。",
+      "hideKeywordsRequired": "要按关键词隐藏评论，请至少输入一个关键词。",
+      "atLeastOneFieldRequired": "至少需要填写一个字段。",
       "replyTextRequired": "请至少输入一条回复消息。",
       "hashtagsRequired": "请至少添加一个话题标签。"
     },
-    "privateReply": "Private reply (Comment-to-Message)",
-    "privateReplyDescription": "Send a direct message to the commenter. TikTok only allows this for comments it flags as high intent, so it will not fire for every matching comment.",
-    "privateReplyMessage": "Private reply message",
-    "privateReplyHighIntentTitle": "TikTok decides which comments can be messaged",
-    "privateReplyHighIntentNotice": "Comment-to-Message must be enabled on the connected TikTok account, and the account must be a Business Account registered in Vietnam, Indonesia or Thailand. TikTok sends the direct message only for first-level comments it flags as high intent, within 48 hours, once per comment, and not if the commenter already messaged you in the past 24 hours.",
+    "privateReply": "私信回复（评论转消息）",
+    "privateReplyDescription": "向评论者发送私信。TikTok 仅允许对其标记为高意向的评论这样做，因此并非每条匹配的评论都会触发。",
+    "privateReplyMessage": "私信回复内容",
+    "privateReplyHighIntentTitle": "由 TikTok 决定哪些评论可以发送私信",
+    "privateReplyHighIntentNotice": "已连接的 TikTok 账号必须启用“评论转消息”，且该账号必须是在越南、印度尼西亚或泰国注册的企业账号。TikTok 仅会对其标记为高意向的一级评论发送私信，须在 48 小时内，每条评论仅一次，且如果评论者在过去 24 小时内已向您发过消息则不会发送。",
     "postHashtags": {
       "reconnectRequired": "此 TikTok 账号暂时无法读取视频描述，因此所有评论都会被跳过。请在 设置 → 渠道 → TikTok 中重新连接账号以授权。",
       "someAccountsReconnectRequired": "部分 TikTok 账号暂时无法读取视频描述，因此它们的评论会被跳过。请在 设置 → 渠道 → TikTok 中重新连接。"
@@ -8333,8 +8475,8 @@
     "flowModes": {
       "bookFromCustomField": "Book appointment",
       "checkAvailabilityFromCustomField": "Check availability",
-      "book": "Open booking page",
-      "checkAvailability": "Open availability page",
+      "book": "打开预约页面",
+      "checkAvailability": "打开可用时间页面",
       "cancel": "Cancel appointment"
     },
     "fields": {
@@ -8401,8 +8543,8 @@
       "confirmationFlowId": "确认流程",
       "cancellationFlowId": "取消流程",
       "externalConnectionId": "外部日历",
-      "externalEventTitleTemplate": "Event title template",
-      "externalEventDescriptionTemplate": "Event description template",
+      "externalEventTitleTemplate": "事件标题模板",
+      "externalEventDescriptionTemplate": "事件描述模板",
       "externalEventAttendeesTemplate": "Attendees template",
       "reminders": "提醒",
       "reminderTimingValue": "数值",
@@ -8410,7 +8552,7 @@
     },
     "placeholders": {
       "externalEventTitleTemplate": "Appointment: '{{booking_calendar}}'",
-      "externalEventDescriptionTemplate": "Add appointment details or variables",
+      "externalEventDescriptionTemplate": "添加预约详情或变量",
       "externalEventAttendeesTemplate": "one@example.com, another@example.com"
     },
     "externalEventDisclosure": "Template values and attendees are shared with the connected Google Calendar.",
@@ -8732,7 +8874,7 @@
     "channels": {
       "messenger": "Messenger",
       "instagram": "Instagram",
-      "instagramFacebook": "Instagram (Facebook login)",
+      "instagramFacebook": "Instagram（Facebook 登录）",
       "threads": "Threads",
       "tiktok": "TikTok",
       "whatsapp": "WhatsApp",
@@ -8871,51 +9013,51 @@
       "supportEnabledUntil": "已启用，至 {time}",
       "supportOff": "已关闭",
       "searchPlaceholder": "按名称、所有者邮箱或 ID 搜索",
-      "descriptionConsentDisabled": "All workspaces can be opened by platform administrators.",
+      "descriptionConsentDisabled": "平台管理员可以打开所有工作区。",
       "supportAccessible": "Accessible",
       "periodStart": "Period start",
       "periodEnd": "Period end",
       "requestedBy": "Requested by",
       "workspaceId": "Workspace ID",
       "language": "Language",
-      "planSnapshot": "Plan at deletion",
+      "planSnapshot": "删除时的套餐",
       "ownerQuota": "Owner quota",
       "usagePeriods": "Usage periods",
       "deletedTitle": "Deleted workspaces",
-      "deletedDescription": "Purge evidence for deleted workspaces.",
+      "deletedDescription": "已删除工作区的清除凭证。",
       "purgedAt": "Purged at",
-      "deletionRequestedAt": "Deletion requested at",
-      "scheduledDeletionAt": "Scheduled deletion at",
+      "deletionRequestedAt": "删除请求时间",
+      "scheduledDeletionAt": "计划删除时间",
       "evidence": "Evidence",
       "usage": "Usage snapshot",
       "members": "Members",
       "notAvailable": "Not available",
       "createButton": "Create workspace",
-      "createTitle": "Create workspace for an owner",
-      "createDescription": "Creates a workspace for the owner's email, adding any member emails you list. A new email gets a mailed temporary password.",
+      "createTitle": "为所有者创建工作区",
+      "createDescription": "为所有者的电子邮件创建工作区，并添加您列出的所有成员邮箱。新邮箱将收到邮件发送的临时密码。",
       "ownerEmail": "Owner email",
       "memberEmails": "Member emails",
-      "membersHint": "Every member gets the permissions selected below. New emails get a mailed temporary password.",
-      "createdSummary": "Workspace created for {ownerEmail} — {memberCount} member(s) added, {newAccountCount} new account(s) emailed a temporary password."
+      "membersHint": "每位成员都将获得下方所选的权限。新邮箱将收到邮件发送的临时密码。",
+      "createdSummary": "已为 {ownerEmail} 创建工作区 — 已添加 {memberCount} 名成员，已向 {newAccountCount} 个新账号发送临时密码邮件。"
     },
     "admins": {
       "title": "Platform administrators",
-      "description": "Manage users who can access the platform administration console.",
-      "addTitle": "Add platform administrator",
-      "addDescription": "Grant platform administration access to a root-tenant user.",
+      "description": "管理可访问平台管理控制台的用户。",
+      "addTitle": "添加平台管理员",
+      "addDescription": "向根租户用户授予平台管理访问权限。",
       "addButton": "Add administrator",
       "role": "Role",
-      "bootstrap": "Environment bootstrap administrator",
+      "bootstrap": "环境引导管理员",
       "roles": {
         "superAdmin": "Super admin",
         "support": "Support"
       },
       "remove": "Remove administrator",
-      "empty": "No platform administrators are configured.",
-      "added": "Platform administrator added.",
-      "removed": "Platform administrator removed.",
-      "addError": "Could not add the platform administrator.",
-      "removeError": "Could not remove the platform administrator."
+      "empty": "尚未配置平台管理员。",
+      "added": "已添加平台管理员。",
+      "removed": "已移除平台管理员。",
+      "addError": "无法添加平台管理员。",
+      "removeError": "无法移除平台管理员。"
     },
     "auditLogs": {
       "title": "平台审计日志",
@@ -8933,6 +9075,82 @@
     "aiSettings": {
       "title": "AI Settings",
       "description": "Central Vertex AI configuration every workspace's AI agents inherit."
+    },
+    "license": {
+      "title": "License",
+      "description": "您的企业许可证、其资源限制和当前使用情况。",
+      "statusTitle": "License status",
+      "state": "State",
+      "contractEnd": "Contract end",
+      "tokenExpiry": "Token expires",
+      "delivery": "Delivery",
+      "lastRefresh": "Last refresh",
+      "never": "Never",
+      "installationId": "Installation ID",
+      "states": {
+        "valid": "Valid",
+        "grace": "Grace period",
+        "expired": "Expired",
+        "invalid": "Invalid",
+        "missing": "Missing"
+      },
+      "deliveryModes": {
+        "online": "Online",
+        "offline": "Offline"
+      },
+      "usageTitle": "使用量与限制",
+      "usageDescription": "限制适用于整个部署。资源在达到 100% 时停止；使用量指标在 80% 时发出警告，在 110% 时停止。",
+      "metrics": {
+        "workspaces": "Workspaces",
+        "channels": "Channels",
+        "teamMembers": "Seats",
+        "mac": "月活跃联系人",
+        "botMessages": "机器人消息（累计）",
+        "monthlyBotMessages": "机器人消息（每月）"
+      },
+      "health": {
+        "ok": "OK",
+        "warn": "Near limit",
+        "blocked": "Limit reached",
+        "unlimited": "Unlimited"
+      },
+      "notEnforced": "Not enforced: license expired",
+      "manageTitle": "Manage license",
+      "checkUpdate": "检查许可证更新",
+      "exportUsage": "Export usage",
+      "refreshOutcome": "许可证刷新：{outcome}",
+      "pasteDescription": "离线部署：请粘贴您收到的新许可证令牌。它必须属于同一许可证。",
+      "pastePlaceholder": "粘贴许可证令牌",
+      "pasteButton": "Apply token",
+      "pasteStored": "许可证令牌已应用",
+      "pasteRejected": {
+        "invalid": "此令牌无效或已过期。",
+        "different_license": "此令牌属于另一个许可证。",
+        "not_newer": "此令牌并不比当前令牌更新。",
+        "no_license_key": "未配置 LICENSE_KEY。",
+        "not_enterprise": "许可证仅适用于企业版。"
+      },
+      "redeemed": "许可证代码已兑换。",
+      "redeemFailed": "无法兑换该代码（{reason}）。",
+      "redeemedNotStored": "代码已应用，但新的许可证密钥未保存。请使用“检查许可证更新”。",
+      "refreshFailed": "许可证刷新失败（{reason}）。",
+      "refreshSuperseded": "已在使用更新的许可证密钥。",
+      "redeemPlaceholder": "License code",
+      "redeemButton": "Redeem code",
+      "buyMore": "Buy more",
+      "buyPack": "Buy",
+      "noPacks": "目前没有可用的容量包。",
+      "buyFailed": "无法开始结账（{reason}）。",
+      "superseded": "此许可证已被替换。请粘贴新的许可证密钥以继续使用企业版功能。"
+    },
+    "licenseNotices": {
+      "expiring": "Your license ends on {endsAt}. Renew it before then: enterprise features, including SSO sign-in, stop when the grace period ends on {graceEndsAt}.",
+      "grace": "Your license has expired and is in its grace period. Enterprise features, including SSO sign-in, stop on {graceEndsAt}.",
+      "expired": "Your license has expired. Enterprise features are off and license limits are not enforced.",
+      "refreshFailing": "License refresh has been failing since {since}. Check that this server can reach the license server.",
+      "limitWarn": "{metric}: {used} of {limit} used, close to the license limit.",
+      "limitBlocked": "{metric}: license limit reached ({used} of {limit}). New ones are refused.",
+      "manage": "Manage license"
     }
   },
   "platformCredentials": {
@@ -9069,17 +9287,17 @@
   "connectSessionPage": {
     "metadataTitle": "Connecting…",
     "processingTitle": "Finishing up…",
-    "processingDescription": "You can close this window. The application that started this connection will finish setting things up shortly.",
+    "processingDescription": "您可以关闭此窗口。发起此连接的应用程序将很快完成设置。",
     "completedTitle": "Connected!",
-    "completedDescription": "You can close this window now.",
+    "completedDescription": "您现在可以关闭此窗口。",
     "failedTitle": "Connection failed.",
-    "failedDescription": "Something went wrong while connecting. Please try again from the application that started this.",
+    "failedDescription": "连接时出了点问题。请从发起此连接的应用程序重试。",
     "cancelledTitle": "Connection cancelled.",
-    "cancelledDescription": "You can close this window.",
-    "expiredTitle": "This link has expired.",
-    "expiredDescription": "Please start the connection again from the application that started this.",
-    "invalidTitle": "This link is no longer valid.",
-    "invalidDescription": "This connection link is invalid or has already been used."
+    "cancelledDescription": "您可以关闭此窗口。",
+    "expiredTitle": "此链接已过期。",
+    "expiredDescription": "请从发起此连接的应用程序重新开始连接。",
+    "invalidTitle": "此链接已失效。",
+    "invalidDescription": "此连接链接无效或已被使用。"
   },
   "templatesPublicPage": {
     "invalidTitle": "此链接已不再可用。",
@@ -10367,7 +10585,7 @@
       "success": "对话已交还给 AI 助手"
     },
     "composer": {
-      "aiStandbyHint": "Replying takes over this conversation from the AI assistant.",
+      "aiStandbyHint": "回复将从 AI 助手接管此会话。",
       "title": "您处于待命状态（仅监听）",
       "description": "第三方合作伙伴正在处理此会话。消息框已锁定，以避免重复回复。",
       "takeOver": "接管",
@@ -10386,8 +10604,9 @@
       "selfHandling": "您现在正在处理此会话",
       "takenOver": "您已接管此会话",
       "released": "对话已释放",
-      "passed": "对话已转交给升级处理合作伙伴",
-      "serviceRejected": "消息未发送：{owner} 正在处理此对话"
+      "passed": "对话已转交给其他应用",
+      "serviceRejected": "消息未发送：{owner} 正在处理此对话",
+      "botTookOver": "机器人已接管此聊天"
     },
     "context": {
       "title": "对话上下文",
@@ -10650,7 +10869,7 @@
       "NavigationList": "导航列表",
       "Footer": "Footer 按钮",
       "Form": "表单",
-      "If": "If / Else",
+      "If": "如果 / 否则",
       "Switch": "Switch"
     },
     "actions": {
@@ -10903,8 +11122,7 @@
       "finish": "结束",
       "resetPoints": "重置积分",
       "triggerRewards": "发放奖励",
-      "viewParticipants": "查看参与者",
-      "copyLink": "复制公开链接"
+      "viewParticipants": "查看参与者"
     },
     "confirm": {
       "publishTitle": "发布此排行榜？",
@@ -12064,7 +12282,7 @@
       "paymentProviderInUse": "仍有未完成的订单需要此 Stripe 账户。请先完成或取消这些订单。"
     },
     "platform": {
-      "connectClientId": "Connect client ID",
+      "connectClientId": "Connect 客户端 ID",
       "connectClientIdHint": "来自 Stripe Dashboard → Settings → Connect → Onboarding options → OAuth(以 ca_ 开头)。商店通过它连接各自的 Stripe 账户。",
       "redirectUri": "Redirect URI",
       "webhookReady": "商店可以连接 Stripe,其付款会自动确认。",
@@ -12500,9 +12718,9 @@
   },
   "oauthConsent": {
     "title": "Authorize {clientName}",
-    "description": "This application is requesting access to your workspace.",
+    "description": "此应用程序正在请求访问您的工作区。",
     "permissionsTitle": "Requested permissions",
-    "signedInAs": "Signed in as",
+    "signedInAs": "已登录身份",
     "approve": "Approve",
     "deny": "Deny",
     "failed": "无法完成授权。请重试。",
@@ -12513,7 +12731,7 @@
   },
   "chatbotxMcp": {
     "title": "MCP 连接器",
-    "streamableUrl": "Streamable HTTP URL",
+    "streamableUrl": "可流式 HTTP URL",
     "sseUrl": "旧版 SSE URL",
     "guide": {
       "title": "连接 MCP 客户端",
@@ -12648,10 +12866,10 @@
   },
   "connectionStatus": {
     "column": "Status",
-    "reconnecting": "The provider is reconnecting this account. Messages are held until it finishes.",
-    "accessRemoved": "The provider removed access to this account. Reconnect to resume.",
+    "reconnecting": "提供商正在重新连接此账号。在完成之前消息会被暂存。",
+    "accessRemoved": "提供商已移除对此账号的访问权限。请重新连接以恢复。",
     "needsReconnect": "Reconnect required.",
-    "inactive": "This channel is inactive."
+    "inactive": "此渠道未启用。"
   },
   "inbox": {
     "createAppointment": {
@@ -12766,7 +12984,7 @@
   },
   "accountDeletion": {
     "title": "Delete account",
-    "description": "Your owned workspaces will be deleted with your account.",
+    "description": "您拥有的工作区将随您的账号一起被删除。",
     "workspacesTitle": "将被删除的工作区",
     "noWorkspaces": "您没有任何工作区。",
     "warningGracePeriod": "删除将在 24 小时宽限期后开始。",
@@ -12775,78 +12993,81 @@
     "signedInAs": "已登录为 {email}",
     "confirmationLabel": "确认",
     "confirmationHint": "输入 <code>DELETE</code> 以确认。",
-    "confirmationError": "Type DELETE exactly to confirm.",
-    "supportRequired": "Contact support to delete this reseller account.",
+    "confirmationError": "请准确输入 DELETE 以确认。",
     "submit": "Delete account",
     "cancel": "取消",
     "backToSignIn": "返回登录",
-    "receivedTitle": "Deletion request received",
-    "receivedDescription": "Your account and owned workspaces are scheduled for deletion."
+    "receivedTitle": "已收到删除请求",
+    "receivedDescription": "您的账号及所拥有的工作区已被安排删除。",
+    "resellerDescription": "您的经销商账号、您拥有的工作区以及经销商名下的所有子账号都将被删除。",
+    "warningReseller": "您经销商名下的所有子账号及其所有数据（工作区、联系人、会话、渠道等）都将被永久删除。您的子账号用户将失去访问权限。",
+    "moreWorkspaces": "以及另外 {count} 个"
   },
   "account": {
     "title": "Account settings",
-    "description": "Manage your profile and account settings.",
+    "description": "管理您的个人资料和账号设置。",
     "backToWorkspaces": "Workspaces",
     "profile": {
       "title": "Profile",
-      "description": "Update your name and profile image."
+      "description": "更新您的姓名和头像。"
     },
-    "emailReadOnly": "Email can't be changed",
+    "emailReadOnly": "电子邮件无法更改",
     "dangerZone": {
       "title": "Danger zone",
-      "description": "Deletes your account and the {count, plural, =0 {0 workspaces} one {# workspace} other {# workspaces}} you own.",
-      "openSettings": "Delete account"
+      "description": "删除您的账号以及您拥有的 {count, plural, =0 {0 个工作区} one {# 个工作区} other {# 个工作区}}。",
+      "openSettings": "Delete account",
+      "resellerDescription": "Deletes your account, the {count, plural, =0 {0 workspaces} one {# workspace} other {# workspaces}} you own, and every sub-account of your reseller with all of their data."
     }
   },
   "integrationLine": {
     "channelIdLabel": "Channel ID",
     "channelSecretLabel": "Channel secret",
-    "credentialsHelp": "Find both values in the LINE Developers console: open your Messaging API channel and go to Basic settings.",
-    "webhookNotEnabled": "LINE is not delivering messages yet. In LINE Official Account Manager, turn on \"Use webhook\" and turn off \"Auto-reply messages\", then press Test webhook.",
+    "credentialsHelp": "在 LINE Developers 控制台中查找这两个值：打开您的 Messaging API 渠道，进入“Basic settings”。",
+    "webhookNotEnabled": "LINE 尚未投递消息。请在 LINE Official Account Manager 中开启“Use webhook”并关闭“Auto-reply messages”，然后点击 Test webhook。",
     "webhookReplaced": "The webhook URL previously set on this LINE channel ({url}) was replaced with Wesal One's.",
     "testWebhook": "Test webhook",
-    "testWebhookSuccess": "LINE webhook is working.",
-    "webhookTestFailed": "LINE's webhook test failed: {reason}",
+    "testWebhookSuccess": "LINE Webhook 工作正常。",
+    "webhookTestFailed": "LINE 的 Webhook 测试失败：{reason}",
     "continue": "Continue",
     "errors": {
-      "channelHidden": "LINE is not available for this workspace.",
-      "credentialsRejected": "Invalid LINE Channel ID or Channel secret.",
-      "webhookRejected": "LINE rejected the webhook URL. Please try again later or contact support.",
-      "providerUnavailable": "LINE is temporarily unavailable. Please try again in a moment."
+      "channelHidden": "此工作区无法使用 LINE。",
+      "credentialsRejected": "LINE 渠道 ID 或渠道密钥无效。",
+      "webhookRejected": "LINE 拒绝了该 Webhook URL。请稍后重试或联系支持。",
+      "providerUnavailable": "LINE 暂时不可用。请稍后重试。"
     }
   },
   "contactSync": {
-    "menu": "Sync with AhaChat",
-    "title": "Sync with AhaChat",
-    "description": "Quickly get contacts, tags and custom fields from AhaChat for your connected pages found there.",
+    "menu": "与 AhaChat 同步",
+    "title": "与 AhaChat 同步",
+    "description": "为您在 AhaChat 中已有的已连接主页，快速获取联系人、标签和自定义字段。",
     "start": "Start sync",
-    "empty": "Connect a Messenger, Instagram, Zalo or Telegram page first.",
-    "noneInAhachat": "None of your connected pages exist in AhaChat.",
-    "cooldown": "One sync every 4 hours. Next from {time}.",
+    "empty": "请先连接 Messenger、Instagram、Zalo 或 Telegram 主页。",
+    "noneInAhachat": "您已连接的主页都不在 AhaChat 中。",
+    "cooldown": "每 4 小时可同步一次。下次可同步时间：{time}。",
     "options": {
       "syncTags": "Sync tags",
-      "syncCustomFields": "Sync custom fields",
-      "overwriteExisting": "Overwrite existing data",
-      "hint": "With overwrite off, only missing data is filled. Tags are never removed and empty values never clear data."
+      "syncCustomFields": "同步自定义字段",
+      "overwriteExisting": "覆盖现有数据",
+      "hint": "关闭覆盖时，仅填充缺失的数据。标签不会被移除，空值也不会清除数据。"
     },
     "advanced": {
       "show": "Edit mappings",
       "hide": "Hide mappings"
     },
     "mapping": {
-      "auto": "Match by name",
+      "auto": "按名称匹配",
       "saved": "Mappings saved",
       "tags": "Tags",
       "fields": "Custom fields",
-      "noTags": "This page has no tags.",
-      "noFields": "This page has no custom fields.",
-      "typeMismatch": "Type differs: values are skipped.",
+      "noTags": "此主页没有标签。",
+      "noFields": "此主页没有自定义字段。",
+      "typeMismatch": "类型不同：这些值将被跳过。",
       "save": "Save mappings"
     },
     "progress": {
       "title": "Sync progress",
       "source": "Source",
-      "counts": "{created} created · {updated} updated · {skipped} skipped · {failed} failed",
+      "counts": "已创建 {created} · 已更新 {updated} · 已跳过 {skipped} · 失败 {failed}",
       "skippedValues": "已跳过 {count} 个自定义字段值（类型不兼容或值无效）",
       "cancel": "Cancel sync",
       "done": "Done",
@@ -12855,9 +13076,9 @@
       "finished": "finished {time}"
     },
     "ineligible": {
-      "notInAhachat": "Not in AhaChat",
-      "pageAmbiguous": "Matches several AhaChat pages",
-      "ahachatUnavailable": "AhaChat unavailable. Try again."
+      "notInAhachat": "不在 AhaChat 中",
+      "pageAmbiguous": "匹配多个 AhaChat 主页",
+      "ahachatUnavailable": "AhaChat 不可用。请重试。"
     },
     "status": {
       "pending": "Waiting",
@@ -12869,31 +13090,31 @@
       "cancelled": "Cancelled"
     },
     "runErrors": {
-      "inboxUnavailable": "The inbox was disconnected.",
-      "sourceUnavailable": "AhaChat returned unexpected data.",
-      "sourceDisconnected": "The AhaChat page was removed.",
-      "pageLimitReached": "Stopped at the per-page limit.",
-      "maxAttempts": "Stopped after repeated failures.",
-      "channelUnsupported": "Contacts of this channel can no longer be synced.",
-      "pageNotFound": "The page was removed from AhaChat."
+      "inboxUnavailable": "收件箱已断开连接。",
+      "sourceUnavailable": "AhaChat 返回了意外的数据。",
+      "sourceDisconnected": "AhaChat 主页已被移除。",
+      "pageLimitReached": "已在单个主页的上限处停止。",
+      "maxAttempts": "多次失败后已停止。",
+      "channelUnsupported": "此渠道的联系人已无法再同步。",
+      "pageNotFound": "该主页已从 AhaChat 中移除。"
     },
     "errors": {
-      "alreadyRunning": "A sync is already running in this workspace.",
-      "cooldown": "You can sync once every 4 hours.",
-      "noSources": "Choose at least one page.",
-      "tooManySources": "Too many pages in one sync.",
-      "sourceNotEligible": "One of the pages cannot be synced.",
-      "mappingInvalid": "Some mappings are invalid.",
-      "forbidden": "Only a workspace admin can sync contacts from AhaChat.",
-      "generic": "Something went wrong. Try again.",
-      "sourceUnavailable": "AhaChat could not be reached. Try again shortly.",
-      "notConfigured": "The AhaChat sync is not set up on this server."
+      "alreadyRunning": "此工作区已有同步正在运行。",
+      "cooldown": "每 4 小时只能同步一次。",
+      "noSources": "请至少选择一个主页。",
+      "tooManySources": "单次同步的主页过多。",
+      "sourceNotEligible": "其中一个主页无法同步。",
+      "mappingInvalid": "部分映射无效。",
+      "forbidden": "只有工作区管理员才能从 AhaChat 同步联系人。",
+      "generic": "出了点问题。请重试。",
+      "sourceUnavailable": "无法连接 AhaChat。请稍后重试。",
+      "notConfigured": "此服务器尚未设置 AhaChat 同步。"
     },
     "history": {
       "open": "Sync history",
-      "title": "AhaChat sync history",
+      "title": "AhaChat 同步历史",
       "run": "Sync details",
-      "empty": "No syncs yet.",
+      "empty": "暂无同步记录。",
       "columns": {
         "pages": "Pages",
         "created": "Created",
@@ -12904,34 +13125,34 @@
       }
     },
     "followUp": {
-      "statusLine": "History sync: {status}",
-      "pending": "History syncs after this import",
-      "linked": "History sync started",
-      "cancelled": "Cancelled: the page was disconnected",
-      "channelUnavailable": "Not started: the page is no longer connected",
-      "superseded": "A newer import of this page syncs history",
-      "workspaceUnavailable": "Not started: the workspace is unavailable",
-      "expired": "Not started: it waited too long",
+      "statusLine": "历史同步：{status}",
+      "pending": "本次导入后将同步历史记录",
+      "linked": "历史同步已开始",
+      "cancelled": "已取消：主页已断开连接",
+      "channelUnavailable": "未开始：主页已不再连接",
+      "superseded": "此主页较新的导入将同步历史记录",
+      "workspaceUnavailable": "未开始：工作区不可用",
+      "expired": "未开始：等待时间过长",
       "retry": "Retry",
-      "retried": "History sync starts shortly"
+      "retried": "历史同步即将开始"
     },
     "source": {
-      "mapsTo": "{channel} → AhaChat: {page}"
+      "mapsTo": "{channel} → AhaChat：{page}"
     }
   },
   "ahachatImport": {
-    "dialogTitle": "Use data from AhaChat?",
-    "dialogDescription": "{page} is already on AhaChat. Use its data so contacts arrive right away and the history sync runs faster.",
+    "dialogTitle": "使用来自 AhaChat 的数据？",
+    "dialogDescription": "{page} 已在 AhaChat 上。使用其数据可让联系人立即到位，并加快历史同步。",
     "importFirst": "Use AhaChat",
     "historyOnly": "Skip AhaChat",
-    "panelDescription": "Contacts, tags and custom fields come from AhaChat; history syncs on its own.",
+    "panelDescription": "联系人、标签和自定义字段来自 AhaChat；历史记录会自行同步。",
     "errors": {
-      "unknown": "Couldn't start the AhaChat import. Try again later.",
-      "historyNotStarted": "Couldn't start the import or the history sync. Try again later."
+      "unknown": "无法开始 AhaChat 导入。请稍后重试。",
+      "historyNotStarted": "无法开始导入或历史同步。请稍后重试。"
     },
     "badge": {
       "onAhachat": "On AhaChat",
-      "selected": "Uses AhaChat data"
+      "selected": "使用 AhaChat 数据"
     }
   },
   "conversationPages": {
@@ -12955,7 +13176,9 @@
     "choose": "选择颜色",
     "presetLabel": "选择颜色 {color}",
     "previewLabel": "主题色预览",
-    "previewPlaceholder": "标签名称"
+    "previewPlaceholder": "标签名称",
+    "none": "无",
+    "noneHint": "没有颜色的标签不会显示在收件箱输入框上方。"
   },
   "composerTags": {
     "title": "标签",
@@ -12965,7 +13188,6 @@
     "collapse": "收起",
     "loadMore": "加载更多",
     "loadError": "无法加载标签。",
-    "empty": "还没有标签。请在“标签”页面创建标签。",
     "noMatch": "没有与搜索匹配的标签。",
     "addFailed": "无法添加标签“{name}”。",
     "removeFailed": "无法移除标签“{name}”。",
@@ -13162,7 +13384,8 @@
       "comments": "评论",
       "reactions": "反应",
       "shares": "分享",
-      "phones": "含电话号码的评论"
+      "phones": "含电话号码的评论",
+      "unknown": "未提供"
     },
     "tabs": {
       "posts": "帖子",
@@ -13287,13 +13510,16 @@
         "saved": "发布时间已保存。",
         "reflowMoved": "{count, plural, one {队列中的 # 篇帖子已移到新的时间。} other {队列中的 # 篇帖子已移到新的时间。}}",
         "reflowDetached": "{count, plural, one {队列中的 # 篇帖子已没有可用的发布时间。它们保留原时间，但不再在队列中（改为自定义时间）。} other {队列中的 # 篇帖子已没有可用的发布时间。它们保留原时间，但不再在队列中（改为自定义时间）。}}"
-      }
+      },
+      "noneConnected": "尚未连接任何 {network} 账号。",
+      "tiktokInboxHint": "连接账号的评论和消息。发布账号单独管理。",
+      "addPublishingAccount": "添加发布账号"
     },
     "detail": {
       "title": "帖子详情",
       "caption": "正文",
       "metrics": "互动",
-      "metricsUnavailable": "此渠道不提供这些数据。",
+      "metricsUnavailable": "显示为 — 的数字尚未由该渠道提供。",
       "views": "浏览量",
       "settings": "评论设置",
       "settingsHint": "这些设置适用于此帖子的新评论，已有评论不会改变。",
@@ -13733,7 +13959,8 @@
         "rateLimited": "渠道要求降低速度。请几分钟后重试。",
         "failed": "导出失败，请重试。"
       }
-    }
+    },
+    "untitledPost": "{network} {type} · {id}"
   },
   "socialAccounts": {
     "errors": {
@@ -14432,7 +14659,8 @@
       "dataDeletionTitle": "Data deletion | Wesal One",
       "dataDeletionDescription": "How to request deletion of your data from Wesal One.",
       "channelsTitle": "Channels | Wesal One",
-      "channelsDescription": "WhatsApp, Messenger and Instagram through Meta's official integration."
+      "channelsDescription": "WhatsApp, Messenger and Instagram through Meta's official integration.",
+      "brand": "Wesal One"
     },
     "nav": {
       "features": "Features",
@@ -15227,7 +15455,23 @@
               "Wesal One is a Meta-approved Tech Provider and connects WhatsApp, Messenger and Instagram through Meta's official APIs and in line with Meta's Platform Terms."
             ]
           }
-        ]
+        ],
+        "entity": {
+          "businessesLabel": "Registered businesses",
+          "emailLabel": "Email",
+          "locationLabel": "Location",
+          "nameLabel": "Name",
+          "nameValue": "Wesal One (وصال ون)",
+          "title": "Company"
+        },
+        "founder": {
+          "bio": "A trader from Sana'a who started out in clothing and fabric shops and went on to run fabric and car businesses. Watching customers slip away because replies came too late, he built an AI employee for his own store, Pride, and once it had proven itself founded Wesal One to offer it to businesses across the Arab world.",
+          "linkedin": "LinkedIn",
+          "name": "Sadeq Hussein Saleh Alotumi",
+          "role": "Founder",
+          "title": "Founder"
+        },
+        "storyCount": "Today more than {count} businesses have signed up."
       },
       "trust": {
         "eyebrow": "Trust center",
@@ -15287,7 +15531,21 @@
         "emailValue": "support@wesal.one",
         "emailAction": "Send an email",
         "hoursTitle": "Support hours",
-        "hoursValue": "The AI employee is available 24/7; human support during business hours."
+        "hoursValue": "The AI employee is available 24/7; human support during business hours.",
+        "addressTitle": "Address",
+        "addressValue": "Sana'a, Yemen",
+        "form": {
+          "contact": "Phone or email",
+          "contactLine": "Reach me at: {contact}",
+          "greeting": "Hello Wesal One, this is {name}.",
+          "intro": "Write your message and we will get back to you as soon as we can.",
+          "message": "Your message",
+          "name": "Name",
+          "sendEmail": "Send by email",
+          "sendWhatsapp": "Send on WhatsApp",
+          "subject": "Message from the Wesal One website",
+          "title": "Send us a message"
+        }
       },
       "privacy": {
         "eyebrow": "Privacy",
@@ -15533,6 +15791,1944 @@
           "meta": "WhatsApp · Institute"
         }
       ]
+    }
+  },
+  "platformSignup": {
+    "title": "自助注册",
+    "label": "允许自助注册",
+    "description": "关闭后，陌生人无法通过任何方式在您的域名上创建账户：邮箱、魔法链接、Google/Facebook、SSO 或邀请链接。只能添加您从门户创建的子账户。现有账户仍可正常登录。"
+  },
+  "conversionImport": {
+    "template": {
+      "sheetName": "转化事件",
+      "eventId": "事件ID",
+      "eventName": "事件",
+      "eventTime": "事件时间",
+      "psid": "PSID",
+      "phone": "电话",
+      "email": "电子邮件",
+      "orderId": "订单ID",
+      "orderNumber": "店铺订单号",
+      "value": "金额",
+      "currency": "币种"
+    }
+  },
+  "conversions": {
+    "destinations": {
+      "add": "添加目标",
+      "addEmpty": "所有目标都已连接。",
+      "autoSendValue": "{total} 个中 {enabled} 个已开启",
+      "chips": {
+        "all": "全部"
+      },
+      "clearFilters": "清除筛选",
+      "columns": {
+        "adCustomers": "广告客户（30 天）",
+        "destination": "目标",
+        "failed": "失败",
+        "lastSent": "最近发送",
+        "sent": "已发送"
+      },
+      "empty": {
+        "cta": "连接渠道",
+        "description": "连接 Messenger、Instagram 或 WhatsApp，上报广告转化。",
+        "title": "暂无目标"
+      },
+      "filteredEmpty": "没有符合这些筛选条件的目标",
+      "openGoogleSettings": "打开 Google Ads 设置",
+      "readyHelp": "“正在上报”表示过去 30 天内至少发送过一个事件。",
+      "search": "搜索目标",
+      "filterLabel": "按状态筛选目标",
+      "noRules": "没有规则",
+      "actions": {
+        "menu": "{name} 的操作",
+        "edit": "编辑连接",
+        "addRule": "添加发送规则",
+        "continueSetup": "继续设置"
+      },
+      "addRule": "添加规则",
+      "suggestion": "建议："
+    },
+    "disabled": {
+      "expired": "您的试用已到期。请升级后使用。",
+      "noPermission": "您没有执行此操作的权限。",
+      "superAdminRequired": "只有工作区管理员可以执行此操作。",
+      "limitedContacts": "导入需要访问所有联系人。"
+    },
+    "disconnect": {
+      "description": "将停止所有发送，包括自动发送。历史记录、规则和 Meta 数据集会保留。"
+    },
+    "drawer": {
+      "failed": "失败",
+      "lastSent": "最近一次事件发送于 {when}",
+      "neverSent": "尚未发送任何事件",
+      "sent": "已发送",
+      "stepStatus": {
+        "actionNeeded": "需要处理",
+        "blocked": "正在等待上一步",
+        "done": "完成",
+        "waiting": "等待中",
+        "recommended": "推荐"
+      },
+      "technical": {
+        "customTitle": "使用我自己的数据集 ID 和令牌",
+        "dataset": "数据集 ID",
+        "method": "连接方式",
+        "methodChannelLogin": "渠道自身的登录",
+        "methodDedicatedToken": "为 Conversions 保存的令牌",
+        "lastEdited": "最近更改",
+        "editorApi": "API",
+        "datasetSave": "使用此数据集",
+        "datasetSaved": "数据集已更新。",
+        "datasetTitle": "使用其他数据集 ID",
+        "datasetWarning": "今后的事件将发送到此数据集。",
+        "title": "技术详情",
+        "methodFacebookLogin": "用于转化的 Facebook 登录",
+        "methodCustomDataset": "你自己的数据集 ID 和访问令牌"
+      }
+    },
+    "error": {
+      "actionFailed": "出了点问题，请重试。",
+      "loadFailed": "无法加载。"
+    },
+    "event": {
+      "custom": "自定义事件",
+      "googleConversion": "Google Ads 转化"
+    },
+    "fix": {
+      "addRule": "添加规则",
+      "notifyAdmin": "询问管理员",
+      "reconnect": "重新连接",
+      "retryConnect": "重试",
+      "sendTest": "发送测试",
+      "turnOffTestMode": "关闭测试模式",
+      "viewEvents": "查看错误"
+    },
+    "kind": {
+      "google": "Google Ads",
+      "instagram": "Instagram",
+      "messenger": "Messenger 主页",
+      "whatsapp": "WhatsApp"
+    },
+    "outcome": {
+      "channelUnsupported": "此登录类型不可用",
+      "connectFailed": "连接失败",
+      "highFailureRate": "许多事件发送失败",
+      "neverTested": "尚未测试",
+      "noSendingSource": "添加发送规则",
+      "reconnect": "需要重新连接",
+      "testFailed": "上次测试失败",
+      "testModeOn": "测试模式已开启",
+      "whatsappNotConfigured": "暂不可用"
+    },
+    "overview": {
+      "attention": {
+        "adCustomers": "{count, plural, one {本周 # 位广告客户} other {本周 # 位广告客户}}"
+      },
+      "empty": {
+        "connect": "连接目标",
+        "description": "将聊天中的购买和潜在客户上报，让您的广告找到更多类似客户。",
+        "title": "向 Meta 上报您的成果"
+      },
+      "filters": {
+        "days": "{count} 天",
+        "destinationCount": "{count, plural, one {# 个目标} other {# 个目标}}",
+        "destinationLimit": "最多 {count} 个目标。",
+        "platform": "平台",
+        "platformAll": "所有平台",
+        "platformMeta": "Meta",
+        "range": "时间段"
+      },
+      "results": {
+        "byEvent": "按事件",
+        "bySource": "按来源",
+        "daily": "每日已发送与失败",
+        "failed": "失败",
+        "leads": "潜在客户",
+        "noEvents": "此时间段内没有事件。",
+        "partial": "部分数据缺失",
+        "purchases": "购买",
+        "sent": "已发送",
+        "title": "成果",
+        "value": "价值",
+        "vsPrevious": "与上一时间段对比"
+      },
+      "strip": {
+        "summary": "{total} 个目标中 {ready} 个正在上报",
+        "title": "目标状态"
+      },
+      "viewAll": "查看全部（{count}）",
+      "worth": {
+        "adCustomers": "{count, plural, one {# 位广告客户} other {# 位广告客户}}",
+        "description": "这些目标有来自广告的客户，但尚未连接。",
+        "title": "值得连接",
+        "viewAll": "查看全部"
+      }
+    },
+    "reasonHelp": {
+      "connectFailed": "上次连接尝试失败。请重试。",
+      "highFailureRate": "过去 24 小时内有许多事件失败。",
+      "reconnect": "Meta 权限已过期。请重新连接以继续发送。",
+      "testFailed": "上次测试发送失败。",
+      "testModeOn": "测试模式已开启。Meta 仍会使用这些事件。测试后请关闭。"
+    },
+    "rule": {
+      "contactInfo": {
+        "email": "电子邮件",
+        "phone": "电话号码"
+      },
+      "orderStatus": {
+        "newOrder": "新建",
+        "orderAccepted": "已接受",
+        "orderCancelled": "已取消",
+        "orderConcluded": "已完成",
+        "orderPaid": "已支付",
+        "orderRefunded": "已退款",
+        "orderShipped": "已发货",
+        "orderUnpaid": "未支付"
+      },
+      "sentence": "当{when}时 → 发送{event}",
+      "valueOrderTotal": "订单总额",
+      "when": {
+        "anyReply": "客户发送消息",
+        "contactInfo": "客户提供{fields}",
+        "firstReply": "客户发送第一条消息",
+        "orderStatus": "订单变为{statuses}",
+        "tagApplied": "联系人被添加标签",
+        "keywordMatched": "联系人的消息匹配关键词规则",
+        "templateSent": "发送了模板消息"
+      },
+      "saved": "规则已保存",
+      "warnings": "已保存。另有 {count, plural, one {# 条规则或触发器} other {# 条规则或触发器}}上报同一事件，转化可能会重复发送。",
+      "dialog": {
+        "createTitle": "添加自动发送规则",
+        "editTitle": "编辑自动发送规则",
+        "done": "完成"
+      },
+      "errors": {
+        "conflict": "其他人修改了此规则。请刷新页面后重试。",
+        "invalidRule": "此规则无效。请检查触发条件和值。",
+        "frequencyNotSupported": "频率仅适用于基于标签、关键词、回复或模板的规则。"
+      },
+      "apply": {
+        "label": "应用到",
+        "chooseDestinations": "选择目标",
+        "selected": "已选 {count}/{max}",
+        "review": "查看确认",
+        "confirm": "{rules, plural, one {创建 # 条规则，应用到 # 个目标} other {创建 # 条规则，应用到 # 个目标}}",
+        "willCreate": "将获得此规则",
+        "created": "规则已创建",
+        "skipped": "已有等效规则：已跳过",
+        "rejectedTitle": "无法应用",
+        "rejected": {
+          "destinationNotFound": "此目标已不存在。",
+          "destinationNotConnected": "此目标尚未连接。",
+          "templateNotInDestination": "此规则的某个模板属于另一个目标。",
+          "invalidRule": "此规则无法在这里使用。",
+          "currencyRequired": "请为固定值选择币种。",
+          "currencyNotAllowed": "请移除币种；订单总额使用订单的币种。",
+          "other": "出了点问题。请再试一次此目标。"
+        }
+      },
+      "form": {
+        "when": "触发时机",
+        "whenOptions": {
+          "orderStatus": "订单状态变化",
+          "contactInfo": "客户提供联系方式",
+          "tagApplied": "添加了标签",
+          "keywordMatched": "关键词匹配",
+          "contactReplied": "客户回复",
+          "templateSent": "发送了模板消息"
+        },
+        "orderStatuses": "订单变为",
+        "contactFields": "客户提供其",
+        "event": "发送此事件",
+        "valueSource": {
+          "label": "价值",
+          "none": "无价值",
+          "orderTotal": "订单总额",
+          "fixed": "固定金额"
+        },
+        "fixedValue": "金额",
+        "currencyPlaceholder": "选择币种",
+        "frequency": {
+          "label": "发送频率",
+          "oncePerDay": "每位客户每天一次",
+          "everyOccurrence": "每次发生都发送"
+        },
+        "fixedValueInvalid": "请输入有效金额，例如 19.99。"
+      },
+      "test": {
+        "title": "发送测试",
+        "pickContact": "选择示例所针对的客户。"
+      },
+      "orderStatusOptions": {
+        "newOrder": "新订单"
+      }
+    },
+    "source": {
+      "api": "API",
+      "flow": "流程",
+      "manual": "手动",
+      "offline": "线下门店",
+      "platformAutomatic": "Meta 自动",
+      "trigger": "触发器"
+    },
+    "status": {
+      "needsAttention": "需要关注",
+      "notConnected": "未连接",
+      "ready": "正在上报",
+      "setupNotFinished": "设置未完成",
+      "unavailable": "不可用",
+      "waiting": "正在等待第一个事件"
+    },
+    "tabs": {
+      "destinations": "目标",
+      "overview": "概览",
+      "events": "事件",
+      "sources": "来源"
+    },
+    "testMode": {
+      "turnedOff": "测试模式已关闭。"
+    },
+    "title": "Conversions",
+    "wizard": {
+      "blocked": "请先完成连接。",
+      "connect": {
+        "connected": "已连接。",
+        "notConfigured": "请联系平台管理员设置 WhatsApp 转化。",
+        "unsupported": "通过 Instagram 登录连接的账号无法发送转化。请改用 Facebook 连接。"
+      },
+      "description": "逐步设置此目标。",
+      "live": {
+        "on": "正式：事件会被 Meta 计入。",
+        "testModeOn": "测试模式已开启。Meta 仍会使用这些事件。测试后请关闭。"
+      },
+      "receiving": {
+        "done": "Meta 正在接收事件。最近一次：{when}。",
+        "explain": "客户符合规则或流程后，事件会显示在这里。",
+        "waiting": "正在等待第一个事件"
+      },
+      "rules": {
+        "applied": "已添加规则。",
+        "apply": "应用到此目标",
+        "applyAll": "全部应用",
+        "flowNote": "包含 Meta 步骤的流程在首次运行后才会计入。",
+        "none": "暂无规则。",
+        "off": "关",
+        "on": "开",
+        "others": "您其他目标正在使用的规则",
+        "starter": "建议的规则",
+        "usedBy": "{count, plural, one {被 # 个目标使用} other {被 # 个目标使用}}",
+        "yours": "此目标的规则"
+      },
+      "steps": {
+        "live": "上线",
+        "receiving": "第一个事件",
+        "testSend": "测试",
+        "whenToSend": "何时发送"
+      },
+      "test": {
+        "changeContact": "更改",
+        "codeLabel": "测试代码",
+        "customerPlaceholder": "选择客户",
+        "description": "向 Meta 发送该客户的真实事件。它也会显示在测试事件中。",
+        "errors": {
+          "contactNoConversation": "Meta 无法匹配该客户的聊天。请选择其他客户。",
+          "contactNotFound": "未找到该客户。",
+          "failed": "无法发送测试事件。请重试。",
+          "sampleCustomerRequired": "选择用于测试的客户。",
+          "testEventCodeInvalid": "请使用事件管理工具在“测试事件”下显示的测试代码。"
+        },
+        "getCode": "在事件管理工具中获取代码",
+        "noContactAccess": "您无权访问联系人。请联系有权限的人。",
+        "send": "发送测试",
+        "sent": "测试已发送。请查看事件管理工具 → 测试事件。",
+        "channelHint": {
+          "messaging": "请使用 Messaging 渠道的代码。",
+          "offline": "请使用 Offline 渠道的代码。",
+          "either": "聊天客户使用 Messaging 代码，门店销售使用 Offline 代码。"
+        },
+        "needCustomer": "请选择要发送测试的客户。",
+        "needCode": "请输入测试代码以发送测试。"
+      },
+      "title": "设置目标"
+    },
+    "bulk": {
+      "barLabel": "批量连接",
+      "selected": "{count, plural, one {已选择 # 个目标} other {已选择 # 个目标}}",
+      "split": "Messenger 和 Instagram 需分别连接。请先连接这些。",
+      "select": "选择 {name}",
+      "columnLabel": "选择以一起连接",
+      "connectMessenger": "{count, plural, one {连接 # 个 Messenger 主页} other {连接 # 个 Messenger 主页}}",
+      "connectInstagram": "{count, plural, one {连接 # 个 Instagram 账号} other {连接 # 个 Instagram 账号}}",
+      "result": {
+        "title": "批量连接结果",
+        "allConnected": "{count, plural, one {已连接 # 个目标} other {已连接 # 个目标}}",
+        "summary": "已连接 {connected} 个 · {failed, plural, one {# 个需要处理} other {# 个需要处理}}",
+        "failedHelp": "请逐个重试失败的目标。",
+        "showFailed": "显示",
+        "dismiss": "关闭",
+        "applyPrompt": "将其他目标的 {rules, plural, one {# 条规则} other {# 条规则}}复制到{destinations, plural, one {# 个新目标} other {# 个新目标}}吗？",
+        "preview": "预览规则",
+        "applyNote": "目标已有的规则会被跳过。",
+        "apply": "{count, plural, one {应用到 # 个目标} other {应用到 # 个目标}}",
+        "applied": "{count, plural, one {已创建 # 条规则} other {已创建 # 条规则}}",
+        "applyFailed": "{count, plural, one {# 个目标未接受全部规则} other {# 个目标未接受全部规则}}"
+      }
+    },
+    "connect": {
+      "what": "将这些聊天中的购买和潜在客户上报给 Meta。历史记录和规则会保留。"
+    },
+    "events": {
+      "sendEvent": "发送事件",
+      "viewAll": "查看事件",
+      "search": "搜索客户、电话、邮箱或订单号",
+      "searchRefused": "请多输入一些客户的姓名、邮箱或电话，或完整的订单号。",
+      "test": "测试",
+      "inStoreCustomer": "到店客户",
+      "customerRemoved": "客户已删除",
+      "destinationRemoved": "目的地已删除",
+      "matchedChat": "通过聊天匹配",
+      "matchedInStore": "门店或电话销售",
+      "filteredEmpty": "没有符合这些筛选条件的事件。",
+      "empty": {
+        "title": "还没有事件"
+      },
+      "filters": {
+        "title": "筛选",
+        "sourceAll": "所有来源",
+        "eventAll": "所有事件",
+        "statusAll": "所有状态",
+        "importChip": "一次导入",
+        "removeChip": "移除筛选：{name}",
+        "ruleChip": "一条自动发送规则"
+      },
+      "columns": {
+        "event": "事件",
+        "customer": "客户",
+        "destination": "目的地",
+        "source": "来源",
+        "status": "状态",
+        "time": "时间"
+      },
+      "status": {
+        "queued": "发送中",
+        "sent": "已发送",
+        "failed": "失败",
+        "skipped": "已跳过"
+      },
+      "googleStatus": {
+        "queued": "等待发送",
+        "processing": "Google 正在处理",
+        "sent": "Google 已收到",
+        "failed": "Google 未接受"
+      },
+      "failure": {
+        "notConnected": "目的地未连接，所以没有发送任何内容。请重新连接。",
+        "noClickId": "没有可用于识别该客户的广告点击或联系方式，所以没有发送任何内容。",
+        "outcomeUnknown": "Meta 未及时响应，可能已经收到。重新发送前请先检查事件管理工具。",
+        "expired": "太旧了：平台只接受近期的事件。",
+        "deliveryFailed": "平台未接受该事件。请重试，或检查目的地。",
+        "regionNotAllowed": "该客户所在地区无法接收此事件。",
+        "noAccount": "尚未设置用于接收的 Google Ads 账户。"
+      },
+      "actions": {
+        "retried": "正在重试…",
+        "resend": "作为新事件发送",
+        "resendConfirm": "作为新事件发送",
+        "resendWarning": "Meta 可能会多计一次转化。仅在客户确实再次完成时使用。",
+        "resent": "已将新事件加入队列。",
+        "refusals": {
+          "notFound": "此事件已不存在。",
+          "notRetryable": "此事件目前无法重试。请刷新页面后再试。",
+          "orderEventSentAgain": "已有更新的事件上报了此订单。",
+          "resentAsCopy": "已作为新事件重新发送。请从时间线打开。",
+          "stillSending": "此事件仍在发送中。",
+          "testEvent": "测试事件无法重新发送。",
+          "tooOld": "Meta 不再接受这么久以前的事件。",
+          "contactNotAccessible": "您无权访问此客户。请联系工作区管理员。",
+          "assignedContactsOnly": "仅限访问已分配联系人的成员无法重新发送店内事件。"
+        }
+      },
+      "detail": {
+        "receivedMeta": "Meta 收到的内容",
+        "receivedGoogle": "Google 收到的内容",
+        "value": "金额",
+        "order": "订单",
+        "openOrder": "查看订单",
+        "happened": "发生时间",
+        "matchedAs": "匹配方式",
+        "name": "姓名",
+        "origin": "来源详情",
+        "from": "详情",
+        "openFlow": "打开流程",
+        "destination": "目的地",
+        "timeline": {
+          "title": "时间线",
+          "created": "事件已创建",
+          "attempts": "{count, plural, one {# 次尝试} other {# 次尝试}}",
+          "resentFrom": "由之前的事件重新发送",
+          "resentAs": "已重新发送为 {id}"
+        },
+        "technical": {
+          "eventName": "Meta 事件名称",
+          "eventId": "事件 ID",
+          "destinationKey": "目的地标识",
+          "attempts": "尝试次数",
+          "errorCode": "已保存的错误"
+        },
+        "testNotice": "测试发送：不计入此处统计，但 Meta 仍可能使用。",
+        "checkTestMode": "检查测试模式",
+        "importRow": "第 {row} 行",
+        "productLine": "{id} × {quantity} · {price}",
+        "products": "商品",
+        "matchedByChat": "聊天",
+        "matchedByInStore": "电话或邮箱"
+      }
+    },
+    "send": {
+      "stepOf": "第 {step} 步，共 {total} 步：{name}",
+      "steps": {
+        "customer": "客户和目的地",
+        "what": "发生了什么",
+        "review": "检查并发送"
+      },
+      "close": "关闭",
+      "customer": {
+        "kind": "客户类型",
+        "chat": "聊天客户",
+        "destination": "目的地",
+        "phone": "电话",
+        "email": "邮箱",
+        "hashed": "请输入电话或邮箱。发送前两者都会做哈希处理。",
+        "noConversation": "此客户还没有对话。",
+        "otherDestination": "此客户在与其他目标聊天。",
+        "notConnected": "此目的地尚未连接，暂时无法发送事件。",
+        "loadFailed": "无法加载此客户的对话。",
+        "destinationPlaceholder": "选择目的地",
+        "destinationReady": "已连接，可以发送",
+        "phoneInvalid": "请输入带国家区号的有效电话号码,例如 +14155550123。",
+        "emailInvalid": "请输入有效的电子邮件地址。"
+      },
+      "what": {
+        "other": "其他",
+        "customName": "事件名称",
+        "pickOrder": "选择该客户的一个订单",
+        "fromOrder": "金额和商品来自订单 #{number}。",
+        "currency": "币种",
+        "leadIdentifier": "请输入电话或邮箱，以便 Meta 匹配潜在客户。",
+        "when": "发生时间",
+        "whenHelp": "留空表示现在。最多 {days} 天前。",
+        "chatWindow": "留空表示现在，或订单状态的时间。最多 {days} 天前。",
+        "moreDetails": "给 Meta 的更多详情",
+        "actionSource": "Meta 将以如下方式接收：{source}。",
+        "orderNumber": "订单号（可选）",
+        "orderNumberHelp": "从您的某个订单中自动填入金额和商品。",
+        "ordersFailed": "无法加载该客户的订单。",
+        "currencyPlaceholder": "选择币种"
+      },
+      "review": {
+        "destination": "目的地",
+        "when": "时间",
+        "checking": "正在检查能否发送…",
+        "ready": "可以发送。",
+        "notReady": "目前还不能发送：",
+        "checkAgain": "重新检查",
+        "testCode": "测试码（来自 Meta 事件管理工具）",
+        "sendTest": "发送测试",
+        "whenNow": "现在",
+        "whenFromOrder": "订单达到此状态的时间"
+      },
+      "result": {
+        "sent": "已发送到 Meta。",
+        "testSent": "测试已发送。请在事件管理工具的“测试事件”中查看。",
+        "replayed": "已发送过，没有新增发送。",
+        "alreadySent": "此订单的事件已发送到这里，没有新增发送。",
+        "queued": "已排队，稍后将发送给 Meta。",
+        "viewEvent": "查看事件"
+      },
+      "refusals": {
+        "channelUnsupported": "此目的地无法为这类客户发送事件。",
+        "currencyInvalid": "请选择有效的币种。",
+        "destinationChanged": "此客户最新的对话现在位于另一个目的地。请关闭此窗口并重新开始。",
+        "eventInFuture": "时间不能在未来。",
+        "eventTooOld": "Meta 不再接受这么久以前的事件。请选择更近的时间。",
+        "identifierInvalid": "电话号码或邮箱无效。",
+        "orderNotFound": "未找到该订单。",
+        "rateLimited": "短时间内发送次数过多。请稍等片刻后重试。",
+        "testEventFailed": "Meta 未接受测试事件。请检查测试代码后重试。",
+        "valueInvalid": "请输入大于零的值。",
+        "orderNumberNotAllowed": "您无权访问订单。请自行填写金额。",
+        "noClickId": "无法发送：该客户并非来自广告，也没有可用于匹配的电话或邮箱。"
+      }
+    },
+    "sources": {
+      "imports": "导入",
+      "other": "手动、流程和触发器",
+      "settings": "设置"
+    },
+    "autoSend": {
+      "title": "自动发送",
+      "eligibility": "仅对来自 Meta 广告的客户发送。",
+      "allDestinations": "所有目标",
+      "filterLabel": "查看以下目标的规则",
+      "filteredEmpty": "此目标还没有规则",
+      "empty": {
+        "title": "还没有自动发送规则",
+        "description": "例如，订单支付后发送 Purchase。"
+      },
+      "toggle": "开启或关闭规则",
+      "menu": "规则操作",
+      "edit": "编辑规则",
+      "test": "发送测试",
+      "deleteTitle": "删除此规则？",
+      "deleteWarning": "已发送的事件会保留。此操作无法撤销。",
+      "deleted": "规则已删除",
+      "statsTitle": "规则结果",
+      "sent": "30 天内{count, plural, one {已发送 #} other {已发送 #}}",
+      "skipped": "{count, plural, one {已跳过 #} other {已跳过 #}}",
+      "skippedWithReason": "已跳过 {count}：{reason}",
+      "failed": "{count} 失败",
+      "lastSent": "最近发送于 {when}",
+      "neverSent": "30 天内未发送任何内容",
+      "editedBy": "最近由 {name} 编辑",
+      "editedByApi": "最近由 API 编辑",
+      "editedByUnknown": "最后编辑者：—"
+    },
+    "imports": {
+      "description": "上报过去的销售或潜在客户，每行一个事件。",
+      "new": "新建导入",
+      "details": "详情",
+      "page": "第 {page} 页，共 {total} 页",
+      "progress": "{processed} / {total} 行",
+      "started": "导入已开始。",
+      "start": "开始导入",
+      "previewButton": "预览",
+      "empty": {
+        "title": "还没有导入",
+        "description": "发送前会先显示预览。"
+      },
+      "steps": {
+        "file": "文件",
+        "map": "列",
+        "preview": "预览"
+      },
+      "blockers": {
+        "destinationBusy": "发往此目标的导入仍在运行。请等它完成或将其停止。",
+        "workspaceBusy": "已有三个导入在运行。请等其中一个完成或将其停止。"
+      },
+      "status": {
+        "pending": "等待中",
+        "processing": "运行中",
+        "completed": "已完成",
+        "failed": "失败",
+        "cancelled": "已停止"
+      },
+      "file": {
+        "destination": "将事件发送到",
+        "title": "你的文件",
+        "change": "使用其他文件",
+        "uploadFailed": "文件上传失败。请重试。",
+        "limit": "{format}：最多 {rows} 行，{size} MB",
+        "tooManyRows": "文件的行数超过 {rows} 行。"
+      },
+      "fields": {
+        "eventTime": "发生时间",
+        "eventName": "事件",
+        "phone": "电话号码",
+        "email": "邮箱",
+        "psid": "渠道上的客户 ID",
+        "value": "金额",
+        "orderNumber": "商店订单号",
+        "orderId": "你的订单 ID",
+        "eventId": "事件 ID"
+      },
+      "fieldHints": {
+        "eventName": "例如 purchase 或 lead。",
+        "customer": "电话、邮箱或客户 ID，至少填一项。",
+        "psid": "匹配与此目标聊过天的客户。",
+        "currency": "留空则使用商店币种。",
+        "orderNumber": "可选。从该订单获取金额、商品和时间。",
+        "orderId": "可选。你自己为订单设定的任意 ID。",
+        "eventId": "可选。让你可以再次上传同一文件而不会重复发送。"
+      },
+      "map": {
+        "description": "匹配您的列。已识别的列已自动选好。",
+        "noColumn": "我的文件中没有",
+        "defaultEvent": "所有行使用的事件",
+        "defaultCurrency": "无币种的行使用的币种",
+        "storeCurrency": "商店币种",
+        "allowDuplicates": "发送没有事件 ID 或订单 ID 的行",
+        "allowDuplicatesHint": "再次上传同一文件时，这些行会被发送两次。",
+        "timezone": "没有时区的时间按你的工作区时区读取。",
+        "issues": {
+          "customer": "请选择包含客户电话号码、邮箱或客户 ID 的列。",
+          "time": "请选择包含时间的列，或商店订单号。",
+          "event": "请选择事件列，或为所有行填写同一个事件。"
+        },
+        "chooseEvent": "选择事件"
+      },
+      "preview": {
+        "title": "预览",
+        "badge": "预览",
+        "checking": "正在检查你的文件...",
+        "failed": "无法完成预览。",
+        "summary": "已读取 {total} 行，其中 {sent} 行将被发送。",
+        "nothingSent": "仅为预览：未发送任何内容。",
+        "nothingToSend": "此文件中没有可以发送的行。"
+      },
+      "reasons": {
+        "matched": "已发送给聊天客户",
+        "offline": "已作为门店销售发送",
+        "duplicate": "已发送过",
+        "expired": "对 Meta 来说太旧了",
+        "identityNotFound": "没有可匹配的客户",
+        "orderNotFound": "未找到订单号",
+        "invalid": "无效行",
+        "wouldMatch": "将发送给聊天客户",
+        "wouldOffline": "将作为门店销售发送"
+      },
+      "errors": {
+        "title": "{count, plural, one {前 # 条无法使用的行} other {前 # 条无法使用的行}}",
+        "row": "第 {row} 行",
+        "file": "文件",
+        "titlePartial": "无法使用的 {total} 行中的前 {shown} 行"
+      },
+      "detail": {
+        "byReason": "各行结果",
+        "inStoreNote": "有电话或邮箱但没有匹配聊天客户的行，按门店销售处理。",
+        "downloadErrors": "下载这些行（{count}）",
+        "viewEvents": "查看已导入的事件",
+        "errorsLimited": "文件列出了无法使用的 {total} 行中的前 {shown} 行。"
+      },
+      "stop": {
+        "stopping": "正在停止...",
+        "title": "停止此导入？",
+        "warning": "已发送的行不受影响；剩余的行将不再处理。",
+        "confirm": "停止导入",
+        "done": "导入即将停止。",
+        "previewDone": "预览将停止。"
+      },
+      "outcome": {
+        "sent": "已发送 {count}",
+        "wouldSend": "将发送 {count} 条",
+        "skipped": "已跳过 {count}",
+        "failed": "失败 {count}",
+        "wouldSkip": "{count} 行将被跳过",
+        "wouldFail": "{count} 行将失败"
+      },
+      "sample": {
+        "title": "用一行测试",
+        "button": "发送测试行",
+        "sent": "第 {row} 行已作为 {event}（{matched}）发送到测试事件。",
+        "rowRefused": "前 {scanned} 行都无法发送。第 {row} 行：{reason}",
+        "matchedChat": "聊天客户",
+        "matchedInStore": "门店销售",
+        "refusals": {
+          "fileNotFound": "找不到文件。请重新上传。",
+          "fileTypeInvalid": "此文件不是有效的导入文件。",
+          "fileHasNoRows": "文件没有可测试的数据行。",
+          "sampleRowNotFound": "文件中没有可测试的该行。",
+          "columnMapInvalid": "请先选择客户、时间和事件列。",
+          "timezoneInvalid": "时区无效。",
+          "sampleRowRefused": "前 {scanned} 行都无法发送。"
+        }
+      },
+      "failures": {
+        "noDestination": "此次导入没有目标。",
+        "destinationGone": "目标已不存在。",
+        "destinationNotConnected": "此目标未连接 Conversions API。",
+        "importFailed": "导入失败。请重试或联系支持。",
+        "importTooManyRows": "已在行数上限处停止。请拆分文件并导入其余行。"
+      },
+      "errorCodes": {
+        "rowNoCustomer": "此行没有电话、邮箱或客户 ID。",
+        "rowOrderNumberInvalid": "订单号必须是整数，例如 1042。",
+        "rowEventTimeInvalid": "缺少时间或不是日期。请使用类似 2026-11-20 14:30 的格式。",
+        "rowEventNameMissing": "此行没有事件。",
+        "rowEventTimeUnknown": "此行没有时间，其订单也没有此事件的时间。",
+        "rowRepeatedInFile": "相同的事件已出现在此文件前面。",
+        "rowOrderRepeatedInFile": "此订单的事件已出现在此文件前面。",
+        "rowIdTooLong": "事件 ID 或订单 ID 超过 1000 个字符。",
+        "customerRequired": "此行没有可匹配的客户。",
+        "customerAlreadyHashed": "电话或邮箱似乎已被哈希。请使用原始值。",
+        "customerNotIdentifiable": "没有匹配的聊天客户，也没有可用的电话或邮箱。",
+        "emailInvalid": "邮箱无效。",
+        "phoneInvalid": "电话号码无效。",
+        "eventNotAvailable": "此事件不能发送给这类客户。",
+        "customNameRequired": "自定义事件需要名称。",
+        "eventTooOld": "太旧：Meta 不再接受此事件。",
+        "eventInFuture": "时间在未来。",
+        "valueInvalid": "缺少金额或金额无效。",
+        "currencyInvalid": "货币无效。",
+        "orderIdInvalid": "订单 ID 无效。",
+        "eventIdentityRequired": "请添加事件 ID 或订单 ID 列，或允许重复。",
+        "orderNotFound": "你的商店中没有此订单号。",
+        "idempotencyConflict": "此事件已用不同的信息导入过。",
+        "orderEventAlreadySent": "此订单的事件已发送。"
+      },
+      "groups": {
+        "needsEventId": "需要事件 ID 或订单 ID",
+        "invalidContact": "邮箱或电话号码无效",
+        "invalidTime": "缺少时间或时间无效"
+      }
+    },
+    "otherSources": {
+      "sentLately": "{days} 天内已发送",
+      "manual": "在事件页面或客户聊天中自行上报销售。",
+      "flow": "客户到达流程的 Meta 步骤时发送。",
+      "trigger": "运行带 Meta 动作的触发器时发送。"
+    },
+    "settings": {
+      "title": "转化设置",
+      "saved": "设置已保存",
+      "oncePerOrder": {
+        "title": "每个订单一次",
+        "help": "每个订单事件只上报一次，无论通过何种方式发送。"
+      },
+      "perSource": {
+        "title": "每种发送方式一次",
+        "help": "自动发送、手动发送和导入各自上报，同一订单可能被计算多次。"
+      }
+    }
+  },
+  "accountApiTokens": {
+    "title": "全部工作区的 API 令牌",
+    "description": "面向代理机构和自动化的账号级令牌。一个令牌即可在你拥有的所有工作区中创建工作区并签发连接链接。",
+    "hint": "令牌会在你拥有的工作区中以你的身份操作，权限仅限于你所选的范围。令牌只显示一次，请妥善保存。",
+    "createDialogTitle": "创建账号 API 令牌",
+    "createDialogDescription": "请准确选择此令牌可执行的操作。仅在需要时才授予数据访问、重命名和删除权限。",
+    "namePlaceholder": "例如：代理机构接入",
+    "scopesLabel": "权限范围",
+    "lastUsed": "最近使用",
+    "never": "从未",
+    "empty": "还没有账号 API 令牌。",
+    "featureName": "账号 API 令牌",
+    "scopes": {
+      "provision": "创建并列出工作区",
+      "connectLinks": "管理连接链接",
+      "rename": "重命名工作区",
+      "delete": "删除工作区",
+      "workspaceData": "访问工作区数据（收件箱、联系人、流程等）"
+    }
+  },
+  "connectLinkDialog": {
+    "button": "连接链接",
+    "title": "创建连接链接",
+    "description": "将此链接发给账号所有者。对方无需登录即可授权，账号会进入此工作区。",
+    "providerLabel": "账号类型",
+    "expiresLabel": "链接有效期",
+    "days": "{count, plural, one {# 天} other {# 天}}",
+    "create": "创建链接",
+    "linkLabel": "连接链接",
+    "shownOnce": "仅显示一次，请立即复制。将于 {date} 过期。",
+    "copy": "复制链接",
+    "done": "完成",
+    "viaFacebook": "{provider}（通过 Facebook）"
+  },
+  "connectLinkPage": {
+    "landingTitle": "连接你的 {provider} 账号",
+    "landingDescription": "你被邀请将 {provider} 账号连接到 {workspace}。你将使用 {provider} 登录并授权访问，无需在此注册账号。",
+    "resumeDescription": "你的 {provider} 连接已在进行中，请从上次中断处继续。",
+    "continueButton": "使用 {provider} 继续",
+    "startFailed": "无法开始连接。请重试，或向对方索取新链接。",
+    "rateLimitedTitle": "尝试次数过多",
+    "rateLimitedDescription": "请稍候再试。",
+    "doneTitle": "已连接！",
+    "doneDescription": "你的账号已连接，可以关闭此窗口。",
+    "revokedTitle": "此链接已被取消",
+    "revokedDescription": "发送链接的人已取消它，请向对方索取新链接。",
+    "expiredTitle": "此链接已过期",
+    "expiredDescription": "请向发送链接的人索取新链接。",
+    "invalidTitle": "此链接已失效",
+    "invalidDescription": "链接无效或已被使用。",
+    "pickTitle": "选择你的 {provider} 账号",
+    "pickDescription": "请选择要连接的账号。此链接只能连接一个账号。",
+    "processingTitle": "正在完成…",
+    "processingDescription": "此页面会自动更新，显示已连接后即可关闭。",
+    "failedTitle": "连接失败",
+    "failedDescription": "连接时出现问题，请重试。",
+    "scopeMissingTitle": "缺少权限",
+    "scopeMissingDescription": "部分请求的权限未获批准，请重试并批准全部权限。",
+    "tryAgain": "重试",
+    "errorLimitReached": "此工作区已达到渠道上限，因此无法连接该账号。请联系向您发送此链接的人。",
+    "errorDuplicated": "此账号已连接到该工作区。",
+    "errorUnavailable": "此链接已无法使用。请向发送者索取新链接。",
+    "errorProviderRejected": "提供商未接受此账号。请尝试其他账号或索取新链接。",
+    "errorInternal": "我们这边出了点问题。请稍后重试。"
+  },
+  "zaloPersonal": {
+    "connected": "Zalo 账号已连接",
+    "renewed": "Zalo 登录已更新",
+    "reconnected": "Zalo 账号已重新连接",
+    "reconnect": "重新连接",
+    "scanAgain": "重新扫描二维码",
+    "statusLabel": "状态",
+    "status": {
+      "connected": "已连接",
+      "needsReauth": "需要重新连接",
+      "paused": "已暂停",
+      "disconnected": "已断开"
+    },
+    "lastError": {
+      "sessionExpired": "Zalo 不再接受此登录（已退出或已过期）。请扫描新的二维码。",
+      "sessionReplaced": "Zalo Web 在其他地方打开，消息已停止。重新连接即可恢复（该 Zalo Web 将被退出）。",
+      "proxyUnreachable": "此渠道的代理已无法使用，消息已停止。请修复代理以恢复。"
+    },
+    "errors": {
+      "generic": "出现问题，请重试。"
+    },
+    "qr": {
+      "title": "连接 Zalo 个人账号",
+      "description": "请用手机上的 Zalo 应用扫描二维码。",
+      "imageAlt": "Zalo 登录二维码",
+      "expiresIn": "二维码将在 {seconds} 秒后过期",
+      "step1": "在手机上打开 Zalo 应用",
+      "step2": "进入设置，点击扫一扫",
+      "step3": "扫描此二维码并确认登录",
+      "noteParallel": "同一个账号可以同时在此处、Zalo 手机应用和 Zalo 电脑版上保持登录。",
+      "noteZaloWeb": "连接期间请不要在网页浏览器中打开 Zalo（Zalo Web）。",
+      "noteOtherBrowser": "在其他浏览器打开 Zalo Web 会使此处的账号断开连接。",
+      "noteReconnect": "如果账号断开或收不到回复，请扫描新的二维码重新连接。",
+      "noteRisk": "这是非官方连接。大量发送消息或给陌生人发消息可能导致 Zalo 限制该账号。",
+      "newCode": "生成新二维码",
+      "expired": "二维码已过期，请生成新的二维码。",
+      "declined": "已在手机上拒绝登录。",
+      "cancelled": "已取消登录。",
+      "preparing": "正在准备二维码…",
+      "scanned": "已扫描，请在手机上确认登录。",
+      "scannedBy": "{name} 已扫描，请在手机上确认登录。",
+      "errors": {
+        "channelDuplicated": "此 Zalo 账号已连接到其他工作区。",
+        "channelLimitReached": "当前套餐无法再添加渠道。",
+        "qrNotReady": "无法生成二维码。请几分钟后重试。",
+        "unknown": "无法连接 Zalo 账号，请重试。"
+      }
+    },
+    "steps": {
+      "findUserDescription": "用 Zalo 个人账号在 Zalo 上查找手机号。",
+      "account": "Zalo 账号",
+      "accountCurrent": "此对话的账号",
+      "phoneNumberHint": "手机号或变量，如 '{{phone_number}}'。",
+      "ifFound": "如果找到用户",
+      "addFriend": "发送好友请求",
+      "friendMessage": "好友请求附言",
+      "createContact": "创建为联系人",
+      "sendMessage": "发送消息",
+      "message": "消息",
+      "sendMessageHint": "从 Zalo 账号发送给找到的用户，进入其在收件箱中的会话。变量取自正在运行流程的联系人。给陌生人发消息可能导致 Zalo 锁定账号。",
+      "saveUserId": "将 Zalo 用户 ID 保存到",
+      "saveName": "将 Zalo 昵称保存到",
+      "saveAvatar": "将头像保存到",
+      "findUserBranches": "成功：有 Zalo 用户使用此号码。错误：没有，或 Zalo 拒绝了查找。",
+      "friendRequestDescription": "从此对话的 Zalo 个人账号发送好友请求。",
+      "otherUser": "其他客户",
+      "zaloUserId": "Zalo 用户 ID",
+      "zaloUserIdHint": "Zalo 用户 ID 或包含该 ID 的变量。"
+    },
+    "historySync": {
+      "open": "旧消息",
+      "title": "同步旧消息",
+      "description": "将此账号的 Zalo 一对一聊天导入收件箱，包括联系人和原始时间。",
+      "noteWindow": "最多回溯 90 天。跳过群聊。能回溯多远取决于 Zalo。",
+      "noteNoAutomation": "旧消息不会触发流程、关键词规则、AI 回复或通知，收件箱中已有的消息不会重复。",
+      "noteListener": "需要登录此 Zalo 账号的手机：你在 Zalo App 中确认同步。账号连接期间，一分钟内开始。",
+      "aiReads": "允许 AI 读取旧消息",
+      "start": "开始同步",
+      "startAgain": "重新同步",
+      "stop": "停止同步",
+      "close": "关闭",
+      "started": "已开始同步消息，请确保 Zalo 应用始终保持打开以维持连接",
+      "stopped": "已停止同步旧消息",
+      "counts": "已导入 {contacts} 个联系人和 {messages} 条消息",
+      "status": {
+        "waiting": "等待账号连接",
+        "confirmOnPhone": "在手机上打开 Zalo App，点击“Sync now”",
+        "running": "正在同步，请保持 Zalo App 打开",
+        "succeeded": "已完成",
+        "partial": "已完成，部分聊天失败",
+        "failed": "失败"
+      },
+      "phoneError": {
+        "rejected": "你已取消同步。",
+        "busy": "手机正在进行其他同步或备份，请稍后重试。",
+        "lowStorage": "手机存储空间不足。",
+        "loggedOut": "手机上的 Zalo 已退出登录。",
+        "timeout": "手机未及时响应。请打开 Zalo App 后重试。",
+        "transfer": "手机无法发送消息，请重试。"
+      }
+    },
+    "proxy": {
+      "open": "代理",
+      "fix": "修复代理",
+      "title": "此 Zalo 账号的代理",
+      "description": "此渠道在 Zalo 上的所有操作都经过此代理：接收和发送消息、同步历史消息、查找用户和好友请求。请使用越南的代理。",
+      "current": "当前代理：{address}",
+      "none": "无代理：此渠道使用服务器的地址。",
+      "rowLabel": "代理：{address}",
+      "rowNone": "无代理",
+      "urlLabel": "代理地址",
+      "urlPlaceholder": "http://user:password@IP:port",
+      "test": "测试",
+      "save": "保存",
+      "remove": "移除代理",
+      "removed": "已移除代理",
+      "saved": "已保存代理",
+      "testOk": "可以通过此代理访问 Zalo（{ms} 毫秒）。",
+      "testFirst": "保存前请先测试代理。",
+      "needsRescan": "地址变更后 Zalo 已将此账号登出。请重新扫描二维码。",
+      "reasons": {
+        "invalidUrl": "代理地址无效。请使用 http://用户名:密码@IP:端口。",
+        "blocked": "此地址为私有或内部地址，无法使用。",
+        "unreachable": "此地址无响应。请检查 IP 和端口。",
+        "authFailed": "用户名或密码错误。",
+        "rejected": "代理拒绝连接到 Zalo。",
+        "zaloUnreachable": "代理无法访问 Zalo。",
+        "timeout": "代理未及时响应。"
+      }
+    },
+    "syncOffer": {
+      "title": "同步历史消息？",
+      "description": "同步会将此账号最近 90 天的聊天复制到收件箱。",
+      "proxyNote": "Zalo 只允许通过越南的代理进行同步。之后该代理将用于此渠道的所有消息，而不仅是同步。",
+      "skip": "跳过",
+      "sync": "同步"
+    }
+  },
+  "metaBusinessAgent": {
+    "title": "Meta AI 智能体",
+    "adminOnly": "只有工作区超级管理员可以更改此项。",
+    "done": "完成",
+    "checkAgain": "重新检查",
+    "note": "开启后，Meta AI 会优先回复新会话。你的团队可以在 Inbox 中接管任何会话。账单和路由在 <manager>WhatsApp Manager</manager> 中管理。",
+    "status": {
+      "off": "已关闭",
+      "turnOff": "关闭",
+      "onTestNumbers": "已开启 · 仅限测试号码",
+      "onEveryone": "已开启 · 所有人",
+      "essentials": "基本信息已完成：{done}/{total}"
+    },
+    "states": {
+      "notSetUp": {
+        "title": "让 Meta AI 回复你的客户",
+        "description": "Meta 的 AI 会根据你的企业信息、常见问题和指令，在此 WhatsApp 号码上回复。在任何客户看到之前，你可以先在这里试用。你的团队仍可在 Inbox 中接管。",
+        "action": "设置"
+      },
+      "preparing": {
+        "title": "Meta 正在准备你的智能体…",
+        "description": "通常不到一分钟。"
+      },
+      "termsRequired": {
+        "title": "接受 Meta AI 的 Meta 条款",
+        "description": "Meta 要求企业所有者在 WhatsApp Manager → 账号工具 → Meta Business Agent 中接受一次条款。完成后请回到这里。",
+        "open": "打开 WhatsApp Manager"
+      },
+      "unavailable": {
+        "title": "此号码无法使用 Meta AI",
+        "reason": "Meta 提示：“{reason}”",
+        "noReason": "Meta 目前不为此号码提供 Meta AI。这并非你的设置有问题。请稍后再检查。",
+        "technicalDetails": "技术详情"
+      },
+      "noAccess": {
+        "title": "无法为此号码连接 Meta AI",
+        "description": "WhatsApp 连接缺少一项权限。重新连接该号码即可解决。",
+        "action": "重新连接 WhatsApp"
+      },
+      "notSupported": {
+        "title": "此渠道无法使用 Meta AI",
+        "description": "Meta AI 智能体目前仅支持 WhatsApp 号码。"
+      },
+      "loadFailed": {
+        "title": "无法加载 Meta AI 智能体",
+        "description": "Meta 没有响应。请稍后重试。"
+      },
+      "missingEssentials": "请添加下方的基本信息，让 AI 能够更好地回答。你已经可以试用测试聊天了。",
+      "offReady": "可以试用了。在测试聊天中问它几个问题吧。",
+      "offTried": "接下来，添加你自己的手机号，就可以在真实的 WhatsApp 上试用了。",
+      "offWithTesters": "{count, plural, one {已添加 # 个测试号码} other {已添加 # 个测试号码}}。开启后，AI 只会回复这些号码。",
+      "onTestNoTesters": "已开启，但还没有测试号码 — 没有人会收到 AI 回复。",
+      "onTest": "正在回复你的 {count, plural, one {# 个测试号码} other {# 个测试号码}}。AI 不会回复其他任何人。",
+      "onTestMember": "正在回复 {count, plural, one {# 个测试号码} other {# 个测试号码}}。",
+      "onEveryone": "正在回复所有人。发送一条测试消息，确认回复能够送达。你的团队可以在 Inbox 中接管。",
+      "instructionsInReview": "Meta 正在审核你的指令。你可以先试试测试聊天。",
+      "onTestUnknownCount": "正在回复你的测试号码。AI 不会回复其他任何人。",
+      "preparingStale": {
+        "title": "Meta 仍在准备中",
+        "description": "Meta 花的时间比平时长。请一分钟后再检查。"
+      }
+    },
+    "checklist": {
+      "businessInfo": {
+        "title": "企业信息",
+        "empty": "告诉智能体你的企业是做什么的",
+        "summary": "{count, plural, one {已填写 # 个字段} other {已填写 # 个字段}}"
+      },
+      "faqs": {
+        "title": "常见问题",
+        "empty": "添加客户最常问的问题",
+        "summary": "{count, plural, one {# 个问题} other {# 个问题}}"
+      },
+      "instructions": {
+        "title": "指令",
+        "empty": "告诉智能体在某种情况下应如何应对",
+        "total": "{count, plural, one {# 条指令} other {# 条指令}}",
+        "active": "{count} 条已生效",
+        "inReview": "{count} 条审核中",
+        "blocked": "{count} 条已被拦截",
+        "inReviewHelp": "Meta 正在审核。这可能需要一些时间；你可以先试试测试聊天。",
+        "blockedHelp": "Meta 已将其拦截。请编辑并删除电话号码或 ID 等私人信息。"
+      },
+      "storeConnection": {
+        "title": "店铺连接"
+      }
+    },
+    "testChat": {
+      "title": "试用你的智能体",
+      "description": "免费。绝不会发送给客户。",
+      "newChat": "新对话",
+      "newChatConfirm": {
+        "title": "开始新的对话？",
+        "description": "此对话将被清除。",
+        "confirm": "开始新对话"
+      },
+      "inputLabel": "以客户身份发送消息",
+      "placeholder": "像客户一样提问…",
+      "starterHours": "你们的营业时间是什么时候？",
+      "starterReturns": "我可以退货吗？",
+      "handoverMissing": "对于上一个问题，智能体会转交给你的团队：缺少相关信息。",
+      "handoverOther": "对于上一个问题，智能体会转交给你的团队。",
+      "addBusinessInfo": "添加到企业信息",
+      "steps": {
+        "title": "AI 为什么这样回答？",
+        "model": "思考了回复内容",
+        "tool": "使用了 {toolName}",
+        "toolWithStatus": "使用了 {toolName} — {status}",
+        "statusSuccess": "成功",
+        "statusError": "失败",
+        "statusTimeout": "超时",
+        "seconds": "{seconds} 秒",
+        "totalSeconds": "共 {seconds} 秒",
+        "technicalDetails": "技术详情",
+        "rawToolName": "Meta 中的工具名称",
+        "toolInput": "工具输入",
+        "toolOutput": "工具输出",
+        "modelOutput": "模型输出预览",
+        "turnId": "轮次 {turnId}",
+        "truncated": "部分文字过长，已被截断。",
+        "unavailable": "此条回复没有可用的详情。",
+        "seeAll": "查看此聊天中的所有步骤",
+        "checkAgain": "重新检查",
+        "loadMore": "加载更多"
+      },
+      "components": {
+        "previewLabel": "预览 — 不可点击",
+        "technicalDetails": "技术详情",
+        "catalog": "商品目录",
+        "image": "图片",
+        "video": "视频",
+        "document": "文档",
+        "flow": "打开 WhatsApp 表单",
+        "unsupported": "无法预览",
+        "product": "商品",
+        "productCount": "{count, plural, one {# 件商品} other {# 件商品}}",
+        "technical": {
+          "id": "组件 ID",
+          "host": "链接主机",
+          "imageHost": "图片主机",
+          "flowId": "Flow ID",
+          "productIds": "商品 ID",
+          "originalType": "Meta 发送的类型"
+        }
+      },
+      "noReplyReasons": {
+        "title": "AI 没有回复。",
+        "handedOver": "它已把此聊天转交给你的团队，因此不再回复。",
+        "generic": "它选择不回答这条消息。",
+        "startNewChat": "开始新的聊天以再次测试"
+      },
+      "addFaqHint": "要解决此问题，请添加涵盖这个问题的常见问题或指令。"
+    },
+    "businessInfo": {
+      "title": "企业信息",
+      "description": "就像向新员工介绍情况一样来写。不适用的字段可留空。",
+      "fields": {
+        "description": "关于你的企业",
+        "openingHours": "营业时间",
+        "email": "联系邮箱",
+        "address": "地址",
+        "paymentMethods": "支付方式",
+        "deliveryAndShipping": "配送与运输",
+        "returnPolicy": "退货与退款",
+        "howToOrder": "下单方式"
+      }
+    },
+    "faqs": {
+      "title": "常见问题",
+      "description": "客户经常问的问题，以及你希望给出的答案。",
+      "add": "添加问题",
+      "question": "问题",
+      "answer": "答案",
+      "empty": "暂无问题。",
+      "savedNote": "已立即保存到 Meta · {count, plural, one {# 个问题} other {# 个问题}}",
+      "contentRejected": "Meta 未接受此回答。请移除私人电话号码等个人信息，然后重新保存。",
+      "editQuestion": "编辑问题",
+      "deleteQuestion": "删除问题"
+    },
+    "instructions": {
+      "title": "指令",
+      "description": "告诉智能体在某种情况下应如何应对。Meta 会在使用前审核每一条指令。",
+      "add": "添加指令",
+      "name": "名称",
+      "whenToUse": "何时适用？",
+      "body": "智能体应该怎么做？",
+      "personalDataHint": "请避免包含个人数据（电话号码、证件号码）。Meta 会拦截包含这些内容的指令。",
+      "empty": "暂无指令。",
+      "when": "适用场景：{text}",
+      "status": {
+        "active": "已生效",
+        "inReview": "审核中",
+        "blocked": "已被拦截"
+      }
+    },
+    "storeConnection": {
+      "title": "连接你的店铺",
+      "description": "连接后，Meta AI 可以用实时数据回答“有……吗？”“……多少钱？”以及“现在营业吗？”等问题。",
+      "canRead": "Meta AI 可以读取",
+      "readProducts": "在售商品：名称、价格、库存、图片、店铺链接",
+      "readStore": "店铺营业时间、地址、支付和配送选项",
+      "cannotSee": "Meta AI 无法查看",
+      "cannotSeeItems": "订单、联系人、会话，或你工作区中的任何其他内容",
+      "disconnectNote": "你可以随时断开连接，访问权限会立即停止。",
+      "confirm": "连接店铺",
+      "tryAgain": "重试",
+      "failed": "Meta 未能完成连接。未共享任何内容。",
+      "disconnectTitle": "断开店铺连接？",
+      "disconnectDescription": "Meta AI 将无法再查询你的商品或营业时间。访问权限会立即停止。",
+      "errors": {
+        "invalidAppUrl": "你的工作区地址无法从互联网访问，因此 Meta 无法连接。",
+        "nameTaken": "Meta 中此号码下已存在同名的其他连接。",
+        "providerRejected": "Meta 未接受此连接。未共享任何内容。",
+        "providerUnavailable": "Meta 没有响应。未共享任何内容。请稍后重试。",
+        "toolSetupFailed": "Meta 未能设置店铺查询。未共享任何内容。",
+        "smokeTestFailed": "连接已创建，但测试查询失败。未共享任何内容。"
+      }
+    },
+    "enable": {
+      "visible": "你可以在 Inbox 中看到 Meta AI 的会话。",
+      "notVisible": "在需要真人介入之前，你在 Inbox 中看不到 Meta AI 的会话。",
+      "turnOnVisibility": "在 Business Suite 中开启可见性",
+      "routingPath": "Business Suite → Settings → WhatsApp accounts → 你的账号 → Conversation routing",
+      "payment": "Meta 拒绝了为所有人开启 AI。这通常意味着 Meta Business Agent 账户没有付款方式。请添加一个（账单和付款 → 账户 → Meta Business Agent 账户），并检查对话路由。",
+      "addBilling": "在 Meta Billing 中添加",
+      "routing": "请选择 Meta Business Agent 作为此号码的首要回复方。",
+      "review": "Meta 仍在审核此智能体。审核完成后请重试。",
+      "openBusinessSuite": "打开 Business Suite",
+      "afterFixing": "在 Meta 中修复后，请再次点击“{action}”。"
+    },
+    "disable": {
+      "title": "关闭 Meta AI？",
+      "description": "Meta AI 会立即停止回复。它正在处理的会话将在客户下次发消息时交回你的机器人。如果之后重新开启，它只会回复新会话。",
+      "newCustomers": "新客户会自动回到你的机器人。流程、关键词和你的 AI 智能体将重新启动。",
+      "confirm": "关闭"
+    },
+    "errors": {
+      "termsRequired": "请先在 WhatsApp Manager 中接受 Meta AI 的 Meta 条款。",
+      "noAccess": "Meta 拒绝了与此号码的连接。请重新连接 WhatsApp 后重试。",
+      "notSetUp": "请先为此号码设置 Meta AI 智能体。",
+      "rateLimited": "请求过多。请稍等片刻后重试。",
+      "unavailable": "Meta 没有响应。请稍后重试。",
+      "busy": "另一项更改正在进行。请稍后重试。",
+      "contentRejected": "Meta 未接受此内容。请移除私人电话号码等个人信息，然后重新保存。",
+      "outcomeUnknown": "Meta 可能已保存此更改，但无法确认。请先刷新并核对，再重试。",
+      "businessInfoReset": "Meta 在清除某个字段时清空了您的商家信息，且未能恢复其余内容。请重新填写。",
+      "conflict": "Meta 同时更改了此项。请重试。",
+      "paymentRequired": "Meta 拒绝了为所有人开启 AI。这通常意味着 Meta Business Agent 账户没有付款方式。请添加一个（账单和付款 → 账户 → Meta Business Agent 账户），并检查对话路由。",
+      "routingSetupRequired": "请在 Meta 中选择 Meta Business Agent 作为此号码的首要回复方。",
+      "reviewRequired": "Meta 仍在审核此智能体。审核完成后请重试。",
+      "storeEmpty": "请先在你的店铺中至少添加一件商品。",
+      "budgetChanged": "限额已在其他地方被修改。请重新加载后再试。",
+      "budgetInvalid": "这些限额无效。请检查每一行。",
+      "connectorManaged": "此连接由 ChatbotX 管理，因此无法在此处更改。",
+      "fileChanged": "文件在上传后发生了变化。请重新上传。",
+      "fileTooLarge": "文件超过 100 MB。",
+      "fileTypeUnsupported": "Meta 不接受此类型的文件。",
+      "nameTaken": "已存在同名的连接或操作。",
+      "testNumbersFull": "测试列表已满。请先移除一个号码再添加新的。",
+      "tooManyUploads": "未完成的上传过多。请等待其中一个完成。",
+      "unexpectedResponse": "Meta 的回复我们无法解读。请稍后再试。",
+      "uploadNotFound": "此上传已不存在。请重新上传文件。",
+      "workspaceDeletionStarted": "此工作区正在被删除。"
+    },
+    "optional": "选填",
+    "adminOnlyNote": "只有管理员可以更改此项",
+    "actions": {
+      "addBusinessInfo": "添加企业信息",
+      "addFaqs": "添加常见问题",
+      "addInstructions": "添加指令",
+      "tryTestChat": "在测试聊天中试用",
+      "addPhoneAsTestNumber": "将你的手机添加为测试号码",
+      "turnOnForTestNumbers": "对测试号码开启",
+      "addTestNumber": "添加测试号码",
+      "messageFromTestPhone": "用测试手机给你的企业发消息",
+      "answerEveryone": "回复所有人",
+      "editInstructions": "编辑指令"
+    },
+    "setup": {
+      "change": "更改",
+      "toggleSection": "显示或隐藏此部分",
+      "unavailable": "暂时无法检查",
+      "pills": {
+        "done": "已完成",
+        "toDo": "待办",
+        "none": "无",
+        "unknown": "未知",
+        "connected": "已连接",
+        "connecting": "正在连接…",
+        "disconnecting": "正在断开连接…",
+        "failed": "失败",
+        "notConnected": "未连接",
+        "reading": "正在读取…",
+        "stillReading": "仍在读取",
+        "ready": "已就绪",
+        "problem": "有问题",
+        "needsAttention": "需要处理",
+        "off": "已关闭",
+        "testOnly": "仅限测试",
+        "everyone": "所有人",
+        "flagged": "{count} 项待检查",
+        "default": "默认",
+        "customised": "已自定义",
+        "inReview": "审核中",
+        "blocked": "已被拦截"
+      },
+      "knows": {
+        "title": "1 · AI 了解什么",
+        "description": "它只会根据你在这里添加的内容来回答。"
+      },
+      "canDo": {
+        "title": "2 · AI 能做什么",
+        "description": "让它帮客户查询信息。"
+      },
+      "answers": {
+        "title": "3 · AI 回复谁",
+        "description": "先从你自己的手机开始，再向所有人开放。"
+      },
+      "files": {
+        "title": "文件",
+        "added": "已添加 {count} 个",
+        "summary": "{count, plural, one {已添加 # 个文件} other {已添加 # 个文件}}",
+        "empty": "AI 可以阅读的价目表、指南和政策"
+      },
+      "websites": {
+        "title": "网站",
+        "summary": "{count, plural, one {# 个网站} other {# 个网站}}",
+        "readingNote": "读取可能需要几分钟",
+        "stillReadingNote": "超过 1 小时 — 请检查网站是否公开",
+        "failedNote": "{count} 个无法读取",
+        "empty": "让 AI 阅读你的网站"
+      },
+      "store": {
+        "title": "你的 ChatbotX 商店",
+        "connected": "商品、库存和营业时间 · 订单和联系人保持私密",
+        "connecting": "正在连接…",
+        "disconnecting": "正在断开连接…",
+        "failed": "上一次连接尝试失败",
+        "notConnected": "让 AI 查询你的商品和营业时间",
+        "stale": "仍在连接 Meta。请一分钟后再检查。"
+      },
+      "connections": {
+        "title": "连接你自己的 API（面向开发者）",
+        "empty": "让 AI 调用你自己的系统，例如订单状态或预约",
+        "summary": "{count, plural, one {# 个连接} other {# 个连接}}",
+        "problems": "{count} 个需要处理"
+      },
+      "audience": {
+        "title": "回复对象",
+        "everyone": "所有人",
+        "testNumbers": "仅限测试号码（{count}）",
+        "testNumbersUnknown": "仅限测试号码",
+        "offWithTesters": "开启后仅限测试号码（{count}）",
+        "offNobody": "无人 — AI 已关闭"
+      },
+      "noReply": {
+        "title": "未见回复",
+        "autoTaken": "过去 7 天内，机器人接管了 {count, plural, one {# 个聊天} other {# 个聊天}}",
+        "flagged": "{count, plural, one {# 个聊天需要} other {# 个聊天需要}}人工处理（机器人无法将其接回）",
+        "pending": "{count, plural, one {# 位客户正在} other {# 位客户正在}}等待回复（不足 5 分钟）",
+        "allClear": "测试列表之外的每位客户都收到了回复",
+        "allClearEveryone": "没有客户在等待回复",
+        "monitoringUnavailable": "我们无法判断测试名单之外的客户是否收到了回复。ChatbotX 需要能够接回并查看聊天：请在 Meta 中检查对话路由。",
+        "idle": "仅在 AI 只回复测试号码时检查",
+        "openInbox": "在 Inbox 中打开",
+        "openRouting": "打开路由设置"
+      },
+      "behaviour": {
+        "title": "转交与跟进",
+        "letsGo": "AI 在把聊天转交给你的团队后会退出",
+        "keepsChat": "AI 在把聊天转交给你的团队后仍会保留该聊天",
+        "followUpOn": "跟进沉默的客户",
+        "followUpOff": "不跟进",
+        "phrases": "{count, plural, one {# 个要避免的短语} other {# 个要避免的短语}}"
+      },
+      "usageLimits": {
+        "title": "4 · AI 使用限额",
+        "description": "适用于你的企业资产组合中的所有号码。",
+        "noLimit": "无限额 · 适用于整个 {portfolio} 资产组合",
+        "limits": "{count, plural, one {# 项限额} other {# 项限额}} · 适用于整个 {portfolio} 资产组合",
+        "unknown": "我们找不到此号码所属的企业资产组合",
+        "loadFailed": "无法加载你的使用上限。",
+        "noLimitUnnamed": "无上限 · 适用于你的整个商业账户",
+        "limitsUnnamed": "{count, plural, one {# 项上限} other {# 项上限}} · 适用于你的整个商业账户"
+      }
+    },
+    "goLive": {
+      "title": "安全上线",
+      "description": "先在你自己的手机上试用 AI。在你选择“回复所有人”之前，其他客户不会收到 AI 回复；机器人大约会在 5 分钟后回复他们。",
+      "back": "返回",
+      "next": {
+        "next": "下一步",
+        "doneNext": "已完成，下一步",
+        "itWorks": "运行正常，下一步",
+        "turnOn": "对测试号码开启",
+        "checkRouting": "检查路由",
+        "tryAgain": "重试",
+        "answerEveryone": "回复所有人",
+        "finish": "完成"
+      },
+      "steps": {
+        "testChat": {
+          "title": "在测试聊天中试用",
+          "body": "问问客户通常会问的问题。不会向任何人发送任何内容。"
+        },
+        "testNumbers": {
+          "title": "添加测试号码",
+          "body": "添加你自己的 WhatsApp 号码（最多 20 人）。一开始只有这些号码会收到 AI 回复。"
+        },
+        "routing": {
+          "title": "检查路由",
+          "body": "开启是实时生效的更改，即使只针对测试号码：ChatbotX 将不再是此号码上聊天的首要回复方。"
+        },
+        "turnOn": {
+          "title": "对测试号码开启",
+          "body": "我们只对测试号码开启 AI，然后向 Meta 确认发生了哪些变化。"
+        },
+        "testPhone": {
+          "title": "用测试手机发消息",
+          "body": "用测试手机向 {phoneNumber} 发起一个新聊天。\n检查 AI 是否回复，然后在 Inbox 中接管该聊天。"
+        },
+        "everyone": {
+          "title": "回复所有人",
+          "body": "AI 会回复每一个新聊天。你的团队仍可在 Inbox 中接管。"
+        },
+        "confirmReply": {
+          "title": "确认一次真实回复",
+          "body": "用一部不是测试号码的手机发送一条消息，并检查 AI 是否回复。"
+        }
+      },
+      "testNumbers": {
+        "count": "目前已有 {count, plural, one {# 个测试号码} other {# 个测试号码}}"
+      },
+      "routing": {
+        "heading": "开启之前 · 此号码当前的路由",
+        "answers": "ChatbotX 目前负责：",
+        "noRoles": "ChatbotX 尚未设置为处理此号码上的任何聊天。",
+        "escalationHeld": "ChatbotX 可以自动接回聊天。",
+        "escalationMissing": "ChatbotX 无法在此号码上自动接回聊天。",
+        "fix": "在 Business Suite 中修复"
+      },
+      "missing": {
+        "escalation": "ChatbotX 无法从 AI 手中接回聊天",
+        "monitoring": "回复监测不可用",
+        "testList": "无法读取测试列表"
+      },
+      "warning": {
+        "wontReply": "开启仅限测试期间，测试列表之外的客户不会收到回复（{reasons}）。请使用单独的测试号码。",
+        "mayNotReply": "开启仅限测试期间，测试列表之外的客户可能收不到回复（{reasons}）。请使用单独的测试号码。",
+        "mayWait": "测试名单之外的客户可能需要等待约 5 分钟，机器人才会回复。"
+      },
+      "verify": {
+        "heading": "开启之后 · 发生了哪些变化",
+        "checking": "正在向 Meta 确认…",
+        "failed": "无法确认路由 — 请重试。",
+        "lost": "ChatbotX 不再拥有这些权限：",
+        "held": "ChatbotX 仍拥有这些权限：",
+        "heldNone": "ChatbotX 现在在此号码上没有任何路由权限。",
+        "failedWhy": "如果 Meta 响应较慢，或此号码尚未设置对话路由，就可能出现这种情况。请重试，或在 Meta 中检查相关设置。"
+      },
+      "everyone": {
+        "locked": "在第 4 步确认路由之前处于锁定状态。",
+        "payment": "只有为 Meta Business Agent 添加了付款方式后，客户才会收到 AI 回复 — 消息付款方式并不够。在 WhatsApp Manager 中：账单和付款 → 账户 → Meta Business Agent 账户。",
+        "openBilling": "打开账单"
+      }
+    },
+    "audience": {
+      "title": "AI 回复谁",
+      "description": "仅限新聊天或空闲聊天。你的团队可以在 Inbox 中接管任何聊天。",
+      "answer": "回复",
+      "testNumbersOnly": "仅限测试号码",
+      "testNumbersOnlyHint": "只有你的测试号码会收到 AI 回复；开启期间，其他客户不会收到任何 AI 回复。无需付款方式。",
+      "everyone": "所有人",
+      "everyoneHint": "需要在 WhatsApp Manager 中添加 Meta Business Agent 付款方式，否则客户将收不到 AI 回复。",
+      "testNumbers": "测试号码",
+      "count": "{count}/{max}",
+      "remove": "移除 {phone}",
+      "addNumber": "添加 WhatsApp 号码",
+      "addNumberHint": "请包含国家/地区代码。我们会帮你格式化。",
+      "full": "列表已满。请先移除一个号码再添加新的。",
+      "alreadyPresent": "{phone} 已是测试号码。",
+      "noPhoneNumber": "没有电话号码的客户",
+      "everyoneLocked": "若要在 AI 开启时回复所有人，请先检查路由。"
+    },
+    "behaviour": {
+      "title": "转交与跟进",
+      "description": "AI 如何转交聊天、如何跟进，以及它绝不会说的话。",
+      "letGo": "转交后退出",
+      "letGoHint": "AI 把聊天转交给你的团队后会退出。",
+      "letGoOffWarning": "AI 在转交后仍会保留聊天；需要有人在收件箱中使用“接管”。",
+      "handoffMessage": "转交消息",
+      "handoffMessageHint": "AI 移交对话时客户看到的内容。",
+      "handoffMessageOffNote": "关闭期间，Meta 不会保留移交消息。",
+      "handoffModes": {
+        "default": "Meta 的默认消息",
+        "aiWritten": "让 AI 为每个聊天撰写",
+        "custom": "你自己的消息"
+      },
+      "customMessage": "你的转交消息",
+      "customMessageRequired": "请写下客户应当看到的消息。",
+      "followUp": "跟进",
+      "followUpHint": "如果客户不再回复，AI 会在你选择的时间之后跟进。",
+      "followUpDelay": "跟进前等待",
+      "pickDelay": "选择时间",
+      "followUpDelayRequired": "请选择跟进前要等待多久。",
+      "delays": {
+        "5m": "5 分钟后",
+        "15m": "15 分钟后",
+        "30m": "30 分钟后",
+        "1h": "1 小时后",
+        "2h": "2 小时后",
+        "8h": "8 小时后",
+        "24h": "24 小时后"
+      },
+      "interval": {
+        "hours": "{count, plural, one {# 小时} other {# 小时}}",
+        "minutes": "{count, plural, one {# 分钟} other {# 分钟}}",
+        "seconds": "{count, plural, one {# 秒} other {# 秒}}"
+      },
+      "currentInterval": "当前设置为 {interval}。选择一个时间即可更改。",
+      "followUpMessage": "跟进消息（选填）",
+      "followUpMessagePlaceholder": "留空则由 AI 自行措辞。",
+      "followUpOffWarning": "关闭跟进会清除其在 Meta 的时间和消息 — 下次需要重新设置。",
+      "phrases": "要避免的短语",
+      "phrasesHint": "如果回复包含这些短语中的任意一个（需完全一致），AI 就不会发送该回复。",
+      "addPhrase": "添加短语",
+      "removePhrase": "移除“{phrase}”",
+      "on": "开",
+      "off": "关"
+    },
+    "usageLimits": {
+      "title": "AI 使用限额",
+      "description": "设置 AI 在滚动周期内可使用的量。",
+      "portfolioNote": "适用于 {name} 企业资产组合中的所有号码，而不仅是此号码。",
+      "portfolioNoteUnnamed": "适用于此企业资产组合中的所有号码，而不仅是此号码。",
+      "limitReached": "达到上限后，AI 会先完成当前回复，然后默默停止回复，并把聊天转交给你的团队，直到该周期重置。发生这种情况时 Meta 不会提醒你。",
+      "noLimit": "无限额 — AI 可以不受上限地回复。",
+      "portfolioUnknown": "我们找不到此号码所属的企业资产组合，因此无法显示限额。",
+      "units": {
+        "aiReplies": "每个聊天的 AI 回复数",
+        "tokens": "AI 使用量（整个商业账户）"
+      },
+      "hints": {
+        "aiReplies": "按聊天计算：在任意滚动 {days, plural, one {1 天} other {# 天}}内，每个客户聊天最多可获得 {limit, number} 条 AI 回复。",
+        "tokens": "按整个商业账户统计：在任意连续 {days, plural, one {1 天} other {# 天}} 内，AI 使用量最多 {limit, number} 个单位。"
+      },
+      "window": "{days, plural, one {# 天} other {# 天}}",
+      "count": "统计内容",
+      "limit": "限额",
+      "every": "每",
+      "remove": "移除限额 {number}",
+      "period": "限定在活动期间（选填）",
+      "periodHint": "开始和结束日期；期间不能长于时间窗口。日期使用 WhatsApp 账号的时区。",
+      "startDate": "开始日期",
+      "endDate": "结束日期",
+      "add": "添加限额",
+      "save": "保存限额",
+      "changedElsewhere": "限额已在其他地方被修改（例如在 WhatsApp Manager 中）。保存前请重新加载。",
+      "reload": "重新加载",
+      "changedWhileSaving": "保存时限额发生了变化 — 请检查。",
+      "issues": {
+        "limitInvalid": "限额必须大于或等于 1。",
+        "periodIncomplete": "请同时填写开始和结束日期，或都不填。",
+        "periodOrder": "结束日期早于开始日期。",
+        "periodTooLong": "期间不能长于时间窗口。",
+        "duplicate": "另一项限额已在相同的时间窗口和期间内统计了同样的内容。"
+      },
+      "summary": "每 {days, plural, one {1 天} other {# 天}} {limit, number}"
+    },
+    "websites": {
+      "title": "网站",
+      "description": "AI 会阅读这些页面并保持更新。读取可能需要几分钟。",
+      "address": "网站地址",
+      "crawlLabel": "要读取哪些页面",
+      "wholeSite": "整个网站",
+      "onlyThesePages": "仅限这些页面",
+      "pageAddresses": "页面地址",
+      "onePerLine": "每行一个地址。",
+      "skipTitle": "跳过部分页面（选填）",
+      "onlyAddressContains": "只读取地址包含以下内容的页面…",
+      "skipAddressContains": "跳过地址包含以下内容的页面…",
+      "onlySubdomains": "只读取这些子域名",
+      "skipSubdomains": "跳过这些子域名",
+      "skipHint": "每行一个，例如 /blog 或 /admin。地址包含该内容的页面将被匹配。",
+      "rules": "仅限公共互联网上的 https 地址。",
+      "savingRestarts": "保存会重新开始读取。",
+      "add": "添加网站",
+      "editWebsite": "编辑网站",
+      "removeWebsite": "移除网站",
+      "readAgo": "读取于 {time}",
+      "status": {
+        "waitingToStart": "等待开始",
+        "reading": "正在读取… 这可能需要几分钟",
+        "stillReading": "1 小时后仍在读取 — 请检查网站是否公开",
+        "ready": "已就绪 — {count, plural, one {# 个页面} other {# 个页面}}",
+        "readyNoData": "已读取，但没有找到可用内容 — 请检查页面是否有文字",
+        "failed": "无法读取此网站。请确认该地址能在浏览器中打开，然后点击重试。",
+        "unknown": "暂时无法判断 — 请稍后再检查"
+      },
+      "errors": {
+        "addressInvalid": "这不是有效的网站地址。请检查后重试。",
+        "addressNotHttps": "只能读取 https 地址。请将 http:// 改为 https://。",
+        "addressCredentials": "请从地址中删除用户名和密码。",
+        "pagesRequired": "请至少添加一个页面地址。"
+      },
+      "technicalDetails": "技术详情"
+    },
+    "files": {
+      "title": "文件",
+      "description": "AI 可以阅读的价目表、指南和政策。支持 PDF、Word 或图片，每个最大 {size} MB。",
+      "dropZone": "将文件拖到此处，或点击选择",
+      "uploading": "正在上传 · {percent}%",
+      "added": "已添加",
+      "addedOutside": "在 ChatbotX 之外添加",
+      "sending": "正在发送给 Meta…",
+      "sendingStale": "正在发送给 Meta… 仍在处理 — 请稍后检查",
+      "notSure": "我们不确定它是否已到达 Meta。重试之前请先检查。",
+      "checkStatus": "检查状态",
+      "uploadAgain": "重新上传",
+      "secondCopyWarning": "可能会多出一份副本",
+      "removeFile": "移除文件",
+      "dismiss": "忽略",
+      "footerNote": "“已添加”表示 Meta 已收到文件。Meta 不会告知它何时读完 — 请在测试聊天中提个问题试试。",
+      "errors": {
+        "unknown": "无法添加此文件。请重新上传。",
+        "unsupportedType": "只能添加 PDF、Word 或图片文件。请选择其他文件。",
+        "tooLarge": "此文件超过 {size} MB。请选择更小的文件。",
+        "uploadFailed": "文件没有上传完成。请检查网络连接后重试。",
+        "targetUnavailable": "我们发送此文件时 Meta 不可用。请几分钟后重新上传。",
+        "retriesExhausted": "我们多次尝试将此文件发送给 Meta，但都没有成功。请稍后重新上传。",
+        "fileChanged": "文件在上传过程中发生了变化。请先完成编辑，再重新上传。",
+        "expired": "上传耗时过长，已过期。请重新上传文件。",
+        "objectMissing": "文件没有上传完成。请重新上传。",
+        "sizeMismatch": "收到的文件大小与预期不符。请重新上传。",
+        "fileTooLarge": "此文件超过 {size} MB。请使用更小的文件。",
+        "contentRejected": "Meta 不接受此文件。请检查文件类型与名称是否一致（PDF 应以 .pdf 结尾），然后重新上传。",
+        "accessDenied": "Meta 未允许 ChatbotX 向此号码添加文件。请重新连接 WhatsApp，然后再次上传。",
+        "notReady": "此号码尚未准备好接收文件。请先完成 AI 智能体的设置，然后再上传。"
+      },
+      "tryAgain": "重试"
+    },
+    "connections": {
+      "title": "连接你自己的 API",
+      "description": "面向开发者：让 AI 调用你的系统，例如订单状态或预约。",
+      "new": "新建连接",
+      "close": "关闭",
+      "errors": "错误",
+      "refresh": "刷新操作",
+      "replaceKey": "更换密钥",
+      "checkAgain": "重新检查",
+      "managed": "由 ChatbotX 管理",
+      "managedHint": "此处为只读。请在“你的 ChatbotX 商店”中更改。",
+      "expiredHint": "更换 API 密钥以重新连接。",
+      "oauthSet": "已设置 OAuth 凭据。“已连接”并不能证明登录可用，请运行一次测试。",
+      "httpDetail": "HTTP · {url} · {auth}",
+      "mcpDetail": "MCP 服务器",
+      "mcpReading": "MCP 服务器 · 正在读取操作…",
+      "mcpReady": "MCP 服务器 · {count, plural, one {找到 # 个操作} other {找到 # 个操作}}",
+      "lastRefreshed": "上次刷新：{when}",
+      "mcpRefreshFailed": "无法刷新操作。",
+      "mcpRefreshFailedKept": "无法刷新 — 仍在使用之前的 {count, plural, one {# 个操作} other {# 个操作}}。",
+      "status": {
+        "active": "已连接",
+        "pendingOauth": "等待登录",
+        "expired": "密钥已过期",
+        "error": "错误"
+      },
+      "auth": {
+        "none": "无需登录",
+        "apiKey": "API 密钥",
+        "oauth": "OAuth",
+        "other": "其他登录方式"
+      }
+    },
+    "connectionEditor": {
+      "titleNew": "新建连接",
+      "titleEdit": "编辑连接",
+      "name": "名称",
+      "nameHint": "仅限字母、数字和 _",
+      "type": "类型",
+      "typeHint": "HTTP API：由你描述每个操作。MCP 服务器：操作会自动发现。",
+      "typeLocked": "创建后无法更改",
+      "protocols": {
+        "http": "HTTP API",
+        "mcp": "MCP 服务器"
+      },
+      "description": "它的作用（AI 会阅读此内容）",
+      "baseUrl": "基础 URL",
+      "baseUrlHint": "仅限公共互联网上的 https",
+      "managed": "此连接由 ChatbotX 管理。请在“你的 ChatbotX 商店”中更改。",
+      "close": "关闭",
+      "delete": "删除连接",
+      "deleteTitle": "删除 {name}？",
+      "deleteDescription": "AI 将不再调用此 API，其操作也会被移除。此操作无法撤销。",
+      "issues": {
+        "nameInvalid": "名称请使用字母、数字和单个下划线，且不能以下划线开头或结尾。",
+        "descriptionRequired": "请描述此连接的作用。",
+        "baseUrlNotHttps": "基础 URL 必须以 https:// 开头。",
+        "injectionIncomplete": "请输入客户登录信息的字段名称。"
+      },
+      "signIn": {
+        "title": "登录",
+        "apiKey": "API 密钥 · {keys}",
+        "oauth": "OAuth 客户端凭据",
+        "oauthSet": "已设置 OAuth 凭据",
+        "none": "无需登录",
+        "other": "其他类型的登录",
+        "replace": "更换凭据…",
+        "saveCredentials": "保存凭据"
+      },
+      "credentials": {
+        "kind": "登录类型",
+        "kinds": {
+          "apiKey": "API 密钥",
+          "oauth": "OAuth 客户端凭据",
+          "none": "无"
+        },
+        "locations": {
+          "header": "Header",
+          "query": "Query",
+          "body": "Body"
+        },
+        "contentTypes": {
+          "form": "表单",
+          "json": "JSON"
+        },
+        "sendIn": "发送位置",
+        "keyName": "名称",
+        "prefix": "前缀",
+        "keyValue": "值",
+        "newValue": "新值",
+        "addKey": "添加密钥",
+        "removeKey": "移除密钥 {position}",
+        "tokenUrl": "Token URL",
+        "clientId": "客户端 ID",
+        "clientSecret": "客户端密钥",
+        "scopes": "Scope（用空格分隔）",
+        "contentType": "Token 请求格式",
+        "replaceWarning": "这会替换此连接的所有密钥。你没有在此列出的密钥都会被移除。",
+        "replaceOauthWarning": "这会替换已保存的客户端 ID 和密钥。",
+        "issues": {
+          "keyIncomplete": "每个密钥都需要名称和值。",
+          "keyHidden": "请输入真实的密钥。隐藏的值无法发送。",
+          "oauthIncomplete": "请输入 Token URL、客户端 ID 和客户端密钥。",
+          "tokenUrlNotHttps": "Token URL 必须以 https:// 开头。"
+        }
+      },
+      "advanced": {
+        "title": "高级",
+        "requiresCertificate": "该服务需要客户端证书",
+        "certificateSummary": "客户端证书：{subject} · 到期时间 {expires}",
+        "addCertificate": "添加证书…",
+        "replaceCertificate": "更换证书…",
+        "saveCertificate": "保存证书",
+        "certificateInvalid": "请以 PEM 文本粘贴证书和密钥，以 -----BEGIN 开头。",
+        "clientCertificate": "客户端证书",
+        "clientKey": "私钥",
+        "caCertificate": "证书颁发机构（选填）",
+        "loadFile": "从文件加载 {name}",
+        "userAuth": "将客户的登录信息传递给你的 API",
+        "injectionLocation": "登录信息放在哪里",
+        "injectionField": "字段名称",
+        "injectionPrefix": "前缀",
+        "injectionLocations": {
+          "body": "Body",
+          "headers": "Header",
+          "path": "路径",
+          "query": "Query"
+        }
+      },
+      "tools": {
+        "title": "操作",
+        "add": "添加操作",
+        "edit": "编辑 {name}",
+        "remove": "删除 {name}",
+        "removeTitle": "删除操作 {name}？",
+        "removeDescription": "AI 将无法再使用此操作。"
+      }
+    },
+    "toolEditor": {
+      "titleNew": "新建操作",
+      "titleEdit": "操作：{name}",
+      "subtitle": "连接 {name} · AI 会根据描述决定何时使用",
+      "name": "名称",
+      "description": "何时使用",
+      "method": "方法",
+      "path": "路径",
+      "addPlaceholder": "将 {name} 添加为输入项",
+      "inputs": "输入项",
+      "addInput": "添加输入项",
+      "inputName": "输入项名称",
+      "inputWhere": "{name} 放在哪里",
+      "inputType": "{name} 的类型",
+      "removeInput": "移除输入项 {name}",
+      "required": "必填",
+      "requiredOf": "{name} 为必填",
+      "requiresUserAuth": "需要客户已登录",
+      "advanced": "高级（通过 API 设置）",
+      "responseShaping": "响应整形：{count, plural, one {# 个步骤} other {# 个步骤}} · 此处只读，保存时会保留。",
+      "signInAction": "客户登录步骤 · 此处只读，保存时会保留。",
+      "save": "保存操作",
+      "types": {
+        "string": "文本",
+        "integer": "整数",
+        "number": "数字",
+        "boolean": "是 / 否"
+      },
+      "where": {
+        "path": "路径",
+        "query": "Query",
+        "header": "Header"
+      },
+      "source": {
+        "label": "{name} 的值来自",
+        "agent": "AI 向客户询问",
+        "fixed": "固定值",
+        "conversation": "来自会话：{field}",
+        "fixedValue": "{name} 的固定值"
+      },
+      "conversationFields": {
+        "customerPhone": "客户电话",
+        "customerPhoneNational": "客户电话（国内格式）",
+        "customerIdentityHash": "客户 ID（哈希）",
+        "currentStatusId": "当前聊天状态",
+        "customerBsuid": "客户的 WhatsApp 用户 ID",
+        "customerMessage": "客户的消息",
+        "whatsappConversationId": "WhatsApp 聊天 ID",
+        "whatsappMessageId": "WhatsApp 消息 ID",
+        "instagramUserId": "Instagram 客户 ID",
+        "instagramConversationId": "Instagram 聊天 ID",
+        "requestId": "请求 ID"
+      },
+      "body": {
+        "title": "Body",
+        "hint": "带有嵌套分组和列表的 JSON 字段。分组和列表不能设置固定值。",
+        "addField": "添加字段",
+        "fieldName": "字段名称",
+        "unnamed": "字段",
+        "object": "字段分组",
+        "array": "列表",
+        "listItems": "列表中的每一项",
+        "typeOf": "{name} 的类型",
+        "descriptionOf": "{name} 是什么",
+        "descriptionPlaceholder": "它是什么（AI 会阅读此内容）",
+        "requiredOf": "{name} 为必填",
+        "removeField": "移除字段 {name}"
+      },
+      "issues": {
+        "nameRequired": "请为操作命名。",
+        "descriptionRequired": "请说明何时使用此操作。",
+        "pathMustStartWithSlash": "路径必须以 / 开头。",
+        "placeholderWithoutInput": "路径中有花括号括起来的 {name}，但没有同名的输入项。",
+        "inputWithoutPlaceholder": "路径输入项 {name} 不在路径中。请在花括号中写成 {name}。",
+        "inputNameRequired": "每个输入项都需要名称。",
+        "inputNameDuplicate": "有两个输入项都叫 {name}。",
+        "fixedValueInvalid": "{name} 的固定值与其类型不符。"
+      },
+      "test": {
+        "title": "测试此操作",
+        "run": "运行测试",
+        "sample": "示例 — 在真实聊天中，此值来自会话（{field}）",
+        "fixed": "由操作固定",
+        "booleanPlaceholder": "true 或 false",
+        "jsonPlaceholder": "JSON",
+        "unsaved": "你有未保存的更改。测试运行的是已保存的操作。",
+        "missing": "测试前请先填写 {name}。",
+        "notInteger": "{name} 必须是整数。",
+        "notNumber": "{name} 必须是数字。",
+        "notBoolean": "{name} 必须是 true 或 false。",
+        "notJson": "{name} 必须是有效的 JSON。",
+        "answered": "你的 API 返回了 {status}",
+        "answeredNoStatus": "你的 API 做出了响应",
+        "failed": "你的 API 出错：{message}",
+        "unknown": "我们无法确认结果 — 未重试。再次运行前请先检查你的 API。",
+        "truncated": "响应被截断。",
+        "sensitive": "结果可能包含客户数据，不会被保存。"
+      }
+    },
+    "logs": {
+      "title": "日志 · {name}",
+      "description": "AI 在真实会话中对你的 API 发起的调用。",
+      "summary": "摘要",
+      "events": "事件",
+      "range": "时间范围",
+      "ranges": {
+        "day": "过去 24 小时",
+        "week": "过去 7 天"
+      },
+      "calls": "调用",
+      "succeeded": "成功",
+      "slowest": "最慢的 5%",
+      "seconds": "{value} 秒",
+      "times": "{count, plural, one {# 次} other {# 次}}",
+      "unknownFailure": "未知错误",
+      "empty": "此期间没有调用。",
+      "truncated": "消息被截断。",
+      "lagNote": "最近的调用和测试运行可能还没有显示在这里。如果是测试，请在操作编辑器中查看结果。"
+    },
+    "confirmRemove": {
+      "title": "删除“{name}”？",
+      "description": "它会立即从 AI 中删除，且无法撤销。",
+      "confirm": "删除"
+    }
+  },
+  "publicLinks": {
+    "shortLink": "短链接",
+    "fullLink": "完整链接",
+    "copyShortLink": "复制短链接",
+    "copyFullLink": "复制完整链接",
+    "hint": "短链接适合在文字消息中发送。完整链接直接带有令牌：在令牌必须位于 URL 末尾的地方使用，例如 Messenger 模板按钮。"
+  },
+  "textFormatting": {
+    "toolbarLabel": "文本格式",
+    "moreStyles": "更多格式",
+    "formattingNotShown": "{channel} 不会显示此格式",
+    "styles": {
+      "bold": "粗体",
+      "italic": "斜体",
+      "strikethrough": "删除线",
+      "inlineCode": "代码",
+      "monospace": "等宽",
+      "quote": "引用",
+      "bulletList": "项目符号列表",
+      "numberedList": "编号列表"
+    },
+    "guide": {
+      "title": "格式指南",
+      "description": "在文字前后输入符号，或使用按钮。变量不会被更改。",
+      "sample": "文本"
+    },
+    "notes": {
+      "some": "{channel}：仅 {styles}",
+      "none": "{channel} 按原样显示符号"
     }
   }
 }

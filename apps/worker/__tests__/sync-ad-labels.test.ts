@@ -18,7 +18,6 @@ vi.mock("@chatbotx.io/database/repositories", () => ({
   },
 }))
 const recordTagChannelAssignmentsUnscoped = vi.fn(async () => undefined)
-const enqueueTagAppliedEvaluationsForInbox = vi.fn(async () => undefined)
 vi.mock("@chatbotx.io/business", () => ({
   tagService: {
     ensureTagByName: (...args: unknown[]) => ensureTagByName(...args),
@@ -26,10 +25,6 @@ vi.mock("@chatbotx.io/business", () => ({
       linkTagToContactsReturningNewUnscoped(...args),
     recordTagChannelAssignmentsUnscoped: (...args: unknown[]) =>
       recordTagChannelAssignmentsUnscoped(...args),
-  },
-  adsConversionService: {
-    enqueueTagAppliedEvaluationsForInbox: (...args: unknown[]) =>
-      enqueueTagAppliedEvaluationsForInbox(...args),
   },
 }))
 const emitTagApplied = vi.fn(async () => undefined)
@@ -82,18 +77,6 @@ beforeEach(() => {
     { contactId: "contact-1" },
   ])
   findByTagAndIntegration.mockResolvedValue(undefined)
-})
-
-describe("auto ad label prefix", () => {
-  test("is the shared prefix the composer grid hides", async () => {
-    const { AUTO_AD_LABEL_TAG_PREFIXES } = await import(
-      "@chatbotx.io/utils/referral"
-    )
-    expect(AUTO_AD_LABEL_TAG_PREFIXES.messenger).toBe("ad_id.")
-    expect(
-      metaAdLabels[1]?.name.startsWith(AUTO_AD_LABEL_TAG_PREFIXES.messenger),
-    ).toBe(true)
-  })
 })
 
 describe("syncAdLabelsIfAdReferred — storing", () => {
@@ -225,10 +208,12 @@ describe("tagAdReferralOnlyContact — tagging", () => {
       workspaceId: "ws-1",
       name: `ad_id.${AD_ID}`,
     })
+    // The Auto send occurrence is stored with the link, for that one chat.
     expect(linkTagToContactsReturningNewUnscoped).toHaveBeenCalledWith({
       workspaceId: "ws-1",
       tagId: "tag-ad",
       contactIds: ["contact-1"],
+      occurrenceContactInboxId: "ci-1",
     })
     expect(emitTagApplied).toHaveBeenCalledWith(
       "ws-1",
@@ -272,7 +257,6 @@ describe("tagAdReferralOnlyContact — tagging", () => {
     await tagAdReferralOnlyContact(adReferralOnly())
 
     expect(recordTagChannelAssignmentsUnscoped).toHaveBeenCalledTimes(1)
-    expect(enqueueTagAppliedEvaluationsForInbox).toHaveBeenCalledTimes(1)
     expect(logger.warn).toHaveBeenCalledTimes(1)
   })
 
@@ -289,19 +273,6 @@ describe("tagAdReferralOnlyContact — tagging", () => {
 
     expect(linkTagToContactsReturningNewUnscoped).toHaveBeenCalledTimes(1)
     expect(emitTagApplied).not.toHaveBeenCalled()
-    expect(enqueueTagAppliedEvaluationsForInbox).not.toHaveBeenCalled()
-  })
-
-  test("evaluates ads-conversion tag rules for the originating inbox on a new link", async () => {
-    await tagAdReferralOnlyContact(adReferralOnly())
-
-    expect(enqueueTagAppliedEvaluationsForInbox).toHaveBeenCalledWith({
-      workspaceId: "ws-1",
-      channel: "messenger",
-      inboxId: "inbox-1",
-      contactInboxId: "ci-1",
-      tagIds: ["tag-ad"],
-    })
   })
 
   test("still emits tag applied when the channel mapping lookup fails", async () => {
@@ -311,7 +282,6 @@ describe("tagAdReferralOnlyContact — tagging", () => {
     await tagAdReferralOnlyContact(adReferralOnly())
 
     expect(emitTagApplied).toHaveBeenCalledTimes(1)
-    expect(enqueueTagAppliedEvaluationsForInbox).toHaveBeenCalledTimes(1)
     expect(logger.warn).toHaveBeenCalledWith(
       expect.objectContaining({ err: failure, adId: AD_ID }),
       "Ad referral label mapping failed",

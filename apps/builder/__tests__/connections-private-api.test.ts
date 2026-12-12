@@ -175,6 +175,7 @@ vi.mock("../src/features/connections/lib/connect-session-resource", () => ({
 
 vi.mock("../src/features/connections/lib/resolve-connect-credential", () => ({
   resolveOAuthCredential: mocks.resolveOAuthCredential,
+  resolveReconnectOAuthCredential: mocks.resolveOAuthCredential,
 }))
 
 vi.mock("@/lib/oauth-referer", () => ({
@@ -594,6 +595,37 @@ describe("private connectSessionsAPI.cancelConnectSessionAPI", () => {
   })
 })
 
+describe("generic connections API rejects the dedicated-only voice provider", () => {
+  // Generic disconnect would neither restore the Twilio number nor remove the
+  // IntegrationVoice row; voice connects/disconnects through voiceChannels.
+  test("disconnectConnectionAPI rejects a voice connection resolved by id", async () => {
+    mocks.getForWorkspace.mockResolvedValueOnce({
+      id: "conn-1",
+      provider: "voice",
+    })
+
+    await expect(
+      getHandler(
+        "DELETE",
+        "/workspaces/{workspaceId}/connections/{id}",
+      )({ context, input: { workspaceId: "ws-1", id: "conn-1" } }),
+    ).rejects.toMatchObject({ code: "connectionProviderDedicatedOnly" })
+
+    expect(mocks.disconnect).not.toHaveBeenCalled()
+  })
+
+  test("createConnectionAPI rejects voice before any connect work", async () => {
+    await expect(
+      getCreateHandler()({
+        context,
+        input: { workspaceId: "ws-1", provider: "voice", config: {} },
+      }),
+    ).rejects.toMatchObject({ code: "connectionProviderDedicatedOnly" })
+
+    expect(mocks.connectFromCredentials).not.toHaveBeenCalled()
+  })
+})
+
 describe("generic connections API rejects the dedicated-only googleAds provider", () => {
   const rejected = { code: "connectionProviderDedicatedOnly" }
 
@@ -771,4 +803,21 @@ describe("generic connections API rejects the dedicated-only googleAds provider"
       )({ context, input: { workspaceId: "ws-1", id: "session-1" } }),
     ).resolves.toEqual({ id: "session-1", sessionResource: true })
   })
+})
+
+test.each([
+  "GET",
+  "DELETE",
+])("%s hides dedicated WhatsApp sessions", async (method) => {
+  mocks.findByIdForWorkspace.mockResolvedValueOnce({
+    id: "session-1",
+    provider: "whatsapp",
+  })
+  await expect(
+    getHandler(
+      method,
+      "/workspaces/{workspaceId}/connect-sessions/{id}",
+    )({ context, input: { workspaceId: "ws-1", id: "session-1" } }),
+  ).rejects.toMatchObject({ code: "notFound" })
+  expect(mocks.cancel).not.toHaveBeenCalled()
 })

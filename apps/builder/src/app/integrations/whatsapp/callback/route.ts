@@ -3,16 +3,17 @@ import type { NextRequest } from "next/server"
 import { getTranslations } from "next-intl/server"
 import {
   decodeOAuthState,
-  WA_OAUTH_CODE_PARAM,
-  WA_OAUTH_ERROR_PARAM,
   type WhatsappOAuthRelayResult,
   whatsappCallbackOutcome,
 } from "@/features/integration-whatsapp/libs/embedded-signup"
+import { handleWhatsappSessionCallback } from "@/features/integration-whatsapp/libs/session-callback"
 import { defaultLocale, isLocale } from "@/i18n/config"
 import { logger } from "@/lib/log"
 import { sanitizeReferer } from "@/lib/oauth-referer"
 
 export const dynamic = "force-dynamic"
+
+const CONNECT_SESSION_STATE_PATTERN = /^\d+\.[A-Za-z0-9_-]+$/
 
 // Characters that could break out of an inline <script>: `<` (so `</script>`
 // can't close the tag) and the JS line terminators U+2028 / U+2029 (emitted raw
@@ -39,32 +40,27 @@ function escapeHtml(value: string): string {
   return value.replace(HTML_ESCAPE_RE, (c) => HTML_ESCAPES[c] ?? c)
 }
 
+// Remove this legacy popup relay after in-flight pre-session signups have expired.
 function relayHtml(params: {
   result: WhatsappOAuthRelayResult
   targetOrigin: string
-  fallbackUrl: string
   message: string
+  relayFailedMessage: string
 }): string {
   return `<!doctype html>
 <html lang="en">
   <head><meta charset="utf-8" /><title>WhatsApp</title></head>
   <body style="font-family: system-ui, sans-serif; padding: 24px; text-align: center;">
-    <p>${escapeHtml(params.message)}</p>
+    <p id="message">${escapeHtml(params.message)}</p>
     <script>
       (function () {
-        var relayed = false;
         try {
-          if (window.opener && !window.opener.closed) {
-            window.opener.postMessage(${safeJson(params.result)}, ${safeJson(params.targetOrigin)});
-            relayed = true;
-          }
-        } catch (e) {}
-        if (relayed) {
+          if (!window.opener) throw new Error("Missing opener");
+          window.opener.postMessage(${safeJson(params.result)}, ${safeJson(params.targetOrigin)});
           window.setTimeout(function () { window.close(); }, 300);
-          return;
+        } catch (e) {
+          document.getElementById("message").textContent = ${safeJson(params.relayFailedMessage)};
         }
-        // No usable opener: finish the flow in this tab instead of dying quietly.
-        window.location.replace(${safeJson(params.fallbackUrl)});
       })();
     </script>
   </body>
@@ -84,19 +80,21 @@ const RELAY_RESPONSE_HEADERS = {
 } as const
 
 /**
- * Broker callback for WhatsApp embedded signup. Facebook redirects the OAuth
- * `code` here (the only Meta-registered `redirect_uri`). This route runs on the
- * broker host, relays the `code` back to the originating reseller tab via
- * `window.opener.postMessage` — targeting the reseller origin carried in `state`
- * and validated against origins we control — then closes the popup. The reseller
- * tab, where the session cookie lives, exchanges the code and finishes the
- * connect. No DB access, no token exchange happens here.
+ * Facebook redirects the OAuth code to this registered callback. Session state
+ * uses the server-side WhatsApp completion; legacy JSON state uses the temporary
+ * popup relay for dialogs started before deployment.
  */
 export async function GET(req: NextRequest): Promise<Response> {
   const url = new URL(getPublicUrlFromRequest(req))
+  const rawState = url.searchParams.get("state") ?? ""
+  if (CONNECT_SESSION_STATE_PATTERN.test(rawState)) {
+    return await handleWhatsappSessionCallback(url, rawState)
+  }
+
+  // Legacy popup relay: remove after in-flight pre-deploy dialogs have expired.
   const code = url.searchParams.get("code")
   const error = url.searchParams.get("error")
-  const state = decodeOAuthState(url.searchParams.get("state") ?? "")
+  const state = decodeOAuthState(rawState)
 
   if (!state) {
     logger.warn("[wa-oauth-callback] missing or invalid state")
@@ -122,22 +120,12 @@ export async function GET(req: NextRequest): Promise<Response> {
 
   const { result, messageKey } = whatsappCallbackOutcome({ code, error })
 
-  // Same-tab fallback target: the originating page, carrying the code so it can
-  // finish the connect without an opener. `safeReferer` is already restricted to
-  // an origin we control, so this cannot leak the code off-platform.
-  const fallbackUrl = new URL(safeReferer)
-  if (result.status === "success" && result.code) {
-    fallbackUrl.searchParams.set(WA_OAUTH_CODE_PARAM, result.code)
-  } else {
-    fallbackUrl.searchParams.set(WA_OAUTH_ERROR_PARAM, "1")
-  }
-
   return new Response(
     relayHtml({
       result,
       targetOrigin,
-      fallbackUrl: fallbackUrl.toString(),
       message: t(messageKey),
+      relayFailedMessage: t("embeddedSignupRelayFailed"),
     }),
     { headers: RELAY_RESPONSE_HEADERS },
   )

@@ -13,6 +13,7 @@ import {
   ChartPieIcon,
   ChevronsRight,
   CreditCardIcon,
+  CrosshairIcon,
   LightbulbIcon,
   type LucideIcon,
   MegaphoneIcon,
@@ -40,6 +41,7 @@ import type { WorkspaceResource } from "@/features/workspaces/schema/resource"
 import { authClient } from "@/lib/auth/auth-client"
 import {
   hasContactsAccess,
+  hasConversionsReadAccess,
   hasWorkspacePermission,
   PERMISSION_NAV,
   type WorkspacePermissionKey,
@@ -49,13 +51,18 @@ type SidebarNavItem = {
   title: string
   url: string
   icon: LucideIcon
-  permission: WorkspacePermissionKey
-  /** Only present for items with an extra visibility rule beyond the
-   * permission check below — computed once in the workspace layout via
-   * `resolveWorkspaceRealtimeGates`. */
-  visible?: boolean
   isActive?: boolean
-}
+  /** A short tag after the title, e.g. "Beta" for a section still in progress. */
+  badge?: string
+} & (
+  | {
+      permission: WorkspacePermissionKey
+      /** An extra visibility rule beyond the permission check below, computed once in the workspace layout via `resolveWorkspaceRealtimeGates`. */
+      visible?: boolean
+    }
+  // An item whose rule is not a plain permission flag has only `visible`.
+  | { permission?: undefined; visible: boolean }
+)
 
 type SidebarNavSection = {
   key: string
@@ -186,7 +193,7 @@ export function AppSidebar({
           title: t("triggers.title"),
           url: `${space}/triggers`,
           icon: LightbulbIcon,
-          permission: "superAdmin",
+          permission: PERMISSION_NAV.triggers,
         },
         {
           title: t("sequences.title"),
@@ -198,7 +205,7 @@ export function AppSidebar({
           title: t("webhooks.title"),
           url: `${space}/webhooks`,
           icon: WebhookIcon,
-          permission: "superAdmin",
+          permission: PERMISSION_NAV.webhooks,
         },
       ],
     },
@@ -223,6 +230,14 @@ export function AppSidebar({
           url: `${space}/posts`,
           icon: NewspaperIcon,
           permission: PERMISSION_NAV.posts,
+          badge: t("fields.beta"),
+        },
+        {
+          // Brand label: the same word in every language.
+          title: t("conversions.title"),
+          url: `${space}/conversions`,
+          icon: CrosshairIcon,
+          visible: hasConversionsReadAccess(permissions),
         },
       ],
     },
@@ -270,7 +285,9 @@ export function AppSidebar({
     if (item.permission === PERMISSION_NAV.contacts) {
       return hasContactsAccess(permissions)
     }
-    return hasWorkspacePermission(permissions, item.permission)
+    return item.permission
+      ? hasWorkspacePermission(permissions, item.permission)
+      : false
   }
 
   const visibleSections = sections

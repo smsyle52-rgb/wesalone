@@ -1,16 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const findActiveById = vi.fn()
-const findByIdForWorkspace = vi.fn()
+const findNodes = vi.fn()
 
 vi.mock("../src/flow/service", () => ({
   flowService: {
-    findActiveById: (...args: unknown[]) => findActiveById(...args),
-  },
-}))
-vi.mock("../src/flow-version/service", () => ({
-  flowVersionService: {
-    findByIdForWorkspace: (...args: unknown[]) => findByIdForWorkspace(...args),
+    findActiveCurrentVersionNodes: (...args: unknown[]) => findNodes(...args),
   },
 }))
 
@@ -44,8 +38,7 @@ const check = (
 
 describe("assertManualSendWindowOpen", () => {
   beforeEach(() => {
-    findActiveById.mockReset()
-    findByIdForWorkspace.mockReset()
+    findNodes.mockReset()
   })
 
   it.each([
@@ -83,36 +76,87 @@ describe("assertManualSendWindowOpen", () => {
   })
 
   it("allows a closed-window template-first flow", async () => {
-    findActiveById.mockResolvedValue({ currentVersionId: "v1" })
-    findByIdForWorkspace.mockResolvedValue({
-      nodes: [
-        {
-          id: "start",
-          data: {
-            isStartNode: true,
-            details: { steps: [{ stepType: "sendWaTemplateMessage" }] },
-          },
+    findNodes.mockResolvedValue([
+      {
+        id: "start",
+        data: {
+          isStartNode: true,
+          details: { steps: [{ stepType: "sendWaTemplateMessage" }] },
         },
-      ],
-    })
+      },
+    ])
     await expect(
       check("whatsapp", 25 * HOUR, { input: { flowId: "f1" } }),
     ).resolves.toBeUndefined()
   })
 
   it("rejects a closed-window flow that starts with free-form text", async () => {
-    findActiveById.mockResolvedValue({ currentVersionId: "v1" })
-    findByIdForWorkspace.mockResolvedValue({
-      nodes: [
-        {
-          id: "start",
-          data: {
-            isStartNode: true,
-            details: { steps: [{ stepType: "sendText" }] },
+    findNodes.mockResolvedValue([
+      {
+        id: "start",
+        data: {
+          isStartNode: true,
+          details: { steps: [{ stepType: "sendText" }] },
+        },
+      },
+    ])
+    await expect(
+      check("whatsapp", 25 * HOUR, { input: { flowId: "f1" } }),
+    ).rejects.toMatchObject({ code: "messagingWindowClosed" })
+  })
+
+  const flowStartingWith = (stepType: string) => {
+    findNodes.mockResolvedValue([
+      {
+        id: "start",
+        data: { isStartNode: true, details: { steps: [{ stepType }] } },
+      },
+    ])
+  }
+
+  it("allows a closed Messenger window for a Messenger-template flow", async () => {
+    flowStartingWith("sendMessengerTemplateMessage")
+    await expect(
+      check("messenger", 8 * 24 * HOUR, { input: { flowId: "f1" } }),
+    ).resolves.toBeUndefined()
+  })
+
+  it("rejects a WhatsApp-template flow on a closed Messenger window", async () => {
+    flowStartingWith("sendWaTemplateMessage")
+    await expect(
+      check("messenger", 8 * 24 * HOUR, { input: { flowId: "f1" } }),
+    ).rejects.toMatchObject({ code: "messagingWindowClosed" })
+  })
+
+  it("rejects any flow on a closed Instagram window", async () => {
+    flowStartingWith("sendMessengerTemplateMessage")
+    await expect(
+      check("instagram", 8 * 24 * HOUR, { input: { flowId: "f1" } }),
+    ).rejects.toMatchObject({ code: "messagingWindowClosed" })
+  })
+
+  it("allows the WA_TM01 legacy alias as the first step", async () => {
+    flowStartingWith("WA_TM01")
+    await expect(
+      check("whatsapp", 25 * HOUR, { input: { flowId: "f1" } }),
+    ).resolves.toBeUndefined()
+  })
+
+  it("rejects text followed by a template", async () => {
+    findNodes.mockResolvedValue([
+      {
+        id: "start",
+        data: {
+          isStartNode: true,
+          details: {
+            steps: [
+              { stepType: "sendText" },
+              { stepType: "sendWaTemplateMessage" },
+            ],
           },
         },
-      ],
-    })
+      },
+    ])
     await expect(
       check("whatsapp", 25 * HOUR, { input: { flowId: "f1" } }),
     ).rejects.toMatchObject({ code: "messagingWindowClosed" })

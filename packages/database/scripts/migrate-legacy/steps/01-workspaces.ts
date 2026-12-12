@@ -36,6 +36,9 @@ const OWNER_PERMISSIONS = {
   emailAndPhone: true,
   broadcast: true,
   ecommerce: true,
+  triggers: true,
+  webhooks: true,
+  conversions: true,
 }
 const OWNER_NOTIFICATION_TYPES = {
   notifyAdmin: true,

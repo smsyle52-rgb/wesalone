@@ -1,4 +1,4 @@
-import { db, eq } from "@chatbotx.io/database/client"
+import { db } from "@chatbotx.io/database/client"
 import {
   type ChannelType,
   CREATABLE_CHANNELS,
@@ -7,6 +7,7 @@ import {
 import {
   connectionRepository,
   inboxRepository,
+  tenantRepository,
 } from "@chatbotx.io/database/repositories"
 import { tenantModel } from "@chatbotx.io/database/schema"
 import { invalidateCacheByTags, withCache } from "@chatbotx.io/redis"
@@ -16,6 +17,8 @@ import { logger } from "../../logger"
 import type { EmailTemplate } from "../../platform/settings"
 import { userQuotaService } from "../../user-quota/service"
 import { workspaceLifecycleService } from "../../workspace-lifecycle/service"
+import { customDomainCacheTags } from "../custom-domain/service"
+import { tenantHelpCacheTag } from "../tenant-help-item/service"
 
 type TenantStatus = "active" | "suspended"
 
@@ -30,6 +33,7 @@ type TenantBrandingData = {
   logoLightPath?: string | null
   magicLinkEmailTemplate?: EmailTemplate | null
   policyUrl?: string | null
+  signupDisabled?: boolean
   signupEmailTemplate?: EmailTemplate | null
   status?: string
   storageUrl?: string | null
@@ -40,6 +44,27 @@ type TenantBrandingData = {
 /** Tag shared by `findByOwner`'s cache entry and every write that must bust it. */
 const ownerCacheTag = (ownerId: string) => `tenant:owner:${ownerId}`
 
+/** Tag shared by `findById`'s cache entry and every write that must bust it. */
+const idCacheTag = (tenantId: string) => `tenant:${tenantId}`
+
+const statusCacheTags = (tenantId: string, ownerId: string): string[] => [
+  idCacheTag(tenantId),
+  ownerCacheTag(ownerId),
+]
+
+/** Best-effort cache bust: logs and swallows a failure. */
+async function bustTenantCaches(
+  tags: string[],
+  logCtx: Record<string, unknown>,
+  message: string,
+): Promise<void> {
+  try {
+    await invalidateCacheByTags(tags)
+  } catch (error) {
+    logger.error({ err: error, ...logCtx }, message)
+  }
+}
+
 /**
  * Read/write access to the `Tenant` row (identity + lifecycle + branding). A
  * tenant is keyed by its own id; the reseller that owns it is `Tenant.ownerId`.
@@ -49,12 +74,12 @@ const ownerCacheTag = (ownerId: string) => `tenant:owner:${ownerId}`
 export const tenantService = {
   findById(tenantId: string) {
     return withCache(
-      `tenant:${tenantId}`,
+      idCacheTag(tenantId),
       () =>
         db.query.tenantModel.findFirst({
           where: { id: tenantId },
         }),
-      { tags: [`tenant:${tenantId}`] },
+      { tags: [idCacheTag(tenantId)] },
     )
   },
 
@@ -88,6 +113,19 @@ export const tenantService = {
       (channel) =>
         !(platformHidden.has(channel) || resellerHidden.has(channel)),
     )
+  },
+
+  /**
+   * Whether the reseller owning `tenantId` turned off self-service sign-up.
+   * The root tenant is never disabled this way (it uses `AUTH_DISABLE_SIGNUP`).
+   */
+  async isSignUpDisabled(tenantId: string): Promise<boolean> {
+    if (tenantId === ROOT_TENANT_ID) {
+      return false
+    }
+    const tenant = await this.findById(tenantId)
+    // A suspended tenant behaves like root, so its flag no longer applies.
+    return tenant?.status === "active" && tenant.signupDisabled
   },
 
   findByOwner(ownerId: string) {
@@ -186,46 +224,70 @@ export const tenantService = {
     }
   },
 
-  /** Update the branding/config of the tenant owned by `ownerId`. */
-  async upsertByOwner(ownerId: string, data: TenantBrandingData) {
-    const [updated] = await db
-      .update(tenantModel)
-      .set(data)
-      .where(eq(tenantModel.ownerId, ownerId))
-      .returning({ id: tenantModel.id })
-    if (updated) {
-      await invalidateCacheByTags([
-        `tenant:${updated.id}`,
-        ownerCacheTag(ownerId),
-      ])
+  /** Update the branding/config of the tenant owned by `ownerId`; the tenant id, or `null` when the owner has no tenant row (nothing was updated). */
+  async upsertByOwner(
+    ownerId: string,
+    data: TenantBrandingData,
+  ): Promise<string | null> {
+    const tenantId = await tenantRepository.updateByOwner(ownerId, data)
+    if (!tenantId) {
+      return null
     }
+    await invalidateCacheByTags(statusCacheTags(tenantId, ownerId))
+    return tenantId
   },
 
   /** Update the branding/config of a tenant by id, busting tenant cache. */
   async upsertById(tenantId: string, data: TenantBrandingData) {
-    const [updated] = await db
-      .update(tenantModel)
-      .set(data)
-      .where(eq(tenantModel.id, tenantId))
-      .returning({ id: tenantModel.id })
-    if (updated) {
-      await invalidateCacheByTags([`tenant:${updated.id}`])
+    const updatedId = await tenantRepository.updateById(tenantId, data)
+    if (updatedId) {
+      await invalidateCacheByTags([idCacheTag(updatedId)])
     }
   },
 
   /** Flip the lifecycle status of the tenant owned by `ownerId`, busting caches. */
   async setStatusByOwner(ownerId: string, status: TenantStatus): Promise<void> {
-    const [updated] = await db
-      .update(tenantModel)
-      .set({ status })
-      .where(eq(tenantModel.ownerId, ownerId))
-      .returning({ id: tenantModel.id })
-    if (updated) {
-      await invalidateCacheByTags([
-        `tenant:${updated.id}`,
-        ownerCacheTag(ownerId),
-      ])
+    const tenantId = await tenantRepository.setStatusByOwner(ownerId, status)
+    if (tenantId) {
+      await invalidateCacheByTags(statusCacheTags(tenantId, ownerId))
     }
+  },
+
+  /**
+   * Busts every cache entry keyed by a tenant that was just deleted along with
+   * its owner: the tenant row, the owner lookup, help items and custom domains.
+   */
+  async invalidateDeletedTenant(input: {
+    tenantId: string
+    ownerId: string
+    domains: string[]
+  }): Promise<void> {
+    await bustTenantCaches(
+      [
+        ...statusCacheTags(input.tenantId, input.ownerId),
+        tenantHelpCacheTag(input.tenantId),
+        customDomainCacheTags.tenant(input.tenantId),
+        customDomainCacheTags.active,
+        ...input.domains.map(customDomainCacheTags.domain),
+      ],
+      { tenantId: input.tenantId },
+      "account-deletion: failed to invalidate deleted tenant caches",
+    )
+  },
+
+  /**
+   * Best-effort cache bust after a status change committed elsewhere (e.g. in
+   * the account-deletion transaction). Never throws.
+   */
+  async invalidateStatusCaches(
+    tenantId: string,
+    ownerId: string,
+  ): Promise<void> {
+    await bustTenantCaches(
+      statusCacheTags(tenantId, ownerId),
+      { tenantId, ownerId },
+      "tenant: failed to invalidate status caches",
+    )
   },
 
   /**
@@ -274,7 +336,14 @@ export const tenantService = {
     if (!tenant) {
       return
     }
-    await this.setStatusByOwner(ownerId, "active")
+    // An owner who asked to delete their account stays suspended; the check
+    // lives in the UPDATE so it cannot race the deletion request.
+    const activatedId =
+      await tenantRepository.activateByOwnerUnlessDeleting(ownerId)
+    if (!activatedId) {
+      return
+    }
+    await invalidateCacheByTags(statusCacheTags(activatedId, ownerId))
     const pausedConnections = await connectionRepository.listPausedByOwner({
       ownerId,
       tenantId: tenant.id,

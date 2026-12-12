@@ -18,6 +18,7 @@ import { useEffect, useMemo } from "react"
 import { useWatch } from "react-hook-form"
 import { toast } from "sonner"
 import { TemplateParamsForm } from "@/features/integration-whatsapp/message-templates/components/template-params-form"
+import { useTimeDisplayFormat } from "@/features/workspaces/provider/workspace-display-settings-provider"
 import { orpc } from "@/lib/orpc/query"
 import { sendWhatsappTemplateAction } from "../actions/send-whatsapp-template.action"
 import { sendWhatsappTemplateRequest } from "../schema/send-template"
@@ -25,32 +26,21 @@ import { sendWhatsappTemplateRequest } from "../schema/send-template"
 /** APPROVED templates are the only ones WhatsApp will actually deliver. */
 const APPROVED_TEMPLATE_STATUS = "APPROVED"
 
-/**
- * Approved WhatsApp templates for a conversation's inbox, plus the integration
- * they belong to. Shared so the Send Flow dialog can both offer the templates
- * (this tab) and scope its Flow/Node tabs to the same number's integration —
- * derived from the templates rather than a separate resolver call.
- */
-export function useWhatsappTemplatesForInbox(
+/** Approved WhatsApp templates of a conversation's inbox. */
+function useWhatsappTemplatesForInbox(
   workspaceId: string,
   inboxId: string | undefined,
-  enabled: boolean,
 ) {
   const { data: templates = [] } = useQuery(
     orpc.whatsappMessageTemplateAPIs.listWhatsappMessageTemplatesInternalAPI.queryOptions(
       {
         input: { workspaceId, inboxId, status: APPROVED_TEMPLATE_STATUS },
-        enabled: Boolean(workspaceId && inboxId) && enabled,
+        enabled: Boolean(workspaceId && inboxId),
       },
     ),
   )
 
-  return {
-    templates,
-    integrationWhatsappId: templates[0]?.integrationWhatsappId as
-      | string
-      | undefined,
-  }
+  return { templates }
 }
 
 type WhatsappTemplateSendTabProps = {
@@ -79,8 +69,9 @@ export function WhatsappTemplateSendTab({
   onDone,
 }: WhatsappTemplateSendTabProps) {
   const t = useTranslations()
+  const { datePickerProps } = useTimeDisplayFormat()
 
-  const { templates } = useWhatsappTemplatesForInbox(workspaceId, inboxId, true)
+  const { templates } = useWhatsappTemplatesForInbox(workspaceId, inboxId)
 
   const options = useMemo(
     () =>
@@ -150,6 +141,7 @@ export function WhatsappTemplateSendTab({
         {selectedTemplate && (
           <TemplateParamsForm
             components={selectedTemplate.components as TemplateComponent[]}
+            datePickerProps={datePickerProps}
             parentName="templateData"
           />
         )}

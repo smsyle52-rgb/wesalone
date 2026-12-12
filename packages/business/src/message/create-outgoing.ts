@@ -3,6 +3,7 @@ import {
   SENT_FROM_INBOX_KEY,
 } from "@chatbotx.io/database/partials"
 import {
+  type AttachmentParent,
   createMessageRepository,
   flowRepository,
   mediaLibraryFileRepository,
@@ -10,7 +11,6 @@ import {
 import type {
   ContactInboxModel,
   ConversationModel,
-  MessageModel,
   UserModel,
 } from "@chatbotx.io/database/types"
 import {
@@ -37,7 +37,7 @@ import {
   isImageMimeType,
   resolveInboxReplyKind,
 } from "@chatbotx.io/utils/inbox-image-support"
-import type { SendFrom } from "@chatbotx.io/utils/send-from"
+import { isManualSend, type SendFrom } from "@chatbotx.io/utils/send-from"
 import {
   ChatJobAction,
   chatQueue,
@@ -52,6 +52,7 @@ import {
   ChatbotXException,
   ImagesNotSupportedOnChannelError,
   notFoundException,
+  VoiceSendNotSupportedError,
   validationException,
 } from "../errors"
 import { logger } from "../logger"
@@ -266,7 +267,7 @@ const ENQUEUE_FAILED_SEND_ERROR = "Could not queue the message for delivery"
  */
 const recordEnqueueFailure = async (input: {
   repository: Awaited<ReturnType<typeof createMessageRepository>>
-  message: Pick<MessageModel, "id" | "createdAt" | "workspaceId">
+  message: AttachmentParent
   conversation: ConversationModel
   clientId: string | undefined
   sendFrom: SendFrom
@@ -274,11 +275,7 @@ const recordEnqueueFailure = async (input: {
   const { repository, message, conversation, clientId } = input
   try {
     if (input.sendFrom !== "inbox") {
-      await repository.hardDeleteById(
-        message.id,
-        message.workspaceId,
-        message.createdAt,
-      )
+      await repository.hardDeleteById(message)
       await queueWorkspaceRealtimeEvent(message.workspaceId, {
         eventType: RealtimeEventType.messageRemoved,
         data: { messageIds: [message.id] },
@@ -362,6 +359,13 @@ export const createOutgoing = async (props: {
   const sender = user
     ? ({ kind: "agent", userId: user.id } as const)
     : ({ kind: "other" } as const)
+
+  // Only a member (Inbox) or API/CLI/MCP send is refused — a message or a
+  // manual "send flow" alike; a bot/automation send has no `sendFrom` and is
+  // never blocked. Refused before any row exists or any flow is enqueued.
+  if (contactInbox.channel === "voice" && isManualSend(sendFrom)) {
+    throw new VoiceSendNotSupportedError()
+  }
 
   if ("flowId" in parsedInput) {
     // The worker resolves the flow inside the conversation's workspace and

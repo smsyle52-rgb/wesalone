@@ -54,16 +54,23 @@ export const listTagOptionsRequest = z.object({
     .max(TAG_OPTIONS_MAX_PER_PAGE)
     .default(TAG_OPTIONS_MAX_PER_PAGE),
   workspaceId: zodBigintAsString(),
+  ids: z
+    .array(zodBigintAsString())
+    .max(TAG_OPTIONS_MAX_PER_PAGE)
+    .optional()
+    .describe(
+      "Only these tags. Used to resolve the names of already-picked tags.",
+    ),
   contactId: zodBigintAsString()
     .nullish()
     .describe(
       "When set, each option also says whether this contact has the tag (`applied`).",
     ),
-  excludeAutoAdLabels: z
+  coloredOnly: z
     .boolean()
-    .nullish()
+    .optional()
     .describe(
-      "Hide the tags a channel creates per ad (Messenger `ad_id.<AD_ID>`). Used by the Inbox composer grid only.",
+      "Only list tags that have a color. Used by the Inbox composer grid.",
     ),
 })
 export type ListTagOptionsRequest = z.infer<typeof listTagOptionsRequest>

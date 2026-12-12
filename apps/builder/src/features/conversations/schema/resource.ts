@@ -1,4 +1,5 @@
 import {
+  inboxStatuses,
   threadControlEvents,
   threadControlStates,
 } from "@chatbotx.io/database/partials"
@@ -6,6 +7,7 @@ import {
   conversationModel,
   createSelectSchema,
 } from "@chatbotx.io/database/schema"
+import { CLOSED_SEND_OPTIONS } from "@chatbotx.io/sdk"
 import { zodBigintAsString } from "@chatbotx.io/utils"
 import z from "zod"
 import { contactInboxResource } from "@/features/contact-inboxes/schema/resource"
@@ -66,7 +68,13 @@ export const messagingWindowResource = z.object({
       "unknown",
     ])
     .describe(
-      "`open`: inside the standard window. `humanAgent`: Messenger/Instagram only, past 24h but within 7 days; sends carry the HUMAN_AGENT tag. `closed`: free-form messages are refused (`messagingWindowClosed`, 409); on WhatsApp send a template with `messages.sendWhatsappTemplate`. `unlimited`: the channel has no window. `notApplicable`: a comment conversation. `unknown`: the contact's last incoming message is not recorded; sending is allowed.",
+      "`open`: inside the standard window. `humanAgent`: Messenger/Instagram only, past 24h but within 7 days; sends carry the HUMAN_AGENT tag. `closed`: free-form messages are refused (`messagingWindowClosed`, 409); `closedSendOptions` lists what is still allowed. `unlimited`: the channel has no window. `notApplicable`: a comment conversation. `unknown`: the contact's last incoming message is not recorded; sending is allowed.",
+    ),
+  closedSendOptions: z
+    .array(z.enum(CLOSED_SEND_OPTIONS))
+    .readonly()
+    .describe(
+      "What a manual send may still be once `state` is `closed`, independent of the current state: `whatsappTemplate` (an approved WhatsApp template via `messages.sendWhatsappTemplate`), `whatsappTemplateFlow` (a flow whose first step sends a WhatsApp template), `messengerTemplateFlow` (a flow whose first step sends a Messenger template). Empty: nothing can be sent once closed. Ignore unknown values.",
     ),
   changesAt: z
     .date()
@@ -102,6 +110,14 @@ export type MessagingWindowResource = z.infer<typeof messagingWindowResource>
 // without a second request. Nullish tolerates a store persisted before they
 // existed; `null` everywhere means routing was never observed.
 export const conversationContactInboxResource = contactInboxResource.extend({
+  inbox: contactInboxResource.shape.inbox.extend({
+    // Nullish for the same version-skew reason as the fields below.
+    status: inboxStatuses
+      .nullish()
+      .describe(
+        "`disconnected`: the channel of this inbox is no longer connected, so nothing can be sent or synced through it.",
+      ),
+  }),
   adReferral: adReferralResource.nullable(),
   // Nullish for the same version-skew reason as `adReferral.sourceUrl`.
   googleAdsClick: googleAdsClickResource.nullish(),

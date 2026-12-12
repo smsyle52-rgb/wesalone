@@ -124,12 +124,23 @@ export const flowsPublicRouter = {
           ])
           .optional()
           .describe(
-            "Only flows whose start node, in the draft or the published version, has a step that sends this kind of template message. `sendWaTemplateMessage` also needs `integrationWhatsappId`, otherwise nothing matches.",
+            "Only flows whose start node, in the draft or the published version, has a step that sends this kind of template message. `sendWaTemplateMessage` also needs `integrationWhatsappId` or `inboxId`, otherwise nothing matches. `sendMessengerTemplateMessage` is scoped to the Messenger page behind `inboxId` when given.",
           ),
         integrationWhatsappId: zodBigintAsString()
           .optional()
           .describe(
             "With `startType` `sendWaTemplateMessage`: only flows whose template belongs to this WhatsApp channel id. Get it from `whatsappChannels.list`; an id that is not in this workspace returns 404.",
+          ),
+        inboxId: zodBigintAsString()
+          .optional()
+          .describe(
+            "With `startType`: only flows whose template belongs to the channel behind this inbox id (a conversation's `contactInboxes[].inboxId`). For `sendWaTemplateMessage` it is used when `integrationWhatsappId` is absent. An inbox that is not a channel of the matching kind (WhatsApp or Messenger) in this workspace returns an empty list.",
+          ),
+        sendableWhenClosed: z
+          .boolean()
+          .optional()
+          .describe(
+            "With `startType`: only active flows whose **published** version's start node has this template as its **first** step, matching what a closed messaging window accepts. With `inboxId`, the template must also be `APPROVED`.",
           ),
         sort: publicSortRequest(["name", "createdAt", "updatedAt"]),
       }),

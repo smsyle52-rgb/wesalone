@@ -10,6 +10,10 @@ type RouteConfig = {
 
 type CapturedProcedure = {
   route: RouteConfig
+  errors?: Record<string, { status?: number }>
+  inputSchema?: {
+    safeParse: (value: unknown) => { success: boolean }
+  }
   handler?: (...args: any[]) => any
 }
 
@@ -21,9 +25,15 @@ const { workspaceTokenAuthAPIForScope, capturedProcedures } = vi.hoisted(() => {
     capturedProcedures.push(record)
 
     const chain = {
-      input: vi.fn(() => chain),
+      input: vi.fn((schema: CapturedProcedure["inputSchema"]) => {
+        record.inputSchema = schema
+        return chain
+      }),
       output: vi.fn(() => chain),
-      errors: vi.fn(() => chain),
+      errors: vi.fn((errors: CapturedProcedure["errors"]) => {
+        record.errors = errors
+        return chain
+      }),
       handler: vi.fn((fn: (...args: any[]) => any) => {
         record.handler = fn
         return { handler: fn }
@@ -246,6 +256,18 @@ describe("GET /v1/contacts/{identifier}/messages", () => {
     )
   })
 
+  test.each([
+    [0, false],
+    [1, true],
+    [50, true],
+    [51, false],
+    [1.5, false],
+  ])("perPage %s is accepted: %s", (perPage, accepted) => {
+    expect(
+      procedure.inputSchema?.safeParse({ identifier: "id:1", perPage }).success,
+    ).toBe(accepted)
+  })
+
   test("404s when the contact has no conversation", async () => {
     mocks.findByContactWithInboxes.mockResolvedValueOnce(undefined)
 
@@ -300,6 +322,12 @@ describe("POST /v1/contacts/{identifier}/auto-replies", () => {
     "POST",
     "/v1/contacts/{identifier}/auto-replies",
   )
+
+  test("declares the voice refusal (an API auto-reply into a call)", () => {
+    expect(procedure.errors).toMatchObject({
+      VOICE_SEND_NOT_SUPPORTED: { status: 422 },
+    })
+  })
 
   test("404s when no automated response matches the keyword", async () => {
     mocks.findByInboundKeyword.mockResolvedValueOnce(undefined)
@@ -361,6 +389,12 @@ describe("POST /v1/contacts/{identifier}/auto-replies", () => {
 
 describe("POST /v1/contacts/{identifier}/flows", () => {
   const procedure = findProcedure("POST", "/v1/contacts/{identifier}/flows")
+
+  test("declares the voice refusal (a manual flow send into a call)", () => {
+    expect(procedure.errors).toMatchObject({
+      VOICE_SEND_NOT_SUPPORTED: { status: 422 },
+    })
+  })
 
   test("404s when the contact has no matching inbox", async () => {
     mocks.resolveContactInboxForSend.mockRejectedValueOnce(

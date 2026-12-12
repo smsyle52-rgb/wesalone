@@ -10,6 +10,7 @@ import { getCurrentUserAndTargetWorkspace } from "@/lib/auth/utils"
 import { workspaceActionClient } from "@/lib/safe-action"
 import { createBroadcastRequest } from "../schema/action"
 import { withBroadcastPlanLimitOutcome } from "./broadcast-plan-limit-outcome"
+import { withBroadcastRestrictedFilterOutcome } from "./broadcast-restricted-filter-outcome"
 import { withBroadcastValidationErrors } from "./broadcast-validation-error"
 
 export const createBroadcastAction = workspaceActionClient
@@ -32,13 +33,15 @@ export const createBroadcastAction = workspaceActionClient
         )
       : false
 
-    return await withBroadcastValidationErrors(() =>
-      withBroadcastPlanLimitOutcome(() =>
-        broadcastService.create({
-          ...parsedInput,
-          workspaceId,
-          canViewEmailAndPhone,
-        }),
+    return await withBroadcastRestrictedFilterOutcome(() =>
+      withBroadcastValidationErrors(() =>
+        withBroadcastPlanLimitOutcome(() =>
+          broadcastService.create({
+            ...parsedInput,
+            workspaceId,
+            canViewEmailAndPhone,
+          }),
+        ),
       ),
     )
   })

@@ -31,6 +31,7 @@ import {
   timestampConfig,
 } from "../partials/shared"
 import { userModel } from "./auth-user"
+import { connectLinkModel } from "./connect-link"
 import { connectionModel } from "./connection"
 import { workspaceModel } from "./workspace"
 import { workspaceApiTokenModel } from "./workspace-api-token"
@@ -67,6 +68,12 @@ export const connectSessionModel = pgTable(
       onDelete: "set null",
       onUpdate: "cascade",
     }),
+    // Set when the session was started from a durable connect link. Nulling on
+    // link deletion keeps the session; the link row is the invitation record.
+    connectLinkId: bigintAsString().references(() => connectLinkModel.id, {
+      onDelete: "set null",
+      onUpdate: "cascade",
+    }),
     // White-label: the credential owner and host that started the flow.
     platformOwnerId: text(),
     originHost: text(),
@@ -93,6 +100,8 @@ export const connectSessionModel = pgTable(
       .$type<ConnectSessionOutcome[]>()
       .default(sql`'[]'::jsonb`)
       .notNull(),
+    // Client-safe provider-specific completion payload, never authorization material.
+    providerResult: jsonb().$type<unknown>(),
     errorCode: text().$type<ConnectSessionErrorCode>(),
     // `expiresAt` is an explicit deadline; `expireDue` transitions due rows to
     // `expired`.
@@ -109,6 +118,10 @@ export const connectSessionModel = pgTable(
     index("ConnectSession_targetConnectionId_idx").using(
       "btree",
       table.targetConnectionId.asc().nullsLast(),
+    ),
+    index("ConnectSession_connectLinkId_idx").using(
+      "btree",
+      table.connectLinkId.asc().nullsLast(),
     ),
     index("ConnectSession_expiresAt_idx").using(
       "btree",

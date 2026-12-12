@@ -1,7 +1,9 @@
 import { FULL_WORKSPACE_MEMBER_PERMISSIONS } from "@chatbotx.io/business/workspace-member/permissions"
-import type {
-  WorkspaceMemberNotificationTypes,
-  WorkspaceMemberPermissions,
+import {
+  type WorkspaceMemberNotificationTypes,
+  type WorkspaceMemberPermissions,
+  type WorkspaceMemberPermissionsInput,
+  workspaceMemberPermissionsSchema,
 } from "@chatbotx.io/database/partials"
 
 export function getSuperAdminPermissions(): WorkspaceMemberPermissions {
@@ -25,6 +27,27 @@ export function getStaffPermissions(): WorkspaceMemberPermissions {
     emailAndPhone: true,
     broadcast: false,
     ecommerce: false,
+    triggers: false,
+    webhooks: false,
+    conversions: false,
+  }
+}
+
+/**
+ * A stored row can predate keys added later, and a super admin's row never had
+ * them switched on. The form shows (and saves) the full set for a super admin
+ * and `false` for a key a regular member never held — except Wesal One's
+ * `assignConversations`, where absent means allowed.
+ */
+export function toFormPermissions(
+  stored: WorkspaceMemberPermissionsInput,
+): WorkspaceMemberPermissions {
+  if (stored.superAdmin) {
+    return getSuperAdminPermissions()
+  }
+  return {
+    ...workspaceMemberPermissionsSchema.parse(stored),
+    assignConversations: stored.assignConversations !== false,
   }
 }
 

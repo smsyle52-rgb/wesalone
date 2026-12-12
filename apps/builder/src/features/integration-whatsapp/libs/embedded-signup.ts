@@ -46,23 +46,6 @@ export const WHATSAPP_OAUTH_CALLBACK_PATH = "/integrations/whatsapp/callback"
  */
 export const WA_OAUTH_RESULT = "WA_OAUTH_RESULT" as const
 
-/**
- * Query param the broker falls back to when `window.opener` is unavailable.
- *
- * The postMessage relay silently no-ops whenever the opener link is missing —
- * the browsing-context group can be severed by an intermediate provider
- * navigation, and some browsers drop the opener for tabs restored or reopened
- * mid-flow. Rather than depend on it, the broker then navigates the auth tab
- * itself back to the originating page with the `code` on the URL, where the
- * same submit path picks it up. Redirect targets are origin-validated exactly
- * like postMessage targets, so the code is never handed to an origin we do not
- * control.
- */
-export const WA_OAUTH_CODE_PARAM = "wa_code" as const
-
-/** Same-tab fallback marker for a failed/denied authorization. */
-export const WA_OAUTH_ERROR_PARAM = "wa_error" as const
-
 export type WhatsappOAuthRelayResult = {
   type: typeof WA_OAUTH_RESULT
   /** `cancelled` = the user closed or declined the Meta dialog: not a failure. */
@@ -107,14 +90,10 @@ export function whatsappCallbackOutcome(params: {
   }
 }
 
-/** State round-tripped through Facebook so the broker knows where to relay back. */
+/** Legacy popup state from dialogs opened before connect sessions. */
 export type WhatsappOAuthState = {
   referer: string
   locale?: string
-}
-
-export function encodeOAuthState(state: WhatsappOAuthState): string {
-  return btoa(JSON.stringify(state))
 }
 
 export function decodeOAuthState(raw: string): WhatsappOAuthState | null {
@@ -214,17 +193,8 @@ const EMBEDDED_SIGNUP_EXTRAS_BUILDERS = {
 >
 
 export type FacebookOAuthDialogParams = {
-  /**
-   * The full reseller URL the broker relays the result back to. Only its origin
-   * is used to target the postMessage; the path is what the redirect fallback
-   * returns the user to, so it must be the page that opened the dialog.
-   *
-   * Upstream carries a narrower `resellerOrigin` here. The full URL is kept
-   * because the same-tab fallback below (`WA_OAUTH_CODE_PARAM`) navigates the
-   * auth tab back to the originating page, which an origin alone cannot
-   * identify — that fallback is what makes the mobile connect flow work at all.
-   */
-  resellerUrl: string
+  /** The connect session's `{sessionId}.{nonce}` state. */
+  state: string
   /**
    * Absolute callback URL registered with Meta for this credential — the
    * broker callback for inherited/platform credentials, or the reseller's
@@ -237,7 +207,6 @@ export type FacebookOAuthDialogParams = {
   configId: string
   version: string
   connectExisting: boolean
-  locale?: string
   /**
    * Set on a reconnect, left off on a first connect: the first connect has
    * nothing to re-ask for, and the dialog already shows every permission.
@@ -246,10 +215,9 @@ export type FacebookOAuthDialogParams = {
 }
 
 /**
- * Build the absolute Facebook OAuth dialog URL to open in a popup.
+ * Build the absolute Facebook OAuth dialog URL the current tab navigates to.
  * `redirect_uri` is the caller-supplied, Meta-registered callback for this
- * credential; `state` carries the reseller origin so that callback route can
- * relay the `code` back to the right tab.
+ * credential; `state` names the connect session the callback completes.
  */
 export function buildFacebookOAuthDialogUrl(
   params: FacebookOAuthDialogParams,
@@ -262,13 +230,7 @@ export function buildFacebookOAuthDialogUrl(
   if (params.authType) {
     url.searchParams.set("auth_type", params.authType)
   }
-  url.searchParams.set(
-    "state",
-    encodeOAuthState({
-      referer: params.resellerUrl,
-      locale: params.locale,
-    }),
-  )
+  url.searchParams.set("state", params.state)
 
   const featureType = resolveEmbeddedSignupFeatureType({
     connectExisting: params.connectExisting,

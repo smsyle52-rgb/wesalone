@@ -37,6 +37,7 @@ vi.mock("@chatbotx.io/business", () => ({
     `bot-fields:${workspaceId}`,
   ],
   appointmentService: { findBy: vi.fn() },
+  conversationService: { listIdsByContactId: vi.fn().mockResolvedValue([]) },
   contactInboxService: {
     findLatestLastIncomingMessageAtByContactId:
       mockFindLatestLastIncomingMessageAt,

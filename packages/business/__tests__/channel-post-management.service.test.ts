@@ -29,6 +29,7 @@ const mocks = vi.hoisted(() => ({
   lockExistingIds: vi.fn(),
   list: vi.fn(),
   listAuthors: vi.fn(),
+  listAvatarUrls: vi.fn(async () => new Map<string, string>()),
   listForPosts: vi.fn(),
   loggerWarn: vi.fn(),
   removeFromPosts: vi.fn(),
@@ -48,6 +49,8 @@ vi.mock("@chatbotx.io/database/client", () => ({
 }))
 
 vi.mock("@chatbotx.io/database/repositories", () => ({
+  channelPostAuthorKey: (author: { externalId: string; inboxId: string }) =>
+    `${author.inboxId}:${author.externalId}`,
   channelPostManagementRepository: {
     findById: mocks.findById,
     findChannelsByIds: mocks.findChannels,
@@ -73,6 +76,9 @@ vi.mock("../src/platform/settings", () => ({
   resolveTenantSettings: mocks.resolveTenantSettings,
 }))
 vi.mock("../src/utils", () => ({ getPublicFileUrl: mocks.getPublicFileUrl }))
+vi.mock("../src/channel-post/author-avatar.service", () => ({
+  channelPostAuthorAvatarService: { listAvatarUrls: mocks.listAvatarUrls },
+}))
 
 const {
   MAX_BULK_UPDATE_POSTS,
@@ -97,6 +103,7 @@ const row = (overrides: Record<string, unknown> = {}) => ({
   liveStatus: null,
   mediaType: "image",
   metricsFetchedAt: null,
+  metricsKnownMask: 3,
   permalink: null,
   phoneCommentsCount: 0,
   publishedAt: null,
@@ -124,6 +131,27 @@ describe("channelPostManagementService.list", () => {
     mocks.resolveTenantSettings.mockResolvedValue({ storageUrl: "s3" })
   })
 
+  test("gives each creator's post its picture and asks for creators only", async () => {
+    mocks.list.mockResolvedValue([
+      row({ authorExternalId: "u-1", id: "2" }),
+      row({ authorExternalId: null, id: "1" }),
+    ])
+    mocks.listAvatarUrls.mockResolvedValue(
+      new Map([["10:u-1", "https://files.example/u-1.jpg"]]),
+    )
+
+    const result = await channelPostManagementService.list(listInput)
+
+    expect(mocks.listAvatarUrls).toHaveBeenCalledWith({
+      authors: [{ externalId: "u-1", inboxId: "10" }],
+      workspaceId: "ws-1",
+    })
+    expect(result.items.map((item) => item.authorAvatar)).toEqual([
+      "https://files.example/u-1.jpg",
+      null,
+    ])
+  })
+
   test("returns a next cursor from the extra row and drops that row", async () => {
     mocks.list.mockResolvedValue([
       row({ id: "3", sortValue: "2026-11-22 14:00:00+00" }),
@@ -142,6 +170,27 @@ describe("channelPostManagementService.list", () => {
       sort: "newest",
       sortValue: "2026-11-22 13:00:00+00",
     })
+  })
+
+  test("reports which counts the channel ever reported", async () => {
+    mocks.list.mockResolvedValue([
+      row({ id: "1", metricsKnownMask: 0, viewsCount: null }),
+      row({ id: "2", metricsKnownMask: 1, viewsCount: null }),
+      row({ id: "3", metricsKnownMask: 15, viewsCount: 0 }),
+      row({ id: "4", metricsKnownMask: 6, viewsCount: 12 }),
+    ])
+
+    const result = await channelPostManagementService.list({
+      ...listInput,
+      limit: 4,
+    })
+
+    expect(result.items.map((item) => item.metricsKnown)).toEqual([
+      { comments: false, reactions: false, shares: false, views: false },
+      { comments: true, reactions: false, shares: false, views: false },
+      { comments: true, reactions: true, shares: true, views: true },
+      { comments: false, reactions: true, shares: true, views: true },
+    ])
   })
 
   test("omits the cursor on the last page", async () => {
