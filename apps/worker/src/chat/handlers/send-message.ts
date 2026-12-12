@@ -81,8 +81,8 @@ import {
   willSendRetry,
 } from "../utils/retry"
 import { reconcileChannelSendError } from "./channel-send-error-reconcilers"
-import { withWhatsappVoiceNotes } from "./whatsapp-voice-note"
 import { clearReplyWatchAfterServiceSend } from "./reply-watch-service-send"
+import { withWhatsappVoiceNotes } from "./whatsapp-voice-note"
 
 // Keep private comment replies aligned with sendMessageToChannel's isPrivateReply
 // routing below and packages/business/src/message/create-outgoing.ts's DM routing.

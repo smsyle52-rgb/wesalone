@@ -23,13 +23,13 @@ import {
   type SignUpVerificationProps,
 } from "./emails/sign-up-verification"
 import {
-  buildUsageLimitReachedMjml,
-  type UsageLimitReachedProps,
-} from "./emails/usage-limit-reached"
-import {
   buildSystemNoticeMjml,
   type SystemNoticeProps,
 } from "./emails/system-notice"
+import {
+  buildUsageLimitReachedMjml,
+  type UsageLimitReachedProps,
+} from "./emails/usage-limit-reached"
 import { keys } from "./keys"
 import { createSmtpTransporter, type SmtpTransportOptions } from "./transport"
 
