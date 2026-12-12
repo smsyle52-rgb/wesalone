@@ -144,16 +144,9 @@ CREATE INDEX "ConversionStatDirty_markedAt_idx" ON "ConversionStatDirty" ("marke
 CREATE INDEX "ContactConversion_contactId_idx" ON "ContactConversion" ("contactId");--> statement-breakpoint
 CREATE INDEX "ConversionStatClaim_claimedAt_idx" ON "ConversionStatClaim" ("claimedAt");--> statement-breakpoint
 CREATE INDEX "ConversionIdempotencyKey_createdAt_idx" ON "ConversionIdempotencyKey" ("createdAt");--> statement-breakpoint
-ALTER TABLE "ConversionEvent" ADD CONSTRAINT "ConversionEvent_workspaceId_Workspace_id_fkey" FOREIGN KEY ("workspaceId") REFERENCES "Workspace"("id") ON DELETE CASCADE;--> statement-breakpoint
-SELECT create_hypertable(
-  '"ConversionEvent"',
-  by_range('occurredAt', INTERVAL '30 days'),
-  if_not_exists => TRUE
-);--> statement-breakpoint
-ALTER TABLE "ConversionEvent" SET (
-  timescaledb.compress = TRUE,
-  timescaledb.compress_segmentby = '"workspaceId"',
-  timescaledb.compress_orderby = '"occurredAt" DESC, "id" DESC'
-);--> statement-breakpoint
-SELECT add_compression_policy('"ConversionEvent"', INTERVAL '70 days', if_not_exists => TRUE);--> statement-breakpoint
-SELECT add_retention_policy('"ConversionEvent"', INTERVAL '13 months', if_not_exists => TRUE);
+ALTER TABLE "ConversionEvent" ADD CONSTRAINT "ConversionEvent_workspaceId_Workspace_id_fkey" FOREIGN KEY ("workspaceId") REFERENCES "Workspace"("id") ON DELETE CASCADE;
+-- Wesal One: the upstream TimescaleDB statements (create_hypertable,
+-- compression and the 13-month retention policy) were removed. Our Postgres
+-- does not ship TimescaleDB, so "ConversionEvent" stays an ordinary table with
+-- the same columns, primary key and indexes, as "AnalyticsAgentResponseEvent"
+-- did in 20261018142305_working_hours. See drizzle-wesal/README.md.
