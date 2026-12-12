@@ -6,6 +6,7 @@ import {
 } from "@chatbotx.io/database/partials"
 import type { MessageTranslationUpdatedData } from "@chatbotx.io/realtime-protocol"
 import { resolveMessagingWindowOpenedAt } from "@chatbotx.io/sdk"
+import type { StateSnapshot } from "react-virtuoso"
 import { createStore } from "zustand/vanilla"
 import type { ContactFilterRequest } from "@/features/contact-filter/schema"
 import type { GetContactResponse } from "@/features/contacts/schema/query"
@@ -182,6 +183,13 @@ export type ChatState = {
    * and reads it even though `activeConversationId` did not change.
    */
   openRequestNonce: number
+  /**
+   * Scroll position of the conversation list, captured when a row is
+   * opened. On the mobile single-pane layout opening a conversation
+   * unmounts the list, so going back restores this instead of jumping to the
+   * top. Cleared with the rest of the list on a filter change.
+   */
+  conversationListScrollSnapshot: StateSnapshot | null
   filters: ConversationFilters
 
   // message list
@@ -262,6 +270,7 @@ export type ChatActions = {
   ) => Promise<boolean>
   loadMoreConversations: (workspaceId: string) => Promise<void>
   setActiveConversationId: (activeConversationId: string | null) => void
+  setConversationListScrollSnapshot: (snapshot: StateSnapshot | null) => void
   /** Records an explicit "mark as unread" so automatic reads leave it alone. */
   markManuallyUnread: (conversationId: string) => void
   clearManuallyUnread: (conversationId: string) => void
@@ -641,6 +650,7 @@ type ConversationListState = Pick<
   | "activeConversationId"
   | "manuallyUnreadConversationIds"
   | "openRequestNonce"
+  | "conversationListScrollSnapshot"
 >
 
 const conversationListDefaults = (): ConversationListState => ({
@@ -652,6 +662,7 @@ const conversationListDefaults = (): ConversationListState => ({
   activeConversationId: null,
   manuallyUnreadConversationIds: new Set(),
   openRequestNonce: 0,
+  conversationListScrollSnapshot: null,
 })
 
 const withoutId = (
@@ -1050,6 +1061,12 @@ export const createChatStore = (initialState: ChatStoreInitialState = {}) => {
             : manuallyUnreadConversationIds,
           ...messageThreadDefaults(),
         })
+      },
+
+      setConversationListScrollSnapshot: (
+        conversationListScrollSnapshot: StateSnapshot | null,
+      ) => {
+        set({ conversationListScrollSnapshot })
       },
 
       markManuallyUnread: (conversationId: string) => {

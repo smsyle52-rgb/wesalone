@@ -14,7 +14,11 @@ import { SearchIcon, UserPlusIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useForm } from "react-hook-form"
-import { type GridComponents, Virtuoso } from "react-virtuoso"
+import {
+  type GridComponents,
+  Virtuoso,
+  type VirtuosoHandle,
+} from "react-virtuoso"
 import { toast } from "sonner"
 import { useDebouncedCallback } from "use-debounce"
 import {
@@ -48,7 +52,16 @@ export default function ConversationList({
     setActiveConversationId,
     initActiveConversationFromUrl,
     isFirstLoadConversation,
+    conversationListScrollSnapshot,
+    setConversationListScrollSnapshot,
   } = useChatStore((state) => state)
+
+  const virtuosoRef = useRef<VirtuosoHandle>(null)
+  // Read once on mount: Virtuoso only applies `restoreStateFrom` initially,
+  // and a later snapshot must not re-feed it while the list is on screen.
+  const [initialScrollSnapshot] = useState(
+    () => conversationListScrollSnapshot ?? undefined,
+  )
 
   const [showSearchInput, setShowSearchInput] = useState(false)
   const contactAssigneeOptions = useContactAssigneeOptions({
@@ -227,6 +240,9 @@ export default function ConversationList({
                 canViewEmailAndPhone={canViewEmailAndPhone}
                 conversation={item}
                 onSelect={() => {
+                  virtuosoRef.current?.getState((snapshot) =>
+                    setConversationListScrollSnapshot(snapshot),
+                  )
                   conversationIdParam.set(item.id.toString())
                   setActiveConversationId(item.id)
                 }}
@@ -238,6 +254,8 @@ export default function ConversationList({
                 loadMoreItems()
               }
             }}
+            ref={virtuosoRef}
+            restoreStateFrom={initialScrollSnapshot}
           />
         </div>
       </form>

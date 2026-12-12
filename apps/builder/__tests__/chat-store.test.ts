@@ -2662,3 +2662,18 @@ describe("applyConversationParticipantReply", () => {
     expect(idsOf(store, 1)).toEqual(["5"])
   })
 })
+
+describe("chat store conversation list scroll snapshot", () => {
+  test("keeps the list scroll position until the list is reset", () => {
+    const store = createChatStore()
+    const snapshot = { ranges: [], scrollTop: 1200 }
+
+    store.getState().setConversationListScrollSnapshot(snapshot)
+    store.getState().setActiveConversationId("1")
+    store.getState().setActiveConversationId(null)
+    expect(store.getState().conversationListScrollSnapshot).toEqual(snapshot)
+
+    store.getState().resetState()
+    expect(store.getState().conversationListScrollSnapshot).toBeNull()
+  })
+})
