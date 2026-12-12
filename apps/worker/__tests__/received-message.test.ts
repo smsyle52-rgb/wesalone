@@ -9752,6 +9752,38 @@ describe("receiveMessage — WhatsApp Business app reply pauses the bot", () => 
     expect(mockDisableBotState).not.toHaveBeenCalled()
   })
 
+  test("does not pause for the app's automatic reply right after the customer's message", async () => {
+    setup({})
+    mockFindLastByConversation.mockImplementation(
+      async (_id: string, options: { messageTypes?: string[] }) =>
+        options.messageTypes?.includes("incoming")
+          ? [{ id: "msg-customer", messageType: "incoming", text: "hi" }]
+          : [],
+    )
+
+    await receiveMessage({ ...baseProps, integrationType: "whatsapp" })
+
+    expect(mockDisableBotState).not.toHaveBeenCalled()
+  })
+
+  test("asks only for customer messages from the last 3 seconds", async () => {
+    setup({})
+
+    await receiveMessage({ ...baseProps, integrationType: "whatsapp" })
+
+    const incomingCall = mockFindLastByConversation.mock.calls.find(
+      ([, options]) => options?.messageTypes?.includes("incoming"),
+    )
+    expect(incomingCall?.[1]).toEqual(
+      expect.objectContaining({ limit: 1, workspaceId: "ws-1" }),
+    )
+    const since = incomingCall?.[1]?.sinceTime as Date
+    expect(
+      new Date(echoCreatedMessage.createdAt).getTime() - since.getTime(),
+    ).toBe(3000)
+    expect(mockDisableBotState).toHaveBeenCalledTimes(1)
+  })
+
   test("does not pause for a third-party echo", async () => {
     setup({ echoOrigin: "thirdParty" })
 

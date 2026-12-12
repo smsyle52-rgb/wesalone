@@ -1250,6 +1250,8 @@ async function sendAppointmentCancelFeedback(input: {
  *   is never shortened.
  * - A bridge (QR) send that echoes back before `adoptWaBridgeEcho` can merge
  *   it matches `isEchoOfOwnSend` and pauses nothing.
+ * - A send within `INSTANT_REPLY_WINDOW_MS` of the customer's message is the
+ *   app's own automatic reply (greeting, away message), not a person.
  * - Best effort: a failure is logged, never fails the stored message's job.
  */
 const pauseBotForBusinessAppReply = async (props: {
@@ -1269,7 +1271,10 @@ const pauseBotForBusinessAppReply = async (props: {
     return
   }
   try {
-    if (await isEchoOfOwnSend({ conversation, message })) {
+    if (
+      (await isEchoOfOwnSend({ conversation, message })) ||
+      (await followsCustomerMessageInstantly({ conversation, message }))
+    ) {
       return
     }
     await conversationService.disableBotState({
@@ -1301,6 +1306,33 @@ const pauseBotForBusinessAppReply = async (props: {
       "Could not pause the bot after a WhatsApp Business app reply",
     )
   }
+}
+
+/**
+ * No person answers in the Business app this fast; its automatic greeting and
+ * away messages do. Measured on production: employees' saved replies came 4 s
+ * or more after the customer's message.
+ */
+const INSTANT_REPLY_WINDOW_MS = 3000
+
+const followsCustomerMessageInstantly = async (props: {
+  conversation: ConversationModel
+  message: MessageWithAttachments
+}): Promise<boolean> => {
+  const { conversation, message } = props
+  const repository = await createMessageRepository()
+  const recentIncoming = await repository.findLastByConversation(
+    conversation.id,
+    {
+      limit: 1,
+      messageTypes: ["incoming"],
+      sinceTime: new Date(
+        new Date(message.createdAt).getTime() - INSTANT_REPLY_WINDOW_MS,
+      ),
+      workspaceId: conversation.workspaceId,
+    },
+  )
+  return recentIncoming.length > 0
 }
 
 /** Mirrors the inbox's `isConversationActive`: enabled, or due to resume. */
