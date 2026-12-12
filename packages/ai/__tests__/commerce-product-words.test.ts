@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
   imageOf,
+  imagesOf,
   matchesProductWords,
   normalizeProductWords,
 } from "../src/server/tools/commerce-functions"
@@ -54,5 +55,42 @@ describe("imageOf", () => {
 
   it("returns nothing without images", () => {
     expect(imageOf({} as never)).toBeFalsy()
+  })
+})
+
+describe("imagesOf", () => {
+  it("returns every sendable image in catalogue order", () => {
+    expect(
+      imagesOf({
+        images: [
+          { url: "https://x/a.jpg", type: "file" },
+          { url: "http://x/b.jpg", type: "link" },
+          { url: "https://x/c.jpg", type: "link" },
+          { url: "https://x/{{id}}.jpg", type: "link" },
+          { url: "https://x/a.jpg", type: "file" },
+          { url: "https://x/d e.jpg", type: "link" },
+          null,
+          { url: 42 },
+        ],
+      }),
+    ).toEqual(["https://x/a.jpg", "https://x/c.jpg"])
+  })
+
+  it("keeps at most five images", () => {
+    const images = Array.from({ length: 8 }, (_, i) => ({
+      url: `https://x/${i}.jpg`,
+    }))
+    expect(imagesOf({ images })).toEqual([
+      "https://x/0.jpg",
+      "https://x/1.jpg",
+      "https://x/2.jpg",
+      "https://x/3.jpg",
+      "https://x/4.jpg",
+    ])
+  })
+
+  it("returns nothing when images is not a list", () => {
+    expect(imagesOf({ images: "https://x/a.jpg" })).toEqual([])
+    expect(imagesOf({})).toEqual([])
   })
 })

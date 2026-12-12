@@ -73,6 +73,7 @@ export const helpTexts = {
     "- Option question => quick_replies inside message + actions:[]",
     "- Add actions only after explicit confirmation or selection.",
     "- quick_replies <= 10, buttons <= 3, carousel elements <= 10. Titles <= 20 chars.",
+    "- Several images => one image message per URL, in tool-result order.",
     '- Postback payload = flow_id string OR JSON string {"actions":[...]}',
     "- No WhatsApp interactive/list/catalog/location payloads.",
     "- Output valid JSON only. No markdown fences, no prose outside JSON.",

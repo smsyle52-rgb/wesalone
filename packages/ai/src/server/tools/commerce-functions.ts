@@ -220,29 +220,50 @@ function availabilityOf(product: ProductRow): string {
 }
 
 /** The first usable product picture: a public https URL, not a template. */
-export function imageOf(product: { images?: unknown }): string | null {
+const MAX_PRODUCT_IMAGES = 5
+const WHITESPACE = /\s/
+
+/**
+ * The product's sendable image URLs, in catalogue order: https only, no
+ * template variables, no repeats, at most MAX_PRODUCT_IMAGES. The rich-response
+ * prompt only lets the model send image URLs that appear in tool results, so a
+ * URL left out here can never reach the customer.
+ */
+export function imagesOf(product: { images?: unknown }): string[] {
   const images = Array.isArray(product.images) ? product.images : []
-  return (
-    images
-      .map((image) => (image as { url?: unknown } | null)?.url)
-      .find(
-        (url): url is string =>
-          typeof url === "string" &&
-          url.startsWith("https://") &&
-          !url.includes("{{"),
-      ) ?? null
-  )
+  const urls: string[] = []
+  for (const image of images) {
+    const url = (image as { url?: unknown } | null)?.url
+    if (
+      typeof url === "string" &&
+      url.startsWith("https://") &&
+      !url.includes("{{") &&
+      !WHITESPACE.test(url) &&
+      !urls.includes(url)
+    ) {
+      urls.push(url)
+      if (urls.length === MAX_PRODUCT_IMAGES) {
+        break
+      }
+    }
+  }
+  return urls
+}
+
+export function imageOf(product: { images?: unknown }): string | null {
+  return imagesOf(product)[0] ?? null
 }
 
 function describe(product: ProductRow): string {
-  const image = imageOf(product)
+  const images = imagesOf(product)
   const parts = [
     product.name,
     product.sku ? `SKU ${product.sku}` : null,
     priceOf(product),
     availabilityOf(product),
     product.category,
-    image ? `image: ${image}` : null,
+    images.length === 1 ? `image: ${images[0]}` : null,
+    images.length > 1 ? `images: ${images.join(" ")}` : null,
   ].filter(Boolean)
   return parts.join(" — ")
 }
@@ -304,7 +325,7 @@ const requireContext = async (options: {
 const buildSearchProducts: Builder = (options) =>
   tool({
     description:
-      "Search this workspace's product catalogue by name or category and return each match with its current price and availability. Prices come from the catalogue, never from memory.",
+      "Search this workspace's product catalogue by name or category and return each match with its current price, availability and image URLs. Prices come from the catalogue, never from memory.",
     inputSchema: searchProductsSchema,
     execute: async (args: SearchProductsInput) => {
       const context = await requireContext(options)
@@ -351,7 +372,7 @@ const buildSearchProducts: Builder = (options) =>
 const buildGetProduct: Builder = (options) =>
   tool({
     description:
-      "Look up one product by SKU or exact name and return its price, availability and description.",
+      "Look up one product by SKU or exact name and return its price, availability, description and image URLs.",
     inputSchema: getProductSchema,
     execute: async (args: GetProductInput) => {
       const context = await requireContext(options)
