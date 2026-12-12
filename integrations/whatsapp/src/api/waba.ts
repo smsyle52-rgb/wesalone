@@ -146,7 +146,9 @@ export const createMessageTemplate = (
         headers: {
           Authorization: `Bearer ${auth.tokens.accessToken}`,
         },
-        body: JSON.stringify(data),
+        // `json` sets Content-Type: application/json. A string `body` goes out
+        // as text/plain, which Graph ignores ("The parameter name is required").
+        json: data,
       })
       .json(),
   )
