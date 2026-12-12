@@ -1010,6 +1010,18 @@ export const receiveMessage = async (
         }
       }
 
+      // Wesal: an employee replying from the WhatsApp Business app takes the
+      // conversation over, as a reply from the inbox does.
+      if (!suppressAutomation) {
+        await pauseBotForBusinessAppReply({
+          inbox,
+          conversation,
+          message: createdMessage,
+          messageType: incomingMessage.messageType,
+          echoOrigin: parsedMessage.echoOrigin,
+        })
+      }
+
       // Message echoes (agent replying from the channel's own native UI,
       // e.g. Meta Business Suite, rather than the ChatbotX inbox) never go
       // through `create-message.action.ts`, so "Page" keyword automation
@@ -1225,6 +1237,78 @@ async function sendAppointmentCancelFeedback(input: {
     )
   }
 }
+
+/**
+ * Wesal: a reply an employee types in the WhatsApp Business app reaches us as a
+ * Coexistence `smb_message_echoes` echo. The inbox pauses the bot when a member
+ * replies there (`SendQueueRunner` → `disableBotAction`); without the same
+ * pause here the AI agent kept answering beside the employee.
+ *
+ * - WhatsApp only: Messenger's first-party echoes also carry Meta's own
+ *   automatic replies (instant reply, away message), which are not a human.
+ * - Only while the bot is active, as the inbox does, so a longer manual pause
+ *   is never shortened.
+ * - A bridge (QR) send that echoes back before `adoptWaBridgeEcho` can merge
+ *   it matches `isEchoOfOwnSend` and pauses nothing.
+ * - Best effort: a failure is logged, never fails the stored message's job.
+ */
+const pauseBotForBusinessAppReply = async (props: {
+  inbox: InboxModel
+  conversation: ConversationModel
+  message: MessageWithAttachments
+  messageType: IncomingMessage["messageType"]
+  echoOrigin: EchoOrigin | null | undefined
+}): Promise<void> => {
+  const { inbox, conversation, message } = props
+  if (
+    inbox.channel !== "whatsapp" ||
+    props.messageType !== messageTypes.enum.outgoing ||
+    props.echoOrigin !== echoOrigins.enum.firstParty ||
+    !isBotActive(conversation)
+  ) {
+    return
+  }
+  try {
+    if (await isEchoOfOwnSend({ conversation, message })) {
+      return
+    }
+    await conversationService.disableBotState({
+      workspaceId: inbox.workspaceId,
+      conversations: [
+        { id: conversation.id, contactId: conversation.contactId },
+      ],
+      triggerContext: {
+        triggerSource: "worker",
+        triggerHandler: "pauseBotForBusinessAppReply",
+        triggerType: "conversation_transferred_to_human",
+      },
+    })
+    logger.info(
+      {
+        workspaceId: inbox.workspaceId,
+        conversationId: conversation.id,
+        messageId: message.id,
+      },
+      "Paused the bot after a reply from the WhatsApp Business app",
+    )
+  } catch (error) {
+    logger.warn(
+      {
+        err: normalizeError(error),
+        workspaceId: inbox.workspaceId,
+        conversationId: conversation.id,
+      },
+      "Could not pause the bot after a WhatsApp Business app reply",
+    )
+  }
+}
+
+/** Mirrors the inbox's `isConversationActive`: enabled, or due to resume. */
+const isBotActive = (
+  conversation: Pick<ConversationModel, "botEnabled" | "botResumeAt">,
+): boolean =>
+  conversation.botEnabled ||
+  (conversation.botResumeAt !== null && conversation.botResumeAt <= new Date())
 
 /**
  * How far back to look for the ChatbotX-side row an echo may be duplicating.

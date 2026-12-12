@@ -7,6 +7,8 @@ const mockContactInfoCaptureAdd = vi.hoisted(() => vi.fn())
 
 const mockIsWaBridgeWorkspace = vi.hoisted(() => vi.fn(() => false))
 
+const mockDisableBotState = vi.hoisted(() => vi.fn())
+
 const mockLockContentionPolicy = vi.hoisted(() => ({
   lockWaitSeconds: 10,
   maxDeferrals: 8,
@@ -416,6 +418,7 @@ vi.mock("@chatbotx.io/business", () => ({
     markReadByOutbound: mockMarkReadByOutbound,
     markReadBySkippedPost: mockMarkReadBySkippedPost,
     recordInboundActivity: mockRecordInboundActivity,
+    disableBotState: mockDisableBotState,
   },
   workspaceService: {
     find: mockWorkspaceFind,
@@ -9611,5 +9614,178 @@ describe("receiveMessage — inbound commerce events", () => {
     expect(result?.message).not.toBeNull()
     expect(savedContentAttributes()).toEqual({ catalog_id: "cat-1" })
     expect(mockEmitShoppingCartSent).not.toHaveBeenCalled()
+  })
+})
+
+describe("receiveMessage — WhatsApp Business app reply pauses the bot", () => {
+  const whatsappInbox = {
+    ...fakeInbox,
+    channel: "whatsapp",
+  } as unknown as import("@chatbotx.io/database/types").InboxModel
+
+  const activeConversation = {
+    ...fakeConversation,
+    botEnabled: true,
+    botResumeAt: null,
+  } as unknown as import("@chatbotx.io/database/types").ConversationModel
+
+  const echoMessage = {
+    ...baseIncomingMessage,
+    sourceId: "wamid.smb-1",
+    messageType: "outgoing" as const,
+    text: "أهلاً، معك الموظف",
+    attachments: [],
+  }
+
+  const echoCreatedMessage = {
+    ...fakeCreatedMessage,
+    id: "msg-smb-echo",
+    sourceId: "wamid.smb-1",
+    messageType: "outgoing",
+    senderType: "user",
+    text: "أهلاً، معك الموظف",
+  }
+
+  const setup = (props: {
+    inbox?: typeof whatsappInbox
+    conversation?: typeof activeConversation
+    echoOrigin?: "firstParty" | "thirdParty"
+    message?: typeof echoMessage | typeof baseIncomingMessage
+  }) => {
+    mockFindContactInbox.mockResolvedValue({
+      ...fakeContactInbox,
+      contact: fakeContact,
+    })
+    mockConversationFindOrCreate.mockResolvedValue(
+      props.conversation ?? activeConversation,
+    )
+    vi.mocked(
+      integrationService.identifyInboxAndIntegrationAuthFromIdentifier,
+    ).mockResolvedValue({
+      inbox: props.inbox ?? whatsappInbox,
+      integrationRow: fakeIntegrationRow,
+    } as never)
+    mockBuildContext.mockResolvedValue({ workspaceId: "ws-1" })
+    mockresolveTenantSettings.mockResolvedValue({
+      storageUrl: "https://files.example.test",
+    })
+    mockCreateMessageRepository.mockResolvedValue({
+      createOrUpdate: mockCreateOrUpdate,
+      createOrUpdateWithAttachments: mockCreateOrUpdateWithAttachments,
+      findLastByConversation: mockFindLastByConversation,
+    })
+    mockCreateOrUpdate.mockResolvedValue({
+      message: echoCreatedMessage,
+      isNew: true,
+    })
+    mockFindLastByConversation.mockResolvedValue([])
+    mockParseAppointmentCancelPostback.mockReturnValue(null)
+    mockWorkspaceIsActiveNow.mockReturnValue(true)
+    mockRunChannelHandler.mockResolvedValue({
+      message: props.message ?? echoMessage,
+      contact: { sourceId: "966500000000", firstName: "Customer" },
+      postbackAction: null,
+      quickReplyAction: null,
+      ref: null,
+      echoOrigin: props.echoOrigin ?? "firstParty",
+    })
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockDisableBotState.mockResolvedValue(undefined)
+  })
+
+  test("pauses the bot when an employee replies from the Business app", async () => {
+    setup({})
+
+    await receiveMessage({ ...baseProps, integrationType: "whatsapp" })
+
+    expect(mockDisableBotState).toHaveBeenCalledTimes(1)
+    expect(mockDisableBotState).toHaveBeenCalledWith(
+      expect.objectContaining({
+        workspaceId: "ws-1",
+        conversations: [{ id: "conv-1", contactId: "contact-1" }],
+        triggerContext: expect.objectContaining({
+          triggerType: "conversation_transferred_to_human",
+        }),
+      }),
+    )
+  })
+
+  test("pauses a bot whose earlier pause is due to resume", async () => {
+    setup({
+      conversation: {
+        ...activeConversation,
+        botEnabled: false,
+        botResumeAt: new Date(Date.now() - 60_000),
+      } as typeof activeConversation,
+    })
+
+    await receiveMessage({ ...baseProps, integrationType: "whatsapp" })
+
+    expect(mockDisableBotState).toHaveBeenCalledTimes(1)
+  })
+
+  test("leaves an already paused bot alone", async () => {
+    setup({
+      conversation: {
+        ...activeConversation,
+        botEnabled: false,
+        botResumeAt: new Date(Date.now() + 60_000),
+      } as typeof activeConversation,
+    })
+
+    await receiveMessage({ ...baseProps, integrationType: "whatsapp" })
+
+    expect(mockDisableBotState).not.toHaveBeenCalled()
+  })
+
+  test("does not pause for an echo of a message ChatbotX itself sent", async () => {
+    setup({})
+    mockFindLastByConversation.mockResolvedValue([
+      { id: "msg-bot-send", text: "أهلاً، معك الموظف" },
+    ])
+
+    await receiveMessage({ ...baseProps, integrationType: "whatsapp" })
+
+    expect(mockDisableBotState).not.toHaveBeenCalled()
+  })
+
+  test("does not pause for a third-party echo", async () => {
+    setup({ echoOrigin: "thirdParty" })
+
+    await receiveMessage({ ...baseProps, integrationType: "whatsapp" })
+
+    expect(mockDisableBotState).not.toHaveBeenCalled()
+  })
+
+  test("does not pause on Messenger, whose first-party echoes include Meta's automatic replies", async () => {
+    setup({ inbox: fakeInbox as typeof whatsappInbox })
+
+    await receiveMessage(baseProps)
+
+    expect(mockDisableBotState).not.toHaveBeenCalled()
+  })
+
+  test("does not pause for a customer's message", async () => {
+    setup({ message: baseIncomingMessage })
+    mockCreateOrUpdate.mockResolvedValue({
+      message: { ...fakeCreatedMessage },
+      isNew: true,
+    })
+
+    await receiveMessage({ ...baseProps, integrationType: "whatsapp" })
+
+    expect(mockDisableBotState).not.toHaveBeenCalled()
+  })
+
+  test("a failed pause never fails the job", async () => {
+    setup({})
+    mockDisableBotState.mockRejectedValueOnce(new Error("db down"))
+
+    await expect(
+      receiveMessage({ ...baseProps, integrationType: "whatsapp" }),
+    ).resolves.not.toThrow()
   })
 })
