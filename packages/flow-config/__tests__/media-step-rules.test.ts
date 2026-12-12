@@ -41,7 +41,7 @@ describe("resolveMediaStepSupport", () => {
     ["instagram", "sendVideo", "noButtons"],
     ["whatsapp", "sendImage", "full"],
     ["whatsapp", "sendVideo", "full"],
-    ["whatsapp", "sendAudio", "unsupported"],
+    ["whatsapp", "sendAudio", "full"],
     ["whatsapp", "sendFile", "unsupported"],
     ["whatsapp", "sendGif", "unsupported"],
     ["zalo", "sendImage", "full"],

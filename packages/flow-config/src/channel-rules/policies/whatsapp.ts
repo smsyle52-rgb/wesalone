@@ -27,6 +27,7 @@ export const whatsappFlowPolicy = defineChannelFlowPolicy({
     stepTypes.enum.sendImage,
     stepTypes.enum.sendMultipleImages,
     stepTypes.enum.sendVideo,
+    stepTypes.enum.sendAudio,
     stepTypes.enum.sendCarousel,
     stepTypes.enum.sendViewCatalog,
     stepTypes.enum.sendWaTemplateMessage,

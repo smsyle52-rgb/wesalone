@@ -54,7 +54,7 @@ const MEDIA_SUPPORT_BY_CHANNEL = {
   ],
   webchat: ["full", "full", "full", "full", "full"],
   // Wesal: WhatsApp flows send video (agent trial videos).
-  whatsapp: ["full", "full", "unsupported", "unsupported", "unsupported"],
+  whatsapp: ["full", "full", "full", "unsupported", "unsupported"],
   zalo: ["full", "unsupported", "unsupported", "noButtons", "full"],
   // Video and audio go out as files; nothing carries buttons.
   zaloPersonal: ["noButtons", "noButtons", "noButtons", "noButtons", "full"],

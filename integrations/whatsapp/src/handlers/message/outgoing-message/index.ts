@@ -1,4 +1,5 @@
 import {
+  type SendAudioStepSchema,
   type SendCarouselStepSchema,
   type SendImageStepSchema,
   type SendMultipleImagesStepSchema,
@@ -54,6 +55,7 @@ import type {
 } from "../../../schema"
 import { clampText, messageLimits } from "../message-limits"
 import { prepareOutboundMedia } from "./outbound-media"
+import { convertFlowStepAudio } from "./send-audio"
 import { generateOutgoingMessages as convertFlowStepCarousel } from "./send-carousel"
 import {
   convertFlowStepImage,
@@ -191,6 +193,16 @@ function* convertFlowStepToWhatsappMessage(
           MessageHandlers<
             WhatsappAuthValue,
             SendVideoStepSchema
+          >["sendFlowStep"]
+        >[0],
+      )
+      break
+    case stepTypes.enum.sendAudio:
+      yield* convertFlowStepAudio(
+        props as Parameters<
+          MessageHandlers<
+            WhatsappAuthValue,
+            SendAudioStepSchema
           >["sendFlowStep"]
         >[0],
       )
@@ -378,6 +390,7 @@ export const handledFlowStepTypes = [
   stepTypes.enum.sendImage,
   stepTypes.enum.sendMultipleImages,
   stepTypes.enum.sendVideo,
+  stepTypes.enum.sendAudio,
   stepTypes.enum.sendCarousel,
   stepTypes.enum.sendViewCatalog,
   stepTypes.enum.sendWaTemplateMessage,
