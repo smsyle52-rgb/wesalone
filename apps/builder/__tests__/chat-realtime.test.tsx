@@ -90,6 +90,7 @@ const chatStoreState = {
   openConversation: openConversationMock,
   patchContactInboxThreadControl: vi.fn(),
   resumeConversationHeadRefresh: vi.fn(),
+  refreshAfterRealtimeGap: vi.fn(() => Promise.resolve()),
   scheduleConversationHeadRefresh: vi.fn(),
 }
 const wholeStoreSelectionMock = vi.fn()
@@ -158,6 +159,11 @@ let capturedHandlers: Record<string, (event: unknown) => void> | null = null
 // their own; here they are a no-op so the event parity checks stay focused.
 vi.mock("@/features/chat/hooks/use-new-message-notifier", () => ({
   useNewMessageNotifier: () => () => undefined,
+}))
+// The resync signal the provider bumps when the gateway could not replay a gap.
+const realtimeContext = { resyncCount: 0 }
+vi.mock("@/features/realtime/workspace-realtime-provider", () => ({
+  useWorkspaceRealtimeContext: () => realtimeContext,
 }))
 vi.mock("@/features/realtime/use-workspace-realtime-events", () => ({
   useWorkspaceRealtimeEvents: (
@@ -247,6 +253,20 @@ describe("ChatRealtime — chat event parity", () => {
         "messageUpdated",
       ].sort(),
     )
+  })
+
+  test("re-reads the inbox only after a realtime resync", async () => {
+    realtimeContext.resyncCount = 0
+    await render()
+    expect(chatStoreState.refreshAfterRealtimeGap).not.toHaveBeenCalled()
+
+    realtimeContext.resyncCount = 1
+    await render()
+    expect(chatStoreState.refreshAfterRealtimeGap).toHaveBeenCalledTimes(1)
+    expect(chatStoreState.refreshAfterRealtimeGap).toHaveBeenCalledWith(
+      "workspace-1",
+    )
+    realtimeContext.resyncCount = 0
   })
 
   test("retries a deferred head refresh when the tab becomes visible", async () => {

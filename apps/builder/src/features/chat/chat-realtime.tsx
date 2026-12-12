@@ -7,6 +7,7 @@ import { useContext, useEffect, useRef } from "react"
 import { useShallow } from "zustand/react/shallow"
 import type { RealtimeHandlerMap } from "@/features/realtime/types"
 import { useWorkspaceRealtimeEvents } from "@/features/realtime/use-workspace-realtime-events"
+import { useWorkspaceRealtimeContext } from "@/features/realtime/workspace-realtime-provider"
 import { APPLIED_TAG_IDS_MAX } from "@/features/tags/schema/query"
 import { useWorkspaceId } from "@/hooks/routing"
 import { createBoundedSeenSet } from "@/lib/bounded-seen-set"
@@ -117,6 +118,7 @@ export function ChatRealtime({
     openConversation,
     patchContactInboxThreadControl,
     removeMessages,
+    refreshAfterRealtimeGap,
     resumeConversationHeadRefresh,
     scheduleConversationHeadRefresh,
     settleSendResult,
@@ -141,6 +143,7 @@ export function ChatRealtime({
       openConversation: state.openConversation,
       patchContactInboxThreadControl: state.patchContactInboxThreadControl,
       removeMessages: state.removeMessages,
+      refreshAfterRealtimeGap: state.refreshAfterRealtimeGap,
       resumeConversationHeadRefresh: state.resumeConversationHeadRefresh,
       scheduleConversationHeadRefresh: state.scheduleConversationHeadRefresh,
       settleSendResult: state.settleSendResult,
@@ -438,6 +441,19 @@ export function ChatRealtime({
     isMessageFlushQueuedRef.current = true
     queueMicrotask(flushPendingCreatedMessages)
   }
+
+  // A resync means the gateway could not replay what this tab missed (the
+  // socket was away longer than its short replay window — a phone that slept,
+  // a dropped network). Only react-query caches reload on their own, so the
+  // inbox list and the open thread are re-read here; otherwise conversations
+  // that got messages meanwhile stay where they were until a page reload.
+  const { resyncCount } = useWorkspaceRealtimeContext()
+  useEffect(() => {
+    if (resyncCount === 0) {
+      return
+    }
+    refreshAfterRealtimeGap(workspaceId).catch(() => undefined)
+  }, [resyncCount, refreshAfterRealtimeGap, workspaceId])
 
   useEffect(() => {
     const handleVisibilityChange = () => {

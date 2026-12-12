@@ -2677,3 +2677,65 @@ describe("chat store conversation list scroll snapshot", () => {
     expect(store.getState().conversationListScrollSnapshot).toBeNull()
   })
 })
+
+describe("chat store refresh after a realtime gap", () => {
+  beforeEach(() => {
+    mockListConversationsByPOSTAuthenticatedAPI.mockReset()
+    mockListMessagesAuthenticatedAPI.mockReset()
+  })
+
+  test("moves conversations that got messages during the gap to the top", async () => {
+    const store = createChatStore({
+      isFirstLoadConversation: false,
+      conversations: [
+        makeConversation("a", new Date("2026-01-01T10:00:00Z")),
+        makeConversation("b", new Date("2026-01-01T09:00:00Z")),
+        makeConversation("c", new Date("2026-01-01T08:00:00Z")),
+      ] as never,
+    })
+    mockConversationPage([
+      makeConversation("c", new Date("2026-01-01T11:00:00Z")),
+      makeConversation("new", new Date("2026-01-01T10:30:00Z")),
+      makeConversation("a", new Date("2026-01-01T10:00:00Z")),
+    ])
+
+    await store.getState().refreshAfterRealtimeGap("ws-1")
+
+    expect(store.getState().conversations.map(({ id }) => id)).toEqual([
+      "c",
+      "new",
+      "a",
+      "b",
+    ])
+    expect(mockListMessagesAuthenticatedAPI).not.toHaveBeenCalled()
+  })
+
+  test("adds the open thread's missed messages in order without duplicates", async () => {
+    const known = makeMessage("a", new Date("2026-01-01T10:00:00Z"), "m1")
+    const missed = makeMessage("a", new Date("2026-01-01T10:05:00Z"), "m2")
+    const store = createChatStore({
+      isFirstLoadConversation: false,
+      conversations: [
+        makeConversation("a", new Date("2026-01-01T10:00:00Z")),
+      ] as never,
+      activeConversationId: "a",
+      messagesSeed: {
+        messages: [known] as never,
+        nextCursorMessage: null,
+        hasNextMessagePage: false,
+        messagesConversationId: "a",
+      },
+    })
+    mockConversationPage([
+      makeConversation("a", new Date("2026-01-01T10:05:00Z")),
+    ])
+    mockListMessagesAuthenticatedAPI.mockResolvedValue({
+      data: [missed, known],
+      nextCursor: null,
+    })
+
+    await store.getState().refreshAfterRealtimeGap("ws-1")
+
+    expect(store.getState().messages.map(({ id }) => id)).toEqual(["m1", "m2"])
+  })
+})

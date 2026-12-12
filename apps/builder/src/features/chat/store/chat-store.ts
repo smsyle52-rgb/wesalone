@@ -53,6 +53,10 @@ export const INBOX_CONVERSATIONS_PER_PAGE = 50
 // The head refresh after new messages only needs the newest rows, and it
 // runs often in a busy inbox, so it stays small.
 const INBOX_HEAD_REFRESH_PER_PAGE = 20
+// After a realtime gap (the socket was away longer than the gateway's replay
+// window, e.g. a phone that slept) every row that moved meanwhile must be
+// re-read, so this head is larger than the per-message refresh above.
+const REALTIME_GAP_HEAD_PER_PAGE = INBOX_CONVERSATIONS_PER_PAGE
 export const INBOX_MESSAGES_PER_PAGE = 20
 const CONVERSATION_HEAD_REFRESH_THROTTLE_MS = 5000
 
@@ -255,6 +259,12 @@ export type ChatActions = {
   prependConversation: (newConversation: ListConversationItemResource) => void
   scheduleConversationHeadRefresh: (workspaceId: string) => void
   resumeConversationHeadRefresh: (workspaceId: string) => void
+  /**
+   * Re-reads the conversation list head and the open thread's newest
+   * messages after a realtime resync, when the events missed while the
+   * socket was away cannot be replayed.
+   */
+  refreshAfterRealtimeGap: (workspaceId: string) => Promise<void>
   dispose: () => void
   initActiveConversationFromUrl: (workspaceId: string) => Promise<void>
   /**
@@ -915,6 +925,96 @@ export const createChatStore = (initialState: ChatStoreInitialState = {}) => {
             }
           }
         })()
+      },
+      refreshAfterRealtimeGap: async (workspaceId: string) => {
+        const requestedFilters = get().filters
+        const requestedConversationId = get().activeConversationId
+        const [headResult, messagesResult] = await Promise.allSettled([
+          client.conversationsAPI.listConversationsByPOSTAuthenticatedAPI(
+            {
+              workspaceId,
+              perPage: REALTIME_GAP_HEAD_PER_PAGE,
+              cursor: "",
+              ...requestedFilters,
+            },
+            { signal: AbortSignal.timeout(30_000) },
+          ),
+          requestedConversationId
+            ? client.messagesAPI.listMessagesAuthenticatedAPI({
+                workspaceId,
+                perPage: INBOX_MESSAGES_PER_PAGE,
+                cursor: "",
+                conversationId: requestedConversationId,
+              })
+            : Promise.resolve(null),
+        ])
+
+        if (headResult.status === "rejected") {
+          logger.warn(
+            { err: headResult.reason, workspaceId },
+            "refreshAfterRealtimeGap: failed to refresh the conversation list",
+          )
+        } else if (get().filters === requestedFilters) {
+          const head = headResult.value.data
+          set((state) => {
+            if (state.isFirstLoadConversation) {
+              return state
+            }
+            // The server order is the truth for the rows it returned; the
+            // rest keep their place below them.
+            const headIds = new Set(head.map((conversation) => conversation.id))
+            return {
+              conversations: [
+                ...head,
+                ...state.conversations.filter(
+                  (conversation) => !headIds.has(conversation.id),
+                ),
+              ],
+            }
+          })
+        }
+
+        if (messagesResult.status === "rejected") {
+          logger.warn(
+            { err: messagesResult.reason, workspaceId },
+            "refreshAfterRealtimeGap: failed to refresh the open thread",
+          )
+          return
+        }
+        const latest = messagesResult.value?.data
+        if (!latest || latest.length === 0) {
+          return
+        }
+        set((state) => {
+          if (
+            state.activeConversationId !== requestedConversationId ||
+            state.messagesConversationId !== requestedConversationId
+          ) {
+            return state
+          }
+          const knownIds = new Set(state.messages.map((message) => message.id))
+          const knownClientIds = new Set(
+            state.messages.flatMap((message) =>
+              message.clientId ? [message.clientId] : [],
+            ),
+          )
+          const missed = latest.filter(
+            (message) =>
+              !(
+                knownIds.has(message.id) ||
+                (message.clientId && knownClientIds.has(message.clientId))
+              ),
+          )
+          if (missed.length === 0) {
+            return state
+          }
+          const messages = [...state.messages, ...missed].sort(
+            (left, right) =>
+              new Date(left.createdAt).getTime() -
+              new Date(right.createdAt).getTime(),
+          )
+          return { messages }
+        })
       },
       dispose: () => {
         if (conversationHeadRefreshTimer) {
