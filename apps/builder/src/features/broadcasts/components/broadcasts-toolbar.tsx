@@ -64,8 +64,8 @@ export function BroadcastsToolbar({
   }, [name])
 
   return (
-    <header className="flex h-16 items-center justify-between gap-4 border-b bg-background px-6">
-      <div className="flex items-center gap-2">
+    <header className="flex min-h-16 flex-wrap items-center justify-between gap-3 border-b bg-background px-4 py-3 md:h-16 md:flex-nowrap md:gap-4 md:px-6 md:py-0">
+      <div className="flex w-full items-center gap-2 md:w-auto">
         {!panelOpen && (
           <Button
             aria-label={t("broadcasts.panel.expand")}
@@ -76,7 +76,7 @@ export function BroadcastsToolbar({
             <PanelLeftOpenIcon aria-hidden="true" />
           </Button>
         )}
-        <div className="relative w-[400px] max-w-full">
+        <div className="relative min-w-0 flex-1 md:w-[400px] md:max-w-full md:flex-none">
           <SearchIcon className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             aria-label={t("actions.search")}
@@ -91,7 +91,7 @@ export function BroadcastsToolbar({
         </div>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex w-full items-center justify-between gap-2 md:w-auto md:justify-start md:gap-3">
         <ToggleGroup
           onValueChange={(vals) => {
             const next = vals[0]
@@ -102,11 +102,11 @@ export function BroadcastsToolbar({
           value={[view]}
           variant="outline"
         >
-          <ToggleGroupItem className="px-4" value="table">
+          <ToggleGroupItem className="px-3 md:px-4" value="table">
             <ListIcon />
             {t("broadcasts.views.table")}
           </ToggleGroupItem>
-          <ToggleGroupItem className="px-4" value="calendar">
+          <ToggleGroupItem className="px-3 md:px-4" value="calendar">
             <CalendarIcon />
             {t("broadcasts.views.calendar")}
           </ToggleGroupItem>

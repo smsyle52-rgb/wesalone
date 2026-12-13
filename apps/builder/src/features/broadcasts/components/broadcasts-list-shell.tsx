@@ -1,5 +1,7 @@
 "use client"
 
+import { useIsMobile } from "@chatbotx.io/ui/hooks/use-mobile"
+import { useTranslations } from "next-intl"
 import { type ReactNode, useState } from "react"
 import { setClientCookie } from "@/lib/cookies"
 import {
@@ -16,24 +18,49 @@ export function BroadcastsListShell({
   defaultPanelOpen: boolean
   children: ReactNode
 }) {
+  const t = useTranslations()
+  const isMobile = useIsMobile()
   const [panelOpen, setPanelOpen] = useState(defaultPanelOpen)
+  // On a phone the panel is a drawer over the list, closed by default and
+  // never written to the cookie, so it does not change the desktop layout.
+  const [mobilePanelOpen, setMobilePanelOpen] = useState(false)
+  const open = isMobile ? mobilePanelOpen : panelOpen
 
-  const updatePanel = (open: boolean) => {
-    setPanelOpen(open)
+  const updatePanel = (next: boolean) => {
+    if (isMobile) {
+      setMobilePanelOpen(next)
+      return
+    }
+    setPanelOpen(next)
     setClientCookie(
       BROADCASTS_PANEL_COOKIE,
-      String(open),
+      String(next),
       BROADCASTS_PANEL_COOKIE_MAX_AGE,
     )
   }
 
   return (
-    <div className="-m-6 flex min-h-0 flex-1">
-      <BroadcastStatusPanel onOpenChange={updatePanel} open={panelOpen} />
+    <div className="relative -m-4 flex min-h-0 flex-1 md:-m-6">
+      {isMobile && mobilePanelOpen && (
+        <button
+          aria-label={t("broadcasts.panel.collapse")}
+          className="absolute inset-0 z-20 bg-black/30"
+          onClick={() => setMobilePanelOpen(false)}
+          type="button"
+        />
+      )}
+      <BroadcastStatusPanel
+        className={
+          isMobile ? "absolute inset-y-0 start-0 z-30 shadow-lg" : undefined
+        }
+        onOpenChange={updatePanel}
+        onSelect={isMobile ? () => setMobilePanelOpen(false) : undefined}
+        open={open}
+      />
       <section className="flex min-w-0 flex-1 flex-col">
         <BroadcastsToolbar
           onOpenPanel={() => updatePanel(true)}
-          panelOpen={panelOpen}
+          panelOpen={open}
         />
         <div className="flex min-h-0 flex-1 flex-col overflow-auto">
           {children}

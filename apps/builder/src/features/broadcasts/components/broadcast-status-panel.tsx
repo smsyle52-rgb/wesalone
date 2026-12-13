@@ -46,9 +46,14 @@ const PANEL_ITEMS: PanelItem[] = [
 export function BroadcastStatusPanel({
   open,
   onOpenChange,
+  onSelect,
+  className,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Called after a status is picked; the mobile drawer closes itself here. */
+  onSelect?: () => void
+  className?: string
 }) {
   const t = useTranslations()
   const [{ status, kind }, setQuery] = useQueryStates(
@@ -65,7 +70,12 @@ export function BroadcastStatusPanel({
   }
 
   return (
-    <aside className="flex w-[220px] shrink-0 flex-col border-e bg-sidebar">
+    <aside
+      className={cn(
+        "flex w-[220px] shrink-0 flex-col border-e bg-sidebar",
+        className,
+      )}
+    >
       <div className="flex h-14 items-center justify-between ps-4 pe-2">
         <h2 className="font-bold text-lg">{t("broadcasts.title")}</h2>
         <Button
@@ -94,6 +104,7 @@ export function BroadcastStatusPanel({
                 if (!isActive) {
                   setQuery({ status: item.value, kind: item.kind, page: 1 })
                 }
+                onSelect?.()
               }}
               type="button"
             >
