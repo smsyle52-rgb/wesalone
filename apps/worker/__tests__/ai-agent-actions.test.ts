@@ -1,3 +1,4 @@
+import { asSchema } from "ai"
 import { describe, expect, test, vi } from "vitest"
 
 const actionExecutorMock = vi.hoisted(() => vi.fn())
@@ -111,6 +112,46 @@ describe("AI agent actions native tool", () => {
     )
     expect(actionTool.description).not.toContain("private-flow-id")
     expect(actionTool.description).not.toContain("u_private-admin-id")
+  })
+
+  test("gives the model a flat match shape without anyOf or const", async () => {
+    const actionTool = createAIAgentActionsTool({
+      context: {
+        contactId: "contact-1",
+        contactInboxId: "contact-inbox-1",
+        conversationId: "conversation-1",
+        ruleId: "",
+        triggerMessageId: "message-1",
+        workspaceId: "workspace-1",
+      },
+      executedRuleIds: new Set(),
+      rules: [
+        {
+          id: "human",
+          when: "The customer asks for a person.",
+          actions: [{ id: "tag-human", type: "add_tag", tagId: "tag-1" }],
+        },
+        {
+          id: "refund",
+          when: "The customer asks for a refund.",
+          actions: [
+            {
+              id: "reason",
+              type: "set_custom_field",
+              customFieldId: "field-refund-reason",
+            },
+          ],
+        },
+      ],
+    })
+
+    const jsonSchema = JSON.stringify(
+      await asSchema(actionTool.inputSchema).jsonSchema,
+    )
+    expect(jsonSchema).not.toContain("anyOf")
+    expect(jsonSchema).not.toContain('"const"')
+    expect(jsonSchema).toContain('"enum":["human","refund"]')
+    expect(jsonSchema).toContain('"enum":["reason"]')
   })
 
   test("names the custom field of each value action in the tool description", () => {

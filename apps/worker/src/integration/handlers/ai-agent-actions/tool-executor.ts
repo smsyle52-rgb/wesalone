@@ -65,50 +65,51 @@ function buildActionToolDescription(
   return instructions.join("\n")
 }
 
-function buildMatchSchema(rule: AIAgentActionRule): z.ZodType<ToolMatch> {
-  const valueActionIds = rule.actions
-    .filter((action) => action.type === "set_custom_field")
-    .map((action) => action.id)
-
-  if (valueActionIds.length === 0) {
-    return z.object({ ruleId: z.literal(rule.id) }).strict()
-  }
-
-  return z
-    .object({
-      ruleId: z.literal(rule.id),
-      values: z
-        .array(
-          z
-            .object({
-              actionId: z.enum(valueActionIds),
-              value: z.string().max(5000),
-            })
-            .strict(),
-        )
-        .max(valueActionIds.length)
-        .default([]),
-    })
-    .strict()
-}
-
+/**
+ * One flat match shape with `enum` lists, not a union of per-rule objects.
+ * Gemini behind the OpenAI-compatible platform proxy does not keep `anyOf`
+ * with `const` members: it answered `matches: ["r1"]`, which fails validation,
+ * on most calls. The executor still binds every value to its own rule's
+ * `set_custom_field` action, so the looser shape admits nothing new.
+ */
 function buildToolInputSchema(
   rules: AIAgentActionRule[],
 ): z.ZodType<ToolInput> {
-  const matchSchemas = rules.map(buildMatchSchema)
-  const [firstMatchSchema, ...remainingMatchSchemas] = matchSchemas
-  if (!firstMatchSchema) {
+  const [firstRuleId, ...otherRuleIds] = [
+    ...new Set(rules.map((rule) => rule.id)),
+  ]
+  if (!firstRuleId) {
     throw new Error("AI Action tool requires at least one configured rule")
   }
-  const matchSchema = remainingMatchSchemas.length
-    ? z.union([firstMatchSchema, ...remainingMatchSchemas])
-    : firstMatchSchema
+  const [firstValueActionId, ...otherValueActionIds] = [
+    ...new Set(
+      rules.flatMap((rule) =>
+        rule.actions
+          .filter((action) => action.type === "set_custom_field")
+          .map((action) => action.id),
+      ),
+    ),
+  ]
 
-  return z
-    .object({
-      matches: z.array(matchSchema).min(1).max(rules.length),
-    })
-    .strict()
+  const ruleId = z.enum([firstRuleId, ...otherRuleIds])
+  const matchSchema = firstValueActionId
+    ? z.object({
+        ruleId,
+        values: z
+          .array(
+            z.object({
+              actionId: z.enum([firstValueActionId, ...otherValueActionIds]),
+              value: z.string().max(5000),
+            }),
+          )
+          .max(otherValueActionIds.length + 1)
+          .default([]),
+      })
+    : z.object({ ruleId })
+
+  return z.object({
+    matches: z.array(matchSchema).min(1).max(rules.length),
+  })
 }
 
 const rejected = (reason: string): ToolOutput => ({

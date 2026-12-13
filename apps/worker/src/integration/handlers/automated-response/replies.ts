@@ -149,6 +149,9 @@ export type { ReplyAIProvider } from "../../../lib/ai/reply-model"
 /** Tool id the knowledge-base search is registered under. */
 const KNOWLEDGE_SEARCH_TOOL = "search_knowledge_base"
 
+/** Tool id the AI Action rules are registered under. */
+const AI_AGENT_ACTIONS_TOOL = "apply_ai_agent_actions"
+
 /**
  * Total steps one reply may take, mirroring `stopWhen: stepCountIs(...)` below.
  * Named so `prepareStep` can reserve the final step for writing the answer
@@ -696,7 +699,7 @@ function createReplyToolset(options: {
         : {}),
       ...(options.actionRules && options.props.triggerMessageId
         ? {
-            apply_ai_agent_actions: createAIAgentActionsTool({
+            [AI_AGENT_ACTIONS_TOOL]: createAIAgentActionsTool({
               rules: options.actionRules,
               fieldNames: options.actionFieldNames,
               executedRuleIds: options.executedRuleIds,
@@ -1197,6 +1200,7 @@ async function runAIReply(
     const runtimeTools: ToolSet = tools
     const hasTools = Object.keys(runtimeTools).length > 0
     const hasKnowledgeBase = KNOWLEDGE_SEARCH_TOOL in runtimeTools
+    const hasActionTool = AI_AGENT_ACTIONS_TOOL in runtimeTools
     const { messages: modelMessages, removed: removedAssistantTurns } =
       removeTrailingAssistantTurns(messages)
     if (removedAssistantTurns > 0) {
@@ -1226,11 +1230,21 @@ async function runAIReply(
       toolChoice: hasTools ? "auto" : "none",
       prepareStep: ({ stepNumber }) => {
         if (stepNumber === 0 && hasKnowledgeBase) {
+          if (honorsForcedToolChoice(provider)) {
+            return {
+              activeTools: [KNOWLEDGE_SEARCH_TOOL],
+              toolChoice: { type: "tool", toolName: KNOWLEDGE_SEARCH_TOOL },
+            }
+          }
+          // Without a forced search the model often answers on step 0, and
+          // that answer ends the turn. Hiding the AI Action tool there meant
+          // a matched rule never ran: 3 of 27 turns called it on the platform
+          // proxy against 12 of 22 on Vertex.
           return {
-            activeTools: [KNOWLEDGE_SEARCH_TOOL],
-            toolChoice: honorsForcedToolChoice(provider)
-              ? { type: "tool", toolName: KNOWLEDGE_SEARCH_TOOL }
-              : "auto",
+            activeTools: hasActionTool
+              ? [KNOWLEDGE_SEARCH_TOOL, AI_AGENT_ACTIONS_TOOL]
+              : [KNOWLEDGE_SEARCH_TOOL],
+            toolChoice: "auto",
           }
         }
         // Image analysis is an information-gathering step. Once it has run,
@@ -1293,9 +1307,7 @@ async function runAIReply(
     let streamFailed = false
     const buildToolStats = () => ({
       actionToolAvailable: Boolean(actionRules?.length),
-      actionToolCalled: toolStatsCollector.hasToolName(
-        "apply_ai_agent_actions",
-      ),
+      actionToolCalled: toolStatsCollector.hasToolName(AI_AGENT_ACTIONS_TOOL),
       ...toolStatsCollector.toToolStats(),
     })
 
