@@ -1,6 +1,7 @@
 "use server"
 
 import { flowService } from "@chatbotx.io/business"
+import { getTranslations } from "next-intl/server"
 import {
   type WorkspaceIdRequestParams,
   workspaceIdrequestParams,
@@ -18,9 +19,12 @@ export const createFlowAction = workspaceFlowsActionClient
     }: {
       bindArgsParsedInputs: WorkspaceIdRequestParams
       parsedInput: CreateFlowSchema
-    }) =>
-      await flowService.createDraft({
+    }) => {
+      const t = await getTranslations()
+      return await flowService.createDraft({
         workspaceId,
         data: parsedInput,
-      }),
+        startNodeName: `${t("actions.sendMessage")} #1`,
+      })
+    },
   )

@@ -282,30 +282,30 @@
     "name": "الوكلاء"
   },
   "aiAgentActions": {
-    "title": "AI Actions",
+    "title": "إجراءات الذكاء الاصطناعي",
     "description": "دع الذكاء الاصطناعي ينفّذ الإجراءات تلقائيًا أثناء محادثة العملاء.",
-    "when": "When",
+    "when": "متى",
     "whenPlaceholder": "صِف متى ينبغي للذكاء الاصطناعي تنفيذ ذلك...",
     "whatShouldAIDo": "ماذا ينبغي أن يفعل الذكاء الاصطناعي؟",
     "action": "Action {number}",
-    "actionType": "Action type",
+    "actionType": "نوع الإجراء",
     "addRule": "Add action rule",
-    "addAction": "Add action",
-    "duplicateRule": "Duplicate rule",
-    "removeRule": "Remove rule",
-    "removeAction": "Remove action",
+    "addAction": "إضافة إجراء",
+    "duplicateRule": "تكرار القاعدة",
+    "removeRule": "حذف القاعدة",
+    "removeAction": "حذف الإجراء",
     "moveUp": "نقل الإجراء لأعلى",
     "moveDown": "نقل الإجراء لأسفل",
-    "flow": "Flow",
-    "admin": "Admin",
-    "tag": "Tag",
-    "customField": "Custom field",
+    "flow": "تدفق",
+    "admin": "مشرف",
+    "tag": "وسم",
+    "customField": "حقل مخصص",
     "actionPrompt": {
-      "label": "Action prompt",
+      "label": "تعليمات الإجراءات",
       "description": "تعليمات خاصة تُستخدم فقط عندما يقيّم الذكاء الاصطناعي قواعد الإجراءات.",
       "placeholder": "أضف تعليمات اختيارية لمطابقة قواعد الإجراءات...",
       "open": "إعداد توجيه الإجراءات",
-      "reset": "Reset"
+      "reset": "إعادة التعيين"
     },
     "actionTypes": {
       "sendFlow": "إرسال المسار",
@@ -325,42 +325,42 @@
   },
   "aiFiles": {
     "detail": {
-      "title": "Knowledge details",
-      "details": "Details",
+      "title": "تفاصيل المعرفة",
+      "details": "التفاصيل",
       "noChunkingInfo": "لا تتوفر معلومات المعالجة بعد."
     },
     "chunking": {
-      "title": "Chunking",
-      "strategyLabel": "Strategy",
-      "version": "Chunker version",
-      "chunkSize": "Chunk size",
-      "overlapSize": "Overlap size",
-      "chunkCount": "Chunks",
-      "processedAt": "Processed at",
-      "outdated": "Reindex recommended",
+      "title": "التقسيم",
+      "strategyLabel": "طريقة التقسيم",
+      "version": "إصدار المقسِّم",
+      "chunkSize": "حجم المقطع",
+      "overlapSize": "حجم التداخل",
+      "chunkCount": "المقاطع",
+      "processedAt": "وقت المعالجة",
+      "outdated": "يُنصح بإعادة الفهرسة",
       "strategy": {
-        "prose": "Prose",
-        "tabular": "Tabular",
+        "prose": "نص",
+        "tabular": "جدول",
         "markdown": "Markdown"
       },
       "configDefault": "معلمات التقسيم: الإعدادات الافتراضية ({chunkSize} حرفًا، تداخل {overlapSize}).",
       "configCustom": "معلمات التقسيم: {chunkSize} حرفًا، تداخل {overlapSize}."
     },
     "processingRun": {
-      "title": "Processing run",
+      "title": "عملية المعالجة",
       "noRun": "لم يتم تتبع أي عملية معالجة لهذا الملف بعد.",
-      "queuedAt": "Queued at",
-      "startedAt": "Started at",
-      "heartbeatAt": "Last heartbeat",
-      "finishedAt": "Finished at",
+      "queuedAt": "وقت الإضافة للطابور",
+      "startedAt": "وقت البدء",
+      "heartbeatAt": "آخر نشاط",
+      "finishedAt": "وقت الانتهاء",
       "stale": "تبدو المعالجة متوقفة",
-      "failedBadge": "Processing failed",
+      "failedBadge": "فشلت المعالجة",
       "successNote": "اكتمل التقسيم وإضافة التضمين إلى قائمة الانتظار. يصبح الملف قابلًا للبحث عندما تكتمل حالة التضمين أيضًا.",
       "status": {
-        "queued": "Queued",
-        "processing": "Processing",
-        "success": "Prepared",
-        "error": "Failed"
+        "queued": "في الانتظار",
+        "processing": "جارٍ المعالجة",
+        "success": "جاهز",
+        "error": "فشل"
       },
       "error": {
         "fileTooLarge": "الملف كبير جدًا للمعالجة.",
@@ -373,30 +373,30 @@
       }
     },
     "reindex": {
-      "action": "Reindex",
+      "action": "إعادة الفهرسة",
       "confirmTitle": "إعادة فهرسة هذا الملف؟",
       "confirmDescription": "ستتم معالجة الملف باستخدام أداة التقسيم الحالية.",
       "downtimeWarning": "قد يتعذّر البحث مؤقتًا أثناء إعادة فهرسة هذا الملف.",
-      "queued": "Reindex queued",
+      "queued": "أُضيفت إعادة الفهرسة للطابور",
       "alreadyRunning": "المعالجة قيد التشغيل بالفعل لهذا الملف.",
       "rateLimited": "طلبات كثيرة جدًا. حاول مرة أخرى بعد قليل.",
-      "parameters": "Chunking parameters",
+      "parameters": "إعدادات التقسيم",
       "strategyLabel": "طريقة التقسيم",
       "strategy": {
         "auto": "تلقائي (حسب نوع الملف)",
-        "prose": "Plain text"
+        "prose": "نص عادي"
       },
       "chunkSize": "حجم الجزء (بالأحرف)",
-      "overlapSize": "Overlap (characters)",
+      "overlapSize": "التداخل (بالأحرف)",
       "overlapDisabledTabular": "تحتفظ جداول البيانات بكل صف كاملًا، لذلك لا يُستخدم التداخل.",
       "tabularHeaderRow": "صف العناوين (جداول البيانات)",
       "presets": {
-        "small": "Small",
-        "medium": "Medium",
-        "large": "Large",
+        "small": "صغير",
+        "medium": "متوسط",
+        "large": "كبير",
         "custom": "حجم جزء مخصص"
       },
-      "resetDefaults": "Restore defaults",
+      "resetDefaults": "استعادة الافتراضي",
       "estimate": "التقدير: حوالي {estimate} جزءًا (حاليًا {current})",
       "reembedWarning": "يؤدي تغيير المعلمات إلى إعادة تضمين الملف بالكامل (حوالي {count} جزءًا) باستخدام مفتاح مساحة العمل الخاصة بك، ولن يمكن البحث في الملف حتى تنتهي العملية.",
       "largeChunkWarning": "الأجزاء الأكبر تجعل كل إجابة من الوكيل تقرأ نصًا أكثر وتستهلك رموزًا أكثر.",
@@ -410,37 +410,37 @@
     "title": "المعرفة",
     "noEmbeddingProvider": "لم يتم تكوين موفر التضمين. تتطلب عمليات تضمين ملفات AI تكامل OpenAI أو Gemini. لا يدعم DeepSeek وClaude نماذج التضمين.",
     "testQuery": {
-      "title": "Test query",
+      "title": "تجربة سؤال",
       "description": "اختر ملفات واطرح سؤالًا لترى أي جزء يجيب عنه. تتم محاكاة خطوة الاسترجاع فقط؛ ولا يتم إنشاء إجابة بالذكاء الاصطناعي.",
-      "open": "Test query",
+      "open": "تجربة سؤال",
       "backToKnowledge": "العودة إلى قاعدة المعرفة",
-      "run": "Run test",
-      "files": "Files",
+      "run": "تشغيل التجربة",
+      "files": "الملفات",
       "filterFiles": "تصفية الملفات حسب الاسم",
       "selectAllReady": "تحديد جميع الملفات الجاهزة",
       "selectedCount": "{count}/{max} selected",
       "fileNotReady": "لا توجد أجزاء جاهزة للبحث في هذا الملف بعد.",
-      "question": "Question",
+      "question": "السؤال",
       "expected": "الإجابة المتوقعة (اختياري)",
       "expectedHelp": "اكتب الإجابة تمامًا كما تظهر في المستند، بما في ذلك علامات التشكيل. ستتم مطابقتها مع كل جزء من الملفات المحددة.",
-      "limit": "Result limit",
+      "limit": "عدد النتائج",
       "simulationNote": "تحاكي هذه العملية الاسترجاع فقط؛ فقد يصوغ الوكيل السؤال بشكل مختلف. يستخدم كل تشغيل تضمينًا واحدًا من مفتاح مساحة العمل الخاصة بك.",
       "rateLimited": "طلبات اختبار كثيرة جدًا. حاول مرة أخرى بعد قليل.",
-      "byFile": "By file",
+      "byFile": "حسب الملف",
       "matches": "{count} جزءًا مطابقًا",
       "bestRank": "أفضل ترتيب {rank}",
-      "needsReindex": "Needs reindex",
-      "openDetail": "Open details",
+      "needsReindex": "يحتاج إعادة فهرسة",
+      "openDetail": "عرض التفاصيل",
       "rank": "#{rank}",
-      "chunkNumber": "chunk #{index}",
+      "chunkNumber": "مقطع #{index}",
       "chunkUnnumbered": "الجزء غير مرقّم",
       "aiWillSee": "ما سيراه الذكاء الاصطناعي",
-      "belowThreshold": "Below threshold",
+      "belowThreshold": "أقل من الحد",
       "containsExpected": "يحتوي على الإجابة",
       "thresholdLine": "Threshold {threshold}",
-      "appliedConfig": "Applied configuration",
+      "appliedConfig": "الإعدادات المطبقة",
       "agentDefaultThreshold": "الحد الافتراضي للوكيل",
-      "timings": "Search time",
+      "timings": "وقت البحث",
       "scoreNotComparable": "درجات التشابه غير قابلة للمقارنة مباشرة بين نماذج التضمين المختلفة.",
       "answerLocation": "الإجابة في {file} · {chunk} · الترتيب {rank}",
       "splitHint": "قد تكون الإجابة موزعة بين جزأين. جرّب حجم جزء أو تداخلًا أكبر، أو تحقق من قراءة الملف بشكل صحيح.",
@@ -1536,7 +1536,7 @@
     "channelLimit": "لقد بلغت عدد القنوات المسموح به في باقتك الحالية. احذف قناة متصلة أو رقِّ باقتك لإضافة قناة جديدة.",
     "voice": {
       "accountSidLabel": "Account SID",
-      "authTokenLabel": "Auth Token",
+      "authTokenLabel": "رمز المصادقة",
       "credentialsHelp": "أدخل Account SID وAuth Token من Twilio Console، ثم اختر الأرقام المراد ربطها. يصبح كل رقم صندوق وارد Voice مستقلًا.",
       "loadNumbers": "تحميل الأرقام",
       "numbersLabel": "أرقام الهاتف",
@@ -1671,7 +1671,7 @@
       "cloneFromMessenger": "استنساخ من Messenger",
       "clonedFromMessenger": "مستنسخة من Messenger",
       "metaBusinessLoginTitle": "اتصال مباشر",
-      "metaBusinessLoginTitleNote": "(Unified Onboarding)",
+      "metaBusinessLoginTitleNote": "(التسجيل الموحد)",
       "metaBusinessLoginDescription": "اربط حساب IG الخاص بنشاطك التجاري مباشرةً للاستفادة القصوى من ميزات Instagram API"
     },
     "threads": {
@@ -1958,13 +1958,13 @@
       "label": "حقل مخصص",
       "savePayloadTo": "حفظ الرد على الحقل المخصص",
       "set_value": "تعيين القيمة",
-      "clear": "Clear value",
+      "clear": "مسح القيمة",
       "formula": "استخدام صيغة مخصصة",
       "set_now": "التعيين إلى الآن",
       "date_expression": "تاريخ حر (مع عمليات حسابية)",
-      "add_minutes": "Add minutes",
-      "add_hours": "Add hours",
-      "add_days": "Add days",
+      "add_minutes": "إضافة دقائق",
+      "add_hours": "إضافة ساعات",
+      "add_days": "إضافة أيام",
       "formulaHint": "عملية حسابية حيث value هي الرقم الحالي، مثال: round(value * 1.1). الدوال: abs, ceil, floor, round, min, max, pow, sqrt, log, sin, cos.",
       "dateExpressionHint": "مثال: now + 2 days - 3 hours. الوحدات: min, h, d, w, mo, y.",
       "append": "إلحاق بالنهاية",
@@ -2060,7 +2060,7 @@
     "channelIdentity": {
       "psid": "PSID (معرّف خاص بالصفحة)",
       "igsid": "IGSID (معرّف خاص بـ Instagram)",
-      "whatsappId": "WhatsApp ID",
+      "whatsappId": "معرّف واتساب",
       "bsuid": "BSUID (معرّف مستخدم خاص بالنشاط التجاري)",
       "zaloUserId": "معرّف مستخدم Zalo",
       "lineUserId": "معرّف مستخدم LINE",
@@ -2490,7 +2490,7 @@
       "failed": "فاشل",
       "success": "النجاح",
       "error": "خطأ",
-      "uninstalled": "Uninstalled"
+      "uninstalled": "غير مثبت"
     },
     "subtitle": {
       "placeholder": "أدخل العنوان الفرعي"
@@ -2711,7 +2711,7 @@
       "ecommerce": "التجارة الإلكترونية",
       "triggers": "المشغّلات",
       "webhooks": "خطافات الويب",
-      "conversions": "Conversions",
+      "conversions": "التحويلات",
       "triggersDescription": "إنشاء المشغّلات وتعديلها وحذفها.",
       "webhooksDescription": "إنشاء خطافات الويب وتعديلها وحذفها.",
       "conversionsDescription": "أرسل التحويلات واستوردها وأتمتها. يمكن للأعضاء الذين لديهم صلاحية التحليلات عرضها."
@@ -3225,12 +3225,12 @@
       "media": "الوسائط",
       "ads": "الإعلانات",
       "settings": "الإعدادات",
-      "miniApps": "Mini Apps",
+      "miniApps": "التطبيقات المصغرة",
       "leaderboards": "لوحات المتصدرين",
       "pipelines": "لوحات المتابعة",
       "places": "الأماكن",
       "templates": "القوالب",
-      "polls": "Polls",
+      "polls": "الاستطلاعات",
       "posts": "المنشورات"
     },
     "adReferral": {
@@ -3399,11 +3399,11 @@
     "instagramLoginApp": {
       "title": "تطبيق Instagram Login (اختياري)",
       "description": "يُبقي خيار “تسجيل الدخول عبر Instagram” بجانب “الاتصال عبر Meta Business”، ويُبقي webhooks القنوات المتصلة عبر هذا التطبيق تعمل.",
-      "appIdLabel": "Instagram App ID",
-      "appSecretLabel": "Instagram App Secret",
+      "appIdLabel": "معرّف تطبيق إنستغرام",
+      "appSecretLabel": "المفتاح السري لتطبيق إنستغرام",
       "appSecretDescription": "اتركه فارغًا للاحتفاظ بالقيمة المحفوظة."
     },
-    "beta": "Beta"
+    "beta": "تجريبي"
   },
   "metaConversions": {
     "flowStep": {
@@ -5942,30 +5942,30 @@
   },
   "decision": {
     "addConnection": "إضافة اتصال موجّه الذكاء الاصطناعي",
-    "advanced": "Advanced",
-    "context": "Context",
+    "advanced": "متقدم",
+    "context": "السياق",
     "discardTypeChangeDescription": "سيؤدي تغيير نوع موجّه الذكاء الاصطناعي إلى تجاهل معاييره وحدّه.",
     "discardTypeChangeTitle": "تغيير نوع موجّه الذكاء الاصطناعي؟",
-    "output": "Output",
+    "output": "المخرجات",
     "outputNoul": "probabilityTrue (0–1)",
-    "statement": "Statement",
+    "statement": "العبارة",
     "thresholdChoice": "اشتراط حد أدنى من الثقة",
     "thresholdNoul": "اشتراط حد أدنى لاحتمال TRUE",
     "thresholdScore": "اشتراط حد للدرجة",
     "thresholds": "الثقة والحدود",
     "addProfile": "إضافة ملف تعريف موجّه الذكاء الاصطناعي",
-    "globalRouter": "Global Router",
+    "globalRouter": "الموجّه العام",
     "globalRouterRoutesDiscarded": "سيتم أيضًا حذف مسارات الموجّه العام وتعيينات البيانات الوصفية.",
     "globalRouterDescription": "يصبح هذا الملف الموجّه العام لمساحة العمل ويحل محل أي موجّه عام محدد سابقًا.",
-    "globalRouterChooseDestination": "Choose destination",
-    "globalRouterDefaultDestination": "Default destination",
+    "globalRouterChooseDestination": "اختر الوجهة",
+    "globalRouterDefaultDestination": "الوجهة الافتراضية",
     "globalRouterDestinationRequired": "اختر وجهة الرسائل غير المطابقة.",
     "globalRouterRouteDestinationRequired": "اختر وجهة لهذه النتيجة.",
     "globalRouterRoutes": "توجيه النتائج المعروفة",
     "globalRouterUsesFallback": "يستخدم الوجهة الافتراضية",
     "globalRouterDestinationTypes": {
-      "flow": "Flow",
-      "aiAgent": "AI Agent",
+      "flow": "تدفق",
+      "aiAgent": "وكيل ذكاء اصطناعي",
       "assignConversation": "تعيين المحادثة لمشرف"
     },
     "globalRouterFallbackDescription": "الوجهة الافتراضية مطلوبة. تُطبَّق فقط عندما يكون الموجّه العام قابلًا للاستخدام لكن التقييم لا يعطي نتيجة أو مسارًا صالحًا؛ أما الاتصالات أو النماذج غير المتاحة فتستخدم الذكاء الاصطناعي/التدفق الافتراضي لمساحة العمل.",
@@ -5976,42 +5976,42 @@
     "globalRouterTrueMinimum": "الحد الأدنى لاحتمال TRUE",
     "flowStepDescription": "اختر ملف تعريف نشطًا وعيّن نتائجه المصنّفة إلى حقول مخصصة لجهة الاتصال.",
     "profile": "ملف تعريف موجّه الذكاء الاصطناعي",
-    "question": "Question",
-    "result": "Result",
+    "question": "السؤال",
+    "result": "النتيجة",
     "resultValues": {
-      "choice": "Choice",
-      "confidence": "Confidence",
+      "choice": "الاختيار",
+      "confidence": "الثقة",
       "noul": "Noul",
-      "probability": "Probability",
-      "score": "Score"
+      "probability": "الاحتمال",
+      "score": "الدرجة"
     },
     "connection": "اتصال موجّه الذكاء الاصطناعي",
     "connectionUnavailable": "اتصال موجّه الذكاء الاصطناعي غير متاح",
     "charactersRemaining": "{count} حرفًا متبقيًا",
     "modelUnavailable": "النموذج المحدد لم يعد متاحًا. اختر نموذجًا آخر.",
     "editProfile": "تعديل ملف تعريف موجه الذكاء الاصطناعي",
-    "evaluateDecision": "AI Router",
-    "model": "Model",
+    "evaluateDecision": "موجّه الذكاء الاصطناعي",
+    "model": "النموذج",
     "profileDescription": "يجمع ملف التعريف بين اتصال موجّه الذكاء الاصطناعي ونموذج وعقد أسئلة مصنّف.",
     "profiles": "ملفات تعريف موجّه الذكاء الاصطناعي",
     "status": {
-      "active": "Active",
-      "inactive": "Inactive",
-      "label": "Status"
+      "active": "نشط",
+      "inactive": "غير نشط",
+      "label": "الحالة"
     },
     "connectionDescription": "اضبط بيانات اعتماد المزوّد ونماذج موجّه الذكاء الاصطناعي التي يمكنه استخدامها.",
     "connections": "اتصالات موجّه الذكاء الاصطناعي",
     "connectionsDescription": "الاتصالات متاحة لملفات تعريف موجّه الذكاء الاصطناعي في مساحة العمل هذه.",
     "credentialKeepExisting": "اتركه فارغًا للإبقاء على بيانات الاعتماد الحالية.",
     "credentialRequired": "بيانات اعتماد المزوّد مطلوبة.",
-    "defaultModel": "Default model",
+    "defaultModel": "النموذج الافتراضي",
     "editConnection": "تعديل اتصال موجّه الذكاء الاصطناعي",
     "empty": "لا توجد اتصالات لموجّه الذكاء الاصطناعي بعد.",
-    "endpoint": "Compatible endpoint",
+    "endpoint": "رابط متوافق",
     "endpointDescription": "استخدم نقطة نهاية API الخاصة بالمزوّد المتوافقة مع System One.",
-    "modelCatalog": "Available models",
+    "modelCatalog": "النماذج المتاحة",
     "modelCatalogDescription": "أدخل معرّف نموذج واحدًا في كل سطر، أو افصل بين المعرّفات بفواصل.",
-    "provider": "Provider",
+    "provider": "المزوّد",
     "providers": {
       "openrouterDecision": "OpenRouter Decision",
       "systemOneCompatible": "System One-compatible",
@@ -6020,7 +6020,7 @@
     "testFailed": "فشل اختبار اتصال موجّه الذكاء الاصطناعي.",
     "testPassed": "نجح اختبار اتصال موجّه الذكاء الاصطناعي.",
     "toolDescription": "أنشئ ملفات تعريف قابلة لإعادة الاستخدام لخطوة تدفق موجّه الذكاء الاصطناعي.",
-    "title": "AI Router",
+    "title": "موجّه الذكاء الاصطناعي",
     "contactContext": "سياق جهة الاتصال",
     "contextProviderWarning": "تُرسل قيم حقول جهة الاتصال المحددة إلى مزود موجه الذكاء الاصطناعي."
   },
@@ -7164,7 +7164,7 @@
       "detailsFailed": "تعذّر تحميل التفاصيل.",
       "fieldErrors": "حقول لم تُحفظ",
       "actionResults": "الإجراءات",
-      "payload": "Payload",
+      "payload": "البيانات المرسلة",
       "status": {
         "received": "تم الاستلام",
         "processing": "قيد المعالجة",
@@ -7781,53 +7781,53 @@
   "pollManager": {
     "title": "مدير الاستطلاع",
     "description": "إنشاء وإدارة استطلاعات الرأي لجهات الاتصال الخاصة بك.",
-    "feature": "Poll",
+    "feature": "استطلاع",
     "deleteDescription": "يؤدي حذف الاستطلاع إلى حذف مرشحيه وأصواته أيضًا. لا يمكن التراجع عن ذلك.",
     "list": {
-      "startDate": "Start Date",
-      "endDate": "End Date",
-      "votes": "Votes",
-      "getLink": "Get Link"
+      "startDate": "تاريخ البدء",
+      "endDate": "تاريخ الانتهاء",
+      "votes": "الأصوات",
+      "getLink": "الحصول على الرابط"
     },
     "getLink": {
-      "title": "Get Link",
+      "title": "الحصول على الرابط",
       "description": "شارك رابطًا يفتح محادثة ويبدأ الاستطلاع.",
       "omnichannel": "Omnichannel",
       "noInboxes": "لا توجد قنوات متصلة يمكنها فتح هذا الاستطلاع بعد.",
       "loadError": "تعذّر تحميل الروابط."
     },
     "form": {
-      "createTitle": "Create poll",
-      "editTitle": "Edit poll",
-      "votingPeriod": "Voting period",
+      "createTitle": "إنشاء استطلاع",
+      "editTitle": "تعديل الاستطلاع",
+      "votingPeriod": "فترة التصويت",
       "imageRequired": "الصورة مطلوبة.",
       "dateRangeInvalid": "يجب أن يكون تاريخ الانتهاء بعد تاريخ البدء.",
       "candidatesTitle": "المرشحون أو الخيارات",
       "candidateNumber": "Candidate {number}",
-      "moreOptions": "More Options",
+      "moreOptions": "خيارات أكثر",
       "afterVoteFlow": "التدفق الذي يُرسل بعد تصويت المستخدم",
-      "afterVoteFlowNone": "None",
-      "removeVotesTitle": "Remove candidates?",
+      "afterVoteFlowNone": "لا شيء",
+      "removeVotesTitle": "حذف المرشحين؟",
       "removeVotesDescription": "يؤدي حذف المرشحين إلى حذف أصواتهم أيضًا."
     },
     "analytics": {
-      "title": "Analytics",
-      "results": "Results",
+      "title": "التحليلات",
+      "results": "النتائج",
       "votesPerGender": "الأصوات حسب الجنس",
-      "totalVotes": "Total votes",
+      "totalVotes": "إجمالي الأصوات",
       "noVotes": "لا توجد أصوات بعد",
-      "other": "Other",
-      "male": "Male",
-      "female": "Female",
-      "unknown": "Unknown",
+      "other": "أخرى",
+      "male": "ذكر",
+      "female": "أنثى",
+      "unknown": "غير معروف",
       "loadError": "تعذّر تحميل التحليلات.",
       "columns": {
-        "name": "Name",
-        "totalVotes": "Total votes",
+        "name": "الاسم",
+        "totalVotes": "إجمالي الأصوات",
         "totalPercent": "T%",
-        "maleVotes": "Male votes",
+        "maleVotes": "أصوات الذكور",
         "malePercent": "M%",
-        "femaleVotes": "Female votes",
+        "femaleVotes": "أصوات الإناث",
         "femalePercent": "F%"
       }
     }
@@ -8151,7 +8151,7 @@
       "instagramFacebookDescription": "إنستغرام متصل عبر صفحة فيسبوك. يدعم الرد العلني، والرد الخاص، وإخفاء التعليقات، والإعجاب بالتعليقات."
     },
     "postTypeDialog": {
-      "liveTitle": "Instagram Live",
+      "liveTitle": "بث إنستغرام المباشر",
       "liveDescription": "أتمتة التعليقات على بث Instagram المباشر. يرسل ردًا خاصًا لكل معلّق أثناء البث.",
       "postsTitle": "المنشورات والريلز",
       "postsDescription": "أتمتة التعليقات على المنشورات ومقاطع الريلز. يدعم الردود العامة والردود الخاصة وإخفاء التعليقات."
@@ -8733,7 +8733,7 @@
       "title": "عرض التحليلات",
       "workspace": "مساحة العمل",
       "lastInstalled": "آخر تثبيت",
-      "version": "Version",
+      "version": "الإصدار",
       "autoUpdate": "التحديث التلقائي",
       "uninstalled": "تم إلغاء التثبيت",
       "hidden": "مساحة العمل غير مشاركة",
@@ -8847,7 +8847,7 @@
       "sequences": "التسلسلات",
       "aiMcpServers": "خوادم MCP",
       "aiFiles": "ملفات معرفة الذكاء الاصطناعي",
-      "questionnaires": "Questionnaires",
+      "questionnaires": "الاستبيانات",
       "couponTopics": "مواضيع القسائم",
       "pipelines": "لوحات المتابعة",
       "magicLinks": "الروابط السحرية",
@@ -9014,45 +9014,45 @@
       "supportOff": "متوقف",
       "searchPlaceholder": "ابحث بالاسم أو بريد المالك الإلكتروني أو المعرف",
       "descriptionConsentDisabled": "يمكن لمشرفي المنصة فتح جميع مساحات العمل.",
-      "supportAccessible": "Accessible",
-      "periodStart": "Period start",
-      "periodEnd": "Period end",
-      "requestedBy": "Requested by",
-      "workspaceId": "Workspace ID",
-      "language": "Language",
+      "supportAccessible": "متاح للدعم",
+      "periodStart": "بداية الفترة",
+      "periodEnd": "نهاية الفترة",
+      "requestedBy": "طلبه",
+      "workspaceId": "معرّف مساحة العمل",
+      "language": "اللغة",
       "planSnapshot": "الخطة عند الحذف",
-      "ownerQuota": "Owner quota",
-      "usagePeriods": "Usage periods",
-      "deletedTitle": "Deleted workspaces",
+      "ownerQuota": "حصة المالك",
+      "usagePeriods": "فترات الاستخدام",
+      "deletedTitle": "مساحات العمل المحذوفة",
       "deletedDescription": "أدلة التنظيف لمساحات العمل المحذوفة.",
-      "purgedAt": "Purged at",
+      "purgedAt": "وقت الحذف النهائي",
       "deletionRequestedAt": "وقت طلب الحذف",
       "scheduledDeletionAt": "وقت الحذف المجدول",
-      "evidence": "Evidence",
-      "usage": "Usage snapshot",
-      "members": "Members",
-      "notAvailable": "Not available",
-      "createButton": "Create workspace",
+      "evidence": "الإثبات",
+      "usage": "لقطة الاستخدام",
+      "members": "الأعضاء",
+      "notAvailable": "غير متاح",
+      "createButton": "إنشاء مساحة عمل",
       "createTitle": "إنشاء مساحة عمل لمالك",
       "createDescription": "تنشئ مساحة عمل لبريد المالك الإلكتروني، وتضيف أي عناوين بريد إلكتروني للأعضاء تدرجها. يتلقى البريد الإلكتروني الجديد كلمة مرور مؤقتة عبر البريد.",
-      "ownerEmail": "Owner email",
-      "memberEmails": "Member emails",
+      "ownerEmail": "بريد المالك",
+      "memberEmails": "بريد الأعضاء",
       "membersHint": "يحصل كل عضو على الأذونات المحددة أدناه. تتلقى عناوين البريد الإلكتروني الجديدة كلمة مرور مؤقتة عبر البريد.",
       "createdSummary": "تم إنشاء مساحة العمل لـ {ownerEmail} — تمت إضافة {memberCount} عضو، وأُرسلت كلمة مرور مؤقتة بالبريد إلى {newAccountCount} حساب جديد."
     },
     "admins": {
-      "title": "Platform administrators",
+      "title": "مشرفو المنصة",
       "description": "إدارة المستخدمين الذين يمكنهم الوصول إلى وحدة إدارة المنصة.",
       "addTitle": "إضافة مشرف منصة",
       "addDescription": "منح صلاحية إدارة المنصة لمستخدم في المستأجر الجذر.",
-      "addButton": "Add administrator",
-      "role": "Role",
+      "addButton": "إضافة مشرف",
+      "role": "الدور",
       "bootstrap": "مشرف التهيئة من البيئة",
       "roles": {
-        "superAdmin": "Super admin",
-        "support": "Support"
+        "superAdmin": "مشرف عام",
+        "support": "الدعم"
       },
-      "remove": "Remove administrator",
+      "remove": "حذف المشرف",
       "empty": "لم يتم إعداد أي مشرفين للمنصة.",
       "added": "تمت إضافة مشرف المنصة.",
       "removed": "تمت إزالة مشرف المنصة.",
@@ -9077,51 +9077,51 @@
       "description": "إعداد Vertex AI المركزي الذي يرثه وكلاء الذكاء الاصطناعي في جميع مساحات العمل."
     },
     "license": {
-      "title": "License",
+      "title": "الترخيص",
       "description": "ترخيص المؤسسة الخاص بك وحدود موارده والاستخدام الحالي.",
-      "statusTitle": "License status",
-      "state": "State",
-      "contractEnd": "Contract end",
-      "tokenExpiry": "Token expires",
-      "delivery": "Delivery",
-      "lastRefresh": "Last refresh",
-      "never": "Never",
-      "installationId": "Installation ID",
+      "statusTitle": "حالة الترخيص",
+      "state": "الحالة",
+      "contractEnd": "نهاية العقد",
+      "tokenExpiry": "انتهاء الرمز",
+      "delivery": "طريقة التفعيل",
+      "lastRefresh": "آخر تحديث",
+      "never": "أبداً",
+      "installationId": "معرّف التثبيت",
       "states": {
-        "valid": "Valid",
-        "grace": "Grace period",
-        "expired": "Expired",
-        "invalid": "Invalid",
-        "missing": "Missing"
+        "valid": "صالح",
+        "grace": "فترة سماح",
+        "expired": "منتهي",
+        "invalid": "غير صالح",
+        "missing": "غير موجود"
       },
       "deliveryModes": {
-        "online": "Online",
-        "offline": "Offline"
+        "online": "متصل",
+        "offline": "غير متصل"
       },
       "usageTitle": "الاستخدام مقابل الحدود",
       "usageDescription": "تنطبق الحدود على هذا النشر بأكمله. تتوقف الموارد عند 100%؛ وتحذّر مقاييس الاستخدام عند 80% وتتوقف عند 110%.",
       "metrics": {
-        "workspaces": "Workspaces",
-        "channels": "Channels",
-        "teamMembers": "Seats",
+        "workspaces": "مساحات العمل",
+        "channels": "القنوات",
+        "teamMembers": "المقاعد",
         "mac": "جهات الاتصال النشطة شهريًا",
         "botMessages": "رسائل البوت (إجمالي)",
         "monthlyBotMessages": "رسائل البوت (شهريًا)"
       },
       "health": {
         "ok": "OK",
-        "warn": "Near limit",
-        "blocked": "Limit reached",
-        "unlimited": "Unlimited"
+        "warn": "قريب من الحد",
+        "blocked": "تم الوصول للحد",
+        "unlimited": "غير محدود"
       },
-      "notEnforced": "Not enforced: license expired",
-      "manageTitle": "Manage license",
+      "notEnforced": "غير مطبّق: الترخيص منتهي",
+      "manageTitle": "إدارة الترخيص",
       "checkUpdate": "التحقق من تحديث الترخيص",
-      "exportUsage": "Export usage",
+      "exportUsage": "تصدير الاستخدام",
       "refreshOutcome": "تحديث الترخيص: {outcome}",
       "pasteDescription": "للنشر دون اتصال: الصق رمز الترخيص الجديد الذي استلمته. يجب أن يعود إلى الترخيص نفسه.",
       "pastePlaceholder": "الصق رمز الترخيص",
-      "pasteButton": "Apply token",
+      "pasteButton": "تطبيق الرمز",
       "pasteStored": "تم تطبيق رمز الترخيص",
       "pasteRejected": {
         "invalid": "هذا الرمز غير صالح أو منتهي الصلاحية.",
@@ -9135,22 +9135,22 @@
       "redeemedNotStored": "تم تطبيق الرمز، لكن لم يتم حفظ مفتاح الترخيص الجديد. استخدم «التحقق من تحديث الترخيص».",
       "refreshFailed": "فشل تحديث الترخيص ({reason}).",
       "refreshSuperseded": "مفتاح ترخيص أحدث قيد الاستخدام بالفعل.",
-      "redeemPlaceholder": "License code",
-      "redeemButton": "Redeem code",
-      "buyMore": "Buy more",
-      "buyPack": "Buy",
+      "redeemPlaceholder": "رمز الترخيص",
+      "redeemButton": "استبدال الرمز",
+      "buyMore": "شراء المزيد",
+      "buyPack": "شراء",
       "noPacks": "لا توجد حزم سعة متاحة حاليًا.",
       "buyFailed": "تعذّر بدء الدفع ({reason}).",
       "superseded": "تم استبدال هذا الترخيص. الصق مفتاح الترخيص الجديد للحفاظ على ميزات المؤسسات."
     },
     "licenseNotices": {
-      "expiring": "Your license ends on {endsAt}. Renew it before then: enterprise features, including SSO sign-in, stop when the grace period ends on {graceEndsAt}.",
-      "grace": "Your license has expired and is in its grace period. Enterprise features, including SSO sign-in, stop on {graceEndsAt}.",
-      "expired": "Your license has expired. Enterprise features are off and license limits are not enforced.",
+      "expiring": "ينتهي ترخيصك في {endsAt}. جدّده قبل ذلك: ميزات المؤسسات، ومنها الدخول الموحد، تتوقف عند انتهاء فترة السماح في {graceEndsAt}.",
+      "grace": "انتهى ترخيصك وهو الآن في فترة السماح. ميزات المؤسسات، ومنها الدخول الموحد، تتوقف في {graceEndsAt}.",
+      "expired": "انتهى ترخيصك. ميزات المؤسسات متوقفة وحدود الترخيص غير مطبّقة.",
       "refreshFailing": "License refresh has been failing since {since}. Check that this server can reach the license server.",
-      "limitWarn": "{metric}: {used} of {limit} used, close to the license limit.",
-      "limitBlocked": "{metric}: license limit reached ({used} of {limit}). New ones are refused.",
-      "manage": "Manage license"
+      "limitWarn": "{metric}: مستخدم {used} من {limit}، قريب من حد الترخيص.",
+      "limitBlocked": "{metric}: تم الوصول لحد الترخيص ({used} من {limit}). لا تُقبل إضافات جديدة.",
+      "manage": "إدارة الترخيص"
     }
   },
   "platformCredentials": {
@@ -9285,14 +9285,14 @@
     "unavailableDescription": "مساحة العمل هذه لم تعد متاحة."
   },
   "connectSessionPage": {
-    "metadataTitle": "Connecting…",
-    "processingTitle": "Finishing up…",
+    "metadataTitle": "جارٍ الربط…",
+    "processingTitle": "جارٍ الإنهاء…",
     "processingDescription": "يمكنك إغلاق هذه النافذة. سيُنهي التطبيق الذي بدأ هذا الاتصال الإعداد قريبًا.",
-    "completedTitle": "Connected!",
+    "completedTitle": "تم الربط!",
     "completedDescription": "يمكنك إغلاق هذه النافذة الآن.",
-    "failedTitle": "Connection failed.",
+    "failedTitle": "فشل الربط.",
     "failedDescription": "حدث خطأ أثناء الاتصال. يرجى المحاولة مرة أخرى من التطبيق الذي بدأ هذه العملية.",
-    "cancelledTitle": "Connection cancelled.",
+    "cancelledTitle": "أُلغي الربط.",
     "cancelledDescription": "يمكنك إغلاق هذه النافذة.",
     "expiredTitle": "انتهت صلاحية هذا الرابط.",
     "expiredDescription": "يرجى بدء الاتصال مرة أخرى من التطبيق الذي بدأ هذه العملية.",
@@ -10682,9 +10682,9 @@
     }
   },
   "miniApps": {
-    "title": "Mini Apps",
+    "title": "التطبيقات المصغرة",
     "description": "أنشئ نماذج WhatsApp Flow وشاركها كرابط على أي قناة.",
-    "feature": "Mini App",
+    "feature": "تطبيق مصغر",
     "deleteWhatsappChoice": "«حذف» يُبقي التدفقات المنشورة على WhatsApp. «حذف مع إزالة WhatsApp Flow» يزيلها أيضًا من Meta: تُحذف التدفقات المسودة، وتُوقف التدفقات المنشورة لأن Meta لا تسمح بحذفها.",
     "deleteWhatsappFailed": "تم حذف التطبيق المصغّر، لكن تعذّرت إزالة {count} من تدفقات WhatsApp من Meta. أزلها يدويًا من WhatsApp Manager.",
     "deleteWithWhatsapp": "حذف مع إزالة WhatsApp Flow",
@@ -11097,7 +11097,7 @@
       "tiktok": "TikTok",
       "threads": "Threads",
       "email": "Email SMTP",
-      "gamification": "Gamification"
+      "gamification": "التلعيب"
     },
     "list": {
       "campaign": "الحملة",
@@ -11259,7 +11259,7 @@
         "description": "نقاط عن كل تعليق أثناء البث المباشر."
       },
       "keywords": {
-        "label": "Keywords",
+        "label": "الكلمات المفتاحية",
         "description": "نقاط عندما تطابق الرسالة أي كلمة مفتاحية في أداة Keywords لهذه القناة."
       },
       "storyMention": {
@@ -11384,7 +11384,7 @@
         "empty": "لا توجد تغييرات في النتيجة بعد.",
         "sources": {
           "rule": "قاعدة",
-          "flow": "Flow",
+          "flow": "تدفق",
           "referral": "إحالة",
           "manual": "تعديل يدوي",
           "reset": "إعادة تعيين"
@@ -11717,7 +11717,7 @@
         "options": {
           "default": "صفحة إتمام الشراء الافتراضية",
           "externalLink": "صفحة إتمام شراء خارجية مخصصة",
-          "flow": "Flow",
+          "flow": "تدفق",
           "productPage": "زيارة صفحة المنتج الخارجية"
         }
       },
@@ -11824,11 +11824,11 @@
         "hint": "المفتاح السري لـ API الخاص بالتطبيق، ويُستخدم للتحقق من webhooks التي يرسلها Shopify."
       },
       "clientId": {
-        "label": "Client ID",
+        "label": "معرّف العميل",
         "hint": "Client ID الخاص بتطبيق Dev Dashboard. امنحه هذه الأذونات: {scopes}."
       },
       "clientSecret": {
-        "label": "Client Secret",
+        "label": "المفتاح السري للعميل",
         "hint": "Client Secret الخاص بالتطبيق. يتم تخزينه مشفرًا."
       },
       "webhookUrl": {
@@ -11863,12 +11863,12 @@
         "connectedHint": "متجر WooCommerce المتصل."
       },
       "consumerKey": {
-        "label": "Consumer key",
+        "label": "مفتاح المستهلك",
         "hint": "أنشئ مفتاحًا في WooCommerce → Settings → Advanced → REST API → Add key بصلاحية Read/Write، والصق Consumer key الخاص به (ck_…).",
         "connectedHint": "بداية المفتاح المتصل. تُخزَّن المفاتيح مشفرة."
       },
       "consumerSecret": {
-        "label": "Consumer secret",
+        "label": "المفتاح السري للمستهلك",
         "hint": "قيمة Consumer secret للمفتاح (cs_…). تُخزَّن مشفرة."
       },
       "webhookUrl": {
@@ -12284,7 +12284,7 @@
     "platform": {
       "connectClientId": "معرّف عميل Connect",
       "connectClientIdHint": "من Stripe Dashboard → Settings → Connect → Onboarding options → OAuth (يبدأ بـ ca_). تربط المتاجر حساباتها في Stripe من خلاله.",
-      "redirectUri": "Redirect URI",
+      "redirectUri": "رابط إعادة التوجيه",
       "webhookReady": "يمكن للمتاجر ربط Stripe، ويتم تأكيد مدفوعاتها تلقائيًا.",
       "webhookMissing": "خطاف الويب (webhook) الخاص بالدفع مفقود. احفظ هذه الإعدادات مرة أخرى لإنشائه.",
       "connectMissing": "أضف Connect client ID حتى تتمكن المتاجر من ربط حساباتها في Stripe."
@@ -12296,11 +12296,11 @@
       "label": "PayPal",
       "description": "استقبل مدفوعات PayPal في متجرك الإلكتروني عبر حسابك الخاص في PayPal."
     },
-    "sandbox": "Sandbox",
+    "sandbox": "بيئة التجربة",
     "liveMode": "مباشر",
     "fields": {
-      "clientId": "Client ID",
-      "clientSecret": "Secret"
+      "clientId": "معرّف العميل",
+      "clientSecret": "المفتاح السري"
     },
     "dialog": {
       "description": "أنشئ تطبيق REST في <link>PayPal Developer → Apps & Credentials</link> والصق Client ID و Secret الخاصين به. يتم اكتشاف الوضع المباشر أو Sandbox من المفاتيح."
@@ -12719,10 +12719,10 @@
   "oauthConsent": {
     "title": "Authorize {clientName}",
     "description": "يطلب هذا التطبيق الوصول إلى مساحة العمل الخاصة بك.",
-    "permissionsTitle": "Requested permissions",
+    "permissionsTitle": "الصلاحيات المطلوبة",
     "signedInAs": "تم تسجيل الدخول باسم",
-    "approve": "Approve",
-    "deny": "Deny",
+    "approve": "موافقة",
+    "deny": "رفض",
     "failed": "تعذر إكمال التفويض. يرجى المحاولة مرة أخرى.",
     "workspaceLabel": "مساحة العمل",
     "workspacePlaceholder": "اختر مساحة عمل",
@@ -12865,10 +12865,10 @@
     }
   },
   "connectionStatus": {
-    "column": "Status",
+    "column": "الحالة",
     "reconnecting": "يعيد المزوّد الاتصال بهذا الحساب. تُحتجز الرسائل حتى ينتهي ذلك.",
     "accessRemoved": "أزال المزوّد الوصول إلى هذا الحساب. أعد الاتصال للاستئناف.",
-    "needsReconnect": "Reconnect required.",
+    "needsReconnect": "يلزم إعادة الربط.",
     "inactive": "هذه القناة غير نشطة."
   },
   "inbox": {
@@ -12983,7 +12983,7 @@
     "channelsHint": "اختياري. اتركه فارغًا إذا كان القالب يعمل على كل القنوات. يظهر كأيقونات في المتجر حيث يمكن للزوار التصفية حسب القناة."
   },
   "accountDeletion": {
-    "title": "Delete account",
+    "title": "حذف الحساب",
     "description": "سيتم حذف مساحات العمل التي تملكها مع حسابك.",
     "workspacesTitle": "مساحات العمل التي سيتم حذفها",
     "noWorkspaces": "لا تملك أي مساحات عمل.",
@@ -12994,7 +12994,7 @@
     "confirmationLabel": "التأكيد",
     "confirmationHint": "اكتب <code>DELETE</code> للتأكيد.",
     "confirmationError": "اكتب DELETE تمامًا للتأكيد.",
-    "submit": "Delete account",
+    "submit": "حذف الحساب",
     "cancel": "إلغاء",
     "backToSignIn": "العودة إلى تسجيل الدخول",
     "receivedTitle": "تم استلام طلب الحذف",
@@ -13004,31 +13004,31 @@
     "moreWorkspaces": "و {count} أخرى"
   },
   "account": {
-    "title": "Account settings",
+    "title": "إعدادات الحساب",
     "description": "إدارة ملفك الشخصي وإعدادات حسابك.",
-    "backToWorkspaces": "Workspaces",
+    "backToWorkspaces": "مساحات العمل",
     "profile": {
-      "title": "Profile",
+      "title": "الملف الشخصي",
       "description": "حدّث اسمك وصورة ملفك الشخصي."
     },
     "emailReadOnly": "لا يمكن تغيير البريد الإلكتروني",
     "dangerZone": {
-      "title": "Danger zone",
+      "title": "منطقة الخطر",
       "description": "يحذف حسابك و{count, plural, =0 {0 مساحة عمل} one {# مساحة عمل} other {# مساحة عمل}} التي تملكها.",
-      "openSettings": "Delete account",
+      "openSettings": "حذف الحساب",
       "resellerDescription": "Deletes your account, the {count, plural, =0 {0 workspaces} one {# workspace} other {# workspaces}} you own, and every sub-account of your reseller with all of their data."
     }
   },
   "integrationLine": {
-    "channelIdLabel": "Channel ID",
-    "channelSecretLabel": "Channel secret",
+    "channelIdLabel": "معرّف القناة",
+    "channelSecretLabel": "المفتاح السري للقناة",
     "credentialsHelp": "ابحث عن القيمتين في وحدة تحكم LINE Developers: افتح قناة Messaging API الخاصة بك وانتقل إلى Basic settings.",
     "webhookNotEnabled": "لا يسلّم LINE الرسائل بعد. في LINE Official Account Manager، فعّل \"Use webhook\" وعطّل \"Auto-reply messages\"، ثم اضغط Test webhook.",
     "webhookReplaced": "تم استبدال رابط الـ webhook السابق في قناة LINE هذه ({url}) برابط وصال ون.",
-    "testWebhook": "Test webhook",
+    "testWebhook": "اختبار الويب هوك",
     "testWebhookSuccess": "webhook الخاص بـ LINE يعمل.",
     "webhookTestFailed": "فشل اختبار webhook الخاص بـ LINE: {reason}",
-    "continue": "Continue",
+    "continue": "متابعة",
     "errors": {
       "channelHidden": "LINE غير متاح لمساحة العمل هذه.",
       "credentialsRejected": "معرّف قناة LINE أو سر القناة غير صالح.",
@@ -13040,37 +13040,37 @@
     "menu": "المزامنة مع AhaChat",
     "title": "المزامنة مع AhaChat",
     "description": "احصل بسرعة على جهات الاتصال والوسوم والحقول المخصصة من AhaChat للصفحات المتصلة الموجودة هناك.",
-    "start": "Start sync",
+    "start": "بدء المزامنة",
     "empty": "اربط صفحة Messenger أو Instagram أو Zalo أو Telegram أولًا.",
     "noneInAhachat": "لا توجد أي من صفحاتك المتصلة في AhaChat.",
     "cooldown": "مزامنة واحدة كل 4 ساعات. التالية بدءًا من {time}.",
     "options": {
-      "syncTags": "Sync tags",
+      "syncTags": "مزامنة الوسوم",
       "syncCustomFields": "مزامنة الحقول المخصصة",
       "overwriteExisting": "استبدال البيانات الحالية",
       "hint": "عند إيقاف الاستبدال، تُملأ البيانات المفقودة فقط. لا تُزال الوسوم أبدًا، ولا تمسح القيم الفارغة أي بيانات."
     },
     "advanced": {
-      "show": "Edit mappings",
-      "hide": "Hide mappings"
+      "show": "تعديل الربط",
+      "hide": "إخفاء الربط"
     },
     "mapping": {
       "auto": "المطابقة حسب الاسم",
-      "saved": "Mappings saved",
-      "tags": "Tags",
-      "fields": "Custom fields",
+      "saved": "تم حفظ الربط",
+      "tags": "الوسوم",
+      "fields": "الحقول المخصصة",
       "noTags": "لا توجد وسوم في هذه الصفحة.",
       "noFields": "لا توجد حقول مخصصة في هذه الصفحة.",
       "typeMismatch": "النوع مختلف: سيتم تخطي القيم.",
-      "save": "Save mappings"
+      "save": "حفظ الربط"
     },
     "progress": {
-      "title": "Sync progress",
-      "source": "Source",
+      "title": "تقدم المزامنة",
+      "source": "المصدر",
       "counts": "{created} تم إنشاؤها · {updated} تم تحديثها · {skipped} تم تخطيها · {failed} فشلت",
       "skippedValues": "تم تخطي {count} من قيم الحقول المخصصة (نوع غير متوافق أو قيمة غير صالحة)",
-      "cancel": "Cancel sync",
-      "done": "Done",
+      "cancel": "إلغاء المزامنة",
+      "done": "تم",
       "requested": "Requested {time}",
       "started": "Started {time}",
       "finished": "finished {time}"
@@ -13081,13 +13081,13 @@
       "ahachatUnavailable": "AhaChat غير متاح. حاول مرة أخرى."
     },
     "status": {
-      "pending": "Waiting",
-      "running": "Running",
-      "cancelling": "Cancelling",
-      "succeeded": "Completed",
-      "partial": "Partly completed",
-      "failed": "Failed",
-      "cancelled": "Cancelled"
+      "pending": "في الانتظار",
+      "running": "جارية",
+      "cancelling": "جارٍ الإلغاء",
+      "succeeded": "مكتملة",
+      "partial": "مكتملة جزئياً",
+      "failed": "فشلت",
+      "cancelled": "ملغاة"
     },
     "runErrors": {
       "inboxUnavailable": "تم فصل صندوق الوارد.",
@@ -13111,17 +13111,17 @@
       "notConfigured": "مزامنة AhaChat غير مُعدّة على هذا الخادم."
     },
     "history": {
-      "open": "Sync history",
+      "open": "سجل المزامنة",
       "title": "سجل مزامنة AhaChat",
-      "run": "Sync details",
+      "run": "تفاصيل المزامنة",
       "empty": "لا توجد مزامنات بعد.",
       "columns": {
-        "pages": "Pages",
-        "created": "Created",
-        "updated": "Updated",
-        "skipped": "Skipped",
-        "failed": "Failed",
-        "finishedAt": "Finished"
+        "pages": "الصفحات",
+        "created": "أُنشئ",
+        "updated": "حُدّث",
+        "skipped": "تُخطّي",
+        "failed": "فشل",
+        "finishedAt": "انتهت"
       }
     },
     "followUp": {
@@ -13133,7 +13133,7 @@
       "superseded": "استيراد أحدث لهذه الصفحة سيزامن السجل",
       "workspaceUnavailable": "لم تبدأ: مساحة العمل غير متاحة",
       "expired": "لم تبدأ: انتظرت وقتًا طويلًا",
-      "retry": "Retry",
+      "retry": "إعادة المحاولة",
       "retried": "ستبدأ مزامنة السجل قريبًا"
     },
     "source": {
@@ -13143,15 +13143,15 @@
   "ahachatImport": {
     "dialogTitle": "استخدام بيانات من AhaChat؟",
     "dialogDescription": "{page} موجودة بالفعل على AhaChat. استخدم بياناتها لتصل جهات الاتصال فورًا وتعمل مزامنة السجل بشكل أسرع.",
-    "importFirst": "Use AhaChat",
-    "historyOnly": "Skip AhaChat",
+    "importFirst": "استخدم AhaChat",
+    "historyOnly": "تخطَّ AhaChat",
     "panelDescription": "تأتي جهات الاتصال والوسوم والحقول المخصصة من AhaChat؛ ويُزامَن السجل تلقائيًا.",
     "errors": {
       "unknown": "تعذّر بدء الاستيراد من AhaChat. حاول مرة أخرى لاحقًا.",
       "historyNotStarted": "تعذّر بدء الاستيراد أو مزامنة السجل. حاول مرة أخرى لاحقًا."
     },
     "badge": {
-      "onAhachat": "On AhaChat",
+      "onAhachat": "على AhaChat",
       "selected": "يستخدم بيانات AhaChat"
     }
   },
@@ -14042,7 +14042,7 @@
       "privacyLevel": "من يمكنه مشاهدة هذا الفيديو",
       "allowComment": "تعليق",
       "allowDuet": "ديو",
-      "allowStitch": "Stitch",
+      "allowStitch": "السماح بالدمج (Stitch)",
       "commercialContent": "الإفصاح عن محتوى تجاري",
       "brandOrganic": "علامتك التجارية",
       "brandContent": "محتوى العلامة التجارية",
@@ -16294,7 +16294,7 @@
     "testMode": {
       "turnedOff": "وضع الاختبار متوقف."
     },
-    "title": "Conversions",
+    "title": "التحويلات",
     "wizard": {
       "blocked": "أكمل الربط أولًا.",
       "connect": {
@@ -17514,9 +17514,9 @@
           "none": "بدون"
         },
         "locations": {
-          "header": "Header",
-          "query": "Query",
-          "body": "Body"
+          "header": "الترويسة",
+          "query": "الاستعلام",
+          "body": "المحتوى"
         },
         "contentTypes": {
           "form": "نموذج",
@@ -17560,10 +17560,10 @@
         "injectionField": "اسم الحقل",
         "injectionPrefix": "البادئة",
         "injectionLocations": {
-          "body": "Body",
-          "headers": "Header",
+          "body": "المحتوى",
+          "headers": "الترويسة",
           "path": "المسار",
-          "query": "Query"
+          "query": "الاستعلام"
         }
       },
       "tools": {
@@ -17605,8 +17605,8 @@
       },
       "where": {
         "path": "المسار",
-        "query": "Query",
-        "header": "Header"
+        "query": "الاستعلام",
+        "header": "الترويسة"
       },
       "source": {
         "label": "مصدر قيمة {name}",
@@ -17629,7 +17629,7 @@
         "requestId": "معرّف الطلب"
       },
       "body": {
-        "title": "Body",
+        "title": "المحتوى",
         "hint": "حقول JSON مع مجموعات وقوائم متداخلة. لا يمكن أن تكون للمجموعات والقوائم قيمة ثابتة.",
         "addField": "إضافة حقل",
         "fieldName": "اسم الحقل",

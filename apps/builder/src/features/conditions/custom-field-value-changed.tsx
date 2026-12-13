@@ -160,6 +160,7 @@ export const CustomFieldValueChanged = ({
                       timezone: getBrowserTimezone(),
                     })
                   }
+                  placeholder={t("pipelines.filter.pickDate")}
                   value={
                     field.value?.text ? new Date(field.value.text) : undefined
                   }
@@ -180,6 +181,7 @@ export const CustomFieldValueChanged = ({
                       timezone: getBrowserTimezone(),
                     })
                   }
+                  placeholder={t("pipelines.filter.pickDate")}
                   value={
                     field.value?.text ? new Date(field.value.text) : undefined
                   }

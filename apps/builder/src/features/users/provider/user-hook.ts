@@ -1,6 +1,7 @@
 import type { SelectOption } from "@chatbotx.io/ui/components/form/select-field"
 import type { MultiSelectGroup } from "@chatbotx.io/ui/components/ui/sersavan/multi-select"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useTranslations } from "next-intl"
 import { useCallback, useMemo } from "react"
 import type { InboxTeamResource } from "@/features/inbox-teams/schema/resource"
 import { useWorkspaceId } from "@/hooks/routing"
@@ -75,6 +76,7 @@ const useContactAssigneeOptionsState = (
     includeUnassigned = false,
   } = props || {}
 
+  const t = useTranslations()
   const workspaceId = useWorkspaceId()
   const { data: workspaceMembers = [], isPending: isWorkspaceMembersPending } =
     useWorkspaceMembers(workspaceId, {
@@ -87,7 +89,7 @@ const useContactAssigneeOptionsState = (
   const options = useMemo(() => {
     const result: SelectOption[] = [
       {
-        label: "Agents",
+        label: t("fields.teamMembers.label"),
         value: "agents",
         children: workspaceMembers.map((v) => ({
           label: workspaceMemberLabel(v),
@@ -95,7 +97,7 @@ const useContactAssigneeOptionsState = (
         })),
       },
       {
-        label: "Inbox Teams",
+        label: t("inboxTeams.title"),
         value: "inbox-teams",
         children: inboxTeams.map((v) => ({
           label: v.name,
@@ -106,14 +108,14 @@ const useContactAssigneeOptionsState = (
 
     if (includeUnassigned) {
       result.unshift({
-        label: "Unassigned",
+        label: t("assignAdmin.unAssigned"),
         value: "unassigned",
       })
     }
 
     if (includeAll) {
       result.unshift({
-        label: "All",
+        label: t("broadcasts.filters.all"),
         value: "all",
       })
     }
@@ -124,7 +126,14 @@ const useContactAssigneeOptionsState = (
     return result
       .flatMap((v) => v.children ?? [])
       .filter(Boolean) as SelectOption[]
-  }, [workspaceMembers, inboxTeams, autoGroup, includeAll, includeUnassigned])
+  }, [
+    workspaceMembers,
+    inboxTeams,
+    autoGroup,
+    includeAll,
+    includeUnassigned,
+    t,
+  ])
 
   return {
     options,
@@ -141,7 +150,7 @@ export const useContactAssigneeOptions = (
 ) => useContactAssigneeOptionsState(props).options
 
 export type ContactAssigneeMultiSelectConfig = {
-  /** Translated group headings; defaults to the English "Agents" / "Inbox Teams". */
+  /** Group headings; default to the translated team members / inbox teams titles. */
   groupLabels?: { agents: string; teams: string }
   /**
    * What an agent option's value carries after `u_`: the `User` id (default,
@@ -155,11 +164,12 @@ export const useContactAssigneeMultiSelectOptions = ({
   groupLabels,
   agentValue = "userId",
 }: ContactAssigneeMultiSelectConfig = {}): MultiSelectGroup[] => {
+  const t = useTranslations()
   const workspaceId = useWorkspaceId()
   const { data: workspaceMembers = [] } = useWorkspaceMembers(workspaceId)
   const { data: inboxTeams = [] } = useInboxTeams(workspaceId)
-  const agentsHeading = groupLabels?.agents ?? "Agents"
-  const teamsHeading = groupLabels?.teams ?? "Inbox Teams"
+  const agentsHeading = groupLabels?.agents ?? t("fields.teamMembers.label")
+  const teamsHeading = groupLabels?.teams ?? t("inboxTeams.title")
   return useMemo(
     () => [
       {

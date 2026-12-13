@@ -37,6 +37,7 @@ export function MultiSelectField<T extends FieldValues>({
           modalPopover={true}
           onValueChange={(value) => field.onChange(value as T[FieldPath<T>])}
           options={options}
+          placeholder={placeholder}
           {...props}
           {...field}
         />

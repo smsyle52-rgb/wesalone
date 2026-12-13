@@ -165,6 +165,29 @@ const DEFAULT_LABELS: Required<MultiSelectLabels> = {
   moreSelected: (hiddenCount) => `+ ${hiddenCount} more`,
 }
 
+/** Defaults an app supplies once, e.g. translated, for every MultiSelect below. */
+export type MultiSelectDefaults = {
+  placeholder?: string
+  labels?: MultiSelectLabels
+}
+
+const MultiSelectDefaultsContext = React.createContext<MultiSelectDefaults>({})
+
+/** Sets the placeholder and labels a MultiSelect uses when its props omit them. */
+export function MultiSelectDefaultsProvider({
+  children,
+  value,
+}: {
+  children: React.ReactNode
+  value: MultiSelectDefaults
+}) {
+  return (
+    <MultiSelectDefaultsContext.Provider value={value}>
+      {children}
+    </MultiSelectDefaultsContext.Provider>
+  )
+}
+
 /**
  * Props for MultiSelect component
  */
@@ -395,7 +418,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
       onValueChange,
       variant,
       defaultValue = [],
-      placeholder = "Select options",
+      placeholder: placeholderProp,
       labels: labelOverrides,
       allSelectedLabel,
       animation = 0,
@@ -431,7 +454,10 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
     const [isPopoverOpen, setIsPopoverOpen] = React.useState(false)
     const [isAnimating, setIsAnimating] = React.useState(false)
     const [searchValue, setSearchValue] = React.useState("")
-    const labels = { ...DEFAULT_LABELS, ...labelOverrides }
+    const defaults = React.useContext(MultiSelectDefaultsContext)
+    const placeholder =
+      placeholderProp ?? defaults.placeholder ?? "Select options"
+    const labels = { ...DEFAULT_LABELS, ...defaults.labels, ...labelOverrides }
 
     const [politeMessage, setPoliteMessage] = React.useState("")
     const [assertiveMessage, setAssertiveMessage] = React.useState("")
