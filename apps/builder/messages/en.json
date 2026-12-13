@@ -12307,6 +12307,26 @@
     }
   },
   "pipelines": {
+    "defaults": {
+      "opportunity": {
+        "firstStage": "Lead",
+        "open": "Open",
+        "won": "Won",
+        "lost": "Lost"
+      },
+      "ticket": {
+        "firstStage": "New Issue",
+        "open": "Open",
+        "won": "Resolved",
+        "lost": "Not Resolved"
+      },
+      "custom": {
+        "firstStage": "Intake",
+        "open": "Open",
+        "won": "Resolved",
+        "lost": "Not Resolved"
+      }
+    },
     "title": "Pipelines",
     "retry": "Try again",
     "save": "Save",

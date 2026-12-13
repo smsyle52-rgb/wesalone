@@ -1,6 +1,7 @@
 import { type DatabaseClient, db } from "@chatbotx.io/database/client"
 import {
   PIPELINE_LIMITS,
+  type PipelineSettings,
   type PipelineType,
   pipelineSettingsSchema,
   pipelineTypeDefaults,
@@ -180,9 +181,12 @@ export class PipelineBaseService extends BaseService {
 
   // Naming and defaults -------------------------------------------------------
 
-  protected defaultSettingsFor(type: PipelineType) {
+  protected defaultSettingsFor(
+    type: PipelineType,
+    statusLabels?: PipelineSettings["statusLabels"],
+  ) {
     return pipelineSettingsSchema.parse({
-      statusLabels: pipelineTypeDefaults[type].statusLabels,
+      statusLabels: statusLabels ?? pipelineTypeDefaults[type].statusLabels,
     })
   }
 

@@ -2,6 +2,7 @@ import { type DatabaseClient, db } from "@chatbotx.io/database/client"
 import {
   mergePipelineSettings,
   PIPELINE_LIMITS,
+  type PipelineSettings,
   type PipelineSettingsPatch,
   type PipelineType,
   pipelineTypeDefaults,
@@ -72,6 +73,11 @@ type CreatePipelineInput = {
   name: string
   scope: PipelineAccessScope
   actor: PipelineActor
+  /** The first stage's name and the status labels in the caller's language; the English type defaults when omitted. */
+  defaultNames?: {
+    firstStageName: string
+    statusLabels: PipelineSettings["statusLabels"]
+  }
 }
 
 type UpdatePipelineInput = {
@@ -373,7 +379,10 @@ export class PipelineService extends PipelineBaseService {
           referenceName,
           // No override: a new pipeline follows the workspace.
           currency: null,
-          settings: this.defaultSettingsFor(type),
+          settings: this.defaultSettingsFor(
+            type,
+            input.defaultNames?.statusLabels,
+          ),
           createdById: actor.userId,
         },
         tx,
@@ -382,7 +391,9 @@ export class PipelineService extends PipelineBaseService {
         {
           workspaceId,
           pipelineId: pipeline.id,
-          name: pipelineTypeDefaults[type].firstStageName,
+          name:
+            input.defaultNames?.firstStageName.trim() ||
+            pipelineTypeDefaults[type].firstStageName,
           position: 0,
         },
         tx,

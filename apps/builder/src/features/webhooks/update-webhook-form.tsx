@@ -95,7 +95,7 @@ export default function UpdateWebhookForm(props: UpdateWebhookFormProps) {
   return (
     <Form {...form}>
       <form className="flex-1 space-y-4" onSubmit={handleSubmitWithAction}>
-        <div className="flex gap-10">
+        <div className="flex flex-col gap-6 md:flex-row md:gap-10">
           {/* condition block */}
           <div className="flex flex-1 flex-col gap-4">
             <Label htmlFor="conditions">{t("trigger.when")}</Label>
@@ -124,7 +124,7 @@ export default function UpdateWebhookForm(props: UpdateWebhookFormProps) {
           </div>
 
           <div className="flex flex-1 flex-col gap-4">
-            <Label>URL</Label>
+            <Label>{t("fields.url.label")}</Label>
             <TextareaField
               name="url"
               placeholder={t("fields.url.placeholder")}

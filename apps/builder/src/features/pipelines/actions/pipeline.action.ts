@@ -1,6 +1,7 @@
 "use server"
 
 import { pipelineService } from "@chatbotx.io/business/pipeline"
+import { getTranslations } from "next-intl/server"
 import { workspaceIdrequestParams } from "@/features/common/schema"
 import {
   workspaceActionClient,
@@ -18,11 +19,23 @@ export const createPipelineAction = workspaceActionClient
   .inputSchema(createPipelinePublicRequest)
   .action(async ({ bindArgsParsedInputs: [workspaceId], parsedInput, ctx }) => {
     const { scope, actor } = pipelineActionCaller(ctx)
+    const t = await getTranslations("pipelines.defaults")
+    const type = parsedInput.type
     const pipeline = await pipelineService.create({
       workspaceId,
       ...parsedInput,
       scope,
       actor,
+      // The board is built in the member's language; the public API keeps the
+      // English type defaults.
+      defaultNames: {
+        firstStageName: t(`${type}.firstStage`),
+        statusLabels: {
+          open: t(`${type}.open`),
+          won: t(`${type}.won`),
+          lost: t(`${type}.lost`),
+        },
+      },
     })
     return { id: pipeline.id }
   })

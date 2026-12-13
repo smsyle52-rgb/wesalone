@@ -90,6 +90,10 @@ vi.mock("@chatbotx.io/business/pipeline", async (importOriginal) => {
 })
 
 vi.mock("@/lib/log", () => ({ logger: { warn: vi.fn(), error: vi.fn() } }))
+vi.mock("next-intl/server", () => ({
+  getTranslations: async (namespace: string) => (key: string) =>
+    `${namespace}.${key}`,
+}))
 vi.mock("@/lib/rate-limit/api-rate-limit", () => ({
   assertApiNotRateLimited: mocks.assertApiNotRateLimited,
 }))
@@ -505,13 +509,24 @@ describe("pipelines server actions", () => {
   test("createPipelineAction returns only the new id and records the user as actor", async () => {
     mocks.pipelineService.create.mockResolvedValue({ id: "55", name: "x" })
 
-    const result = await runAction("createPipelineAction", { name: "Sales" })
+    const result = await runAction("createPipelineAction", {
+      name: "Sales",
+      type: "opportunity",
+    })
 
     expect(result).toEqual({ id: "55" })
     expect(mocks.pipelineService.create).toHaveBeenCalledWith(
       expect.objectContaining({
         workspaceId: WORKSPACE_ID,
         actor: { kind: "user", userId: "user-7", sourceId: null },
+        defaultNames: {
+          firstStageName: "pipelines.defaults.opportunity.firstStage",
+          statusLabels: {
+            open: "pipelines.defaults.opportunity.open",
+            won: "pipelines.defaults.opportunity.won",
+            lost: "pipelines.defaults.opportunity.lost",
+          },
+        },
       }),
     )
   })

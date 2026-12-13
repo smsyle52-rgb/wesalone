@@ -12307,6 +12307,26 @@
     }
   },
   "pipelines": {
+    "defaults": {
+      "opportunity": {
+        "firstStage": "عميل محتمل",
+        "open": "مفتوح",
+        "won": "فاز",
+        "lost": "خسر"
+      },
+      "ticket": {
+        "firstStage": "مشكلة جديدة",
+        "open": "مفتوح",
+        "won": "تم الحل",
+        "lost": "لم يتم الحل"
+      },
+      "custom": {
+        "firstStage": "وارد جديد",
+        "open": "مفتوح",
+        "won": "تم الحل",
+        "lost": "لم يتم الحل"
+      }
+    },
     "title": "لوحات المتابعة",
     "retry": "حاول مرة أخرى",
     "save": "حفظ",
