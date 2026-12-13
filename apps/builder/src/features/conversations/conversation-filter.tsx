@@ -157,7 +157,7 @@ export function ConversationFilter({
           />
 
           <MultiSelectField
-            label={t("fields.tags.label")}
+            label={t("fields.status.label")}
             name="tags"
             options={conversationStatusOptions}
             placeholder={`${t("condition.fields.unread")}, ${t("condition.fields.followUp")}, ... `}

@@ -151,7 +151,7 @@ export function UpdateWebchatForm({
     <Form {...form}>
       <form className="space-y-6" onSubmit={handleSubmitWithAction}>
         <LockedContent className="space-y-6">
-          <InputField label="Name" name="name" required />
+          <InputField label={t("fields.name.label")} name="name" required />
           <ComboboxField
             allowClear
             clearLabel={t("messages.none")}

@@ -13,6 +13,7 @@ const { members, teams } = vi.hoisted(() => ({
 }))
 
 vi.mock("@/hooks/routing", () => ({ useWorkspaceId: () => "ws-1" }))
+vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }))
 vi.mock("@/lib/orpc/orpc", () => ({
   client: {
     workspaceMembersAPI: { listWorkspaceMembersAuthenticatedAPI: members },
@@ -52,11 +53,11 @@ async function render(
 }
 
 describe("useContactAssigneeMultiSelectOptions", () => {
-  test("keeps the English headings and user-id values by default", async () => {
+  test("translates the headings and keeps user-id values by default", async () => {
     const groups = await render()
     expect(groups.map((group) => group.heading)).toEqual([
-      "Agents",
-      "Inbox Teams",
+      "fields.teamMembers.label",
+      "inboxTeams.title",
     ])
     expect(groups[0]?.options[0]?.value).toBe("u_u1")
     // Wesal One ships no inbox teams (enterprise), so the group stays empty.

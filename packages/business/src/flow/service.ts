@@ -155,15 +155,21 @@ const flowImportReferenceKinds = (): string[] => [
   ...referenceKindsWithPolicy("verifyInTarget"),
 ]
 
-/** `flows.create`'s default content when no `spec`/`nodes` is supplied: today's single "Send Message" start node. */
-const defaultDraftGraph = (): {
+/**
+ * `flows.create`'s default content when no `spec`/`nodes` is supplied: today's
+ * single "Send Message" start node. The builder passes the node name in the
+ * user's language; API callers keep the English one.
+ */
+const defaultDraftGraph = (
+  startNodeName = "Send Message #1",
+): {
   nodes: FlowVersionModel["nodes"]
   edges: FlowVersionModel["edges"]
   startNodeId: string
 } => {
   const defaultNode = sendMessageNodeDefaultFn({
     dataProps: {
-      name: "Send Message #1",
+      name: startNodeName,
       isStartNode: true,
     },
   })
@@ -708,6 +714,8 @@ class FlowService extends BaseService {
       edges: FlowVersionModel["edges"]
       startNodeId: string
     }
+    /** Name of the default start node, used only when `graph` is omitted. */
+    startNodeName?: string
   }): Promise<{ id: string }> {
     const { workspaceId, data } = input
 
@@ -719,7 +727,7 @@ class FlowService extends BaseService {
       })
     }
 
-    const graph = input.graph ?? defaultDraftGraph()
+    const graph = input.graph ?? defaultDraftGraph(input.startNodeName)
 
     const flow = await db.transaction(async (tx) => {
       const flowId = createId()
