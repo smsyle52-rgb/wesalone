@@ -26,6 +26,7 @@ import {
   type AIMessage,
   aiContextSchema,
 } from "../cache/schema"
+import { toAgentReadableCustomerText } from "./placeholder-message-notes"
 import { summarizeConversation } from "./summarizer"
 
 type DBConversationMessage = {
@@ -287,8 +288,17 @@ export const aiContextService = {
               role: "user",
               content:
                 typeof msg.content === "string"
-                  ? msg.content
-                  : msg.content.map(toModelUserPart),
+                  ? toAgentReadableCustomerText(msg.content)
+                  : msg.content.map((part) =>
+                      toModelUserPart(
+                        part.type === "text"
+                          ? {
+                              ...part,
+                              text: toAgentReadableCustomerText(part.text),
+                            }
+                          : part,
+                      ),
+                    ),
             },
           ]
         case "assistant":
