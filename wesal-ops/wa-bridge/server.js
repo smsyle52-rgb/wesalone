@@ -68,6 +68,36 @@ const msgId = (m) => m?.id?._serialized || m?.id?.$1 || m?.id?.id || ""
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
+// A hung WhatsApp Web session must fail fast: the platform worker waits on
+// every /send, so a number that takes minutes per message holds the worker's
+// slots and stalls every other workspace's replies.
+const SEND_TIMEOUT_TEXT_MS = Number(process.env.SEND_TIMEOUT_TEXT_MS || 45_000)
+const SEND_TIMEOUT_MEDIA_MS = Number(process.env.SEND_TIMEOUT_MEDIA_MS || 240_000)
+// Sends waiting on one number; more are refused at once instead of queueing.
+const MAX_PENDING_PER_NUMBER = Math.max(1, Number(process.env.MAX_PENDING_PER_NUMBER || 3))
+// After this many timeouts in a row a number is "stuck": its browser is
+// restarted and sends to it are refused until it is ready again.
+const STUCK_AFTER_TIMEOUTS = Math.max(1, Number(process.env.STUCK_AFTER_TIMEOUTS || 2))
+
+class SendTimeoutError extends Error {
+  constructor(ms) {
+    super(`انتهت مهلة الإرسال عبر واتساب ويب (${Math.round(ms / 1000)} ثانية)`)
+    this.status = 504
+  }
+}
+
+const withTimeout = (promise, ms) => {
+  let timer
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new SendTimeoutError(ms)), ms)
+    }),
+  ]).finally(() => clearTimeout(timer))
+}
+
+const hasMedia = (body) => Array.isArray(body.media) && body.media.length > 0
+
 const MAX_NUMBERS = Math.max(1, Number(process.env.MAX_NUMBERS || 5))
 // An unlinked number shows its QR only while someone has the page open;
 // after this long unviewed its browser is closed to save memory.
@@ -138,6 +168,10 @@ function startSession(ws, slot) {
   clearProfileLock(ws, slot)
   const k = key(ws, slot)
   const s = sessions[k] || (sessions[k] = { ws, slot, sent: 0, day: "", chain: Promise.resolve() })
+  // A fresh browser owes nothing to the sends the old one left hanging.
+  s.chain = Promise.resolve()
+  s.pending = 0
+  s.timeouts = 0
   s.state = "starting"
   s.qr = null
   s.lastError = null
@@ -234,6 +268,20 @@ async function stopSession(s, { logout = false } = {}) {
   try {
     await client?.destroy()
   } catch {}
+}
+
+// A number whose sends keep timing out has a wedged browser: start it again
+// from its saved login (no new QR) and refuse its sends until it is ready.
+function restartStuckSession(s) {
+  log("error", "number stuck, restarting its browser", { ws: s.ws, slot: s.slot, timeouts: s.timeouts })
+  s.state = "starting"
+  s.timeouts = 0
+  // stopSession swallows its own errors.
+  stopSession(s).finally(() => {
+    if (sessions[key(s.ws, s.slot)] === s && !s.client) {
+      startSession(s.ws, s.slot)
+    }
+  })
 }
 
 // Close the browser of a number nobody is linking right now.
@@ -790,14 +838,46 @@ const server = http.createServer(async (req, res) => {
       const picked = pickSession(ws, from, to)
       if (!picked.s) return send(res, picked.status, { error: picked.error })
       const s = picked.s
+      // Refuse at once rather than pile sends up behind a slow number.
+      if ((s.pending || 0) >= MAX_PENDING_PER_NUMBER) {
+        log("warn", "send refused: number busy", { ws, slot: s.slot, pending: s.pending })
+        return send(res, 429, { error: "رقم واتساب ويب مشغول بإرسال رسائل سابقة — أعد المحاولة بعد قليل" })
+      }
       if (s.day !== today()) {
         s.day = today()
         s.sent = 0
       }
       s.sent += 1
-      // One send at a time per number.
-      const run = s.chain.then(() => doSend(s, body))
+      s.pending = (s.pending || 0) + 1
+      const client = s.client
+      // One send at a time per number, each one bounded: a hung send frees
+      // the line after its timeout instead of blocking the ones behind it.
+      const run = s.chain.then(() => {
+        // The browser was restarted while this send waited: it is not ready.
+        if (s.client !== client || s.state !== "ready") {
+          const e = new Error("واتساب ويب يعيد الاتصال — أعد المحاولة بعد قليل")
+          e.status = 503
+          throw e
+        }
+        return withTimeout(doSend(s, body), hasMedia(body) ? SEND_TIMEOUT_MEDIA_MS : SEND_TIMEOUT_TEXT_MS)
+      })
       s.chain = run.catch(() => {})
+      run.then(
+        () => {
+          s.timeouts = 0
+        },
+        (err) => {
+          if (!(err instanceof SendTimeoutError)) {
+            return
+          }
+          s.timeouts = (s.timeouts || 0) + 1
+          if (s.timeouts >= STUCK_AFTER_TIMEOUTS && s.client === client) {
+            restartStuckSession(s)
+          }
+        },
+      ).finally(() => {
+        s.pending = Math.max(0, (s.pending || 0) - 1)
+      })
       try {
         const ids = await run
         if (to) {

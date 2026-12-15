@@ -29,7 +29,11 @@ import { logger } from "./logger"
  */
 
 // Long enough for the bridge to upload a 100MB video to WhatsApp.
-const BRIDGE_TIMEOUT_MS = 300_000
+const BRIDGE_MEDIA_TIMEOUT_MS = 300_000
+// Text needs seconds. The bridge answers within this even with a full queue
+// on the number (its per-send timeout x its pending cap), so a hung number
+// cannot hold a worker slot for the media timeout on every text message.
+const BRIDGE_TEXT_TIMEOUT_MS = 150_000
 
 const PHONE_DIGITS = /^\d{7,15}$/
 
@@ -165,7 +169,10 @@ export const postToWaBridge = async (props: {
   const from = (fromPhoneNumber ?? "").replace(/\D/g, "")
 
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), BRIDGE_TIMEOUT_MS)
+  const timer = setTimeout(
+    () => controller.abort(),
+    media.length > 0 ? BRIDGE_MEDIA_TIMEOUT_MS : BRIDGE_TEXT_TIMEOUT_MS,
+  )
   let response: Response
   try {
     response = await fetch(`${process.env.WA_BRIDGE_URL}/send`, {
