@@ -84,6 +84,11 @@ const SEND_TIMEOUT_TEXT_MS = Number(process.env.SEND_TIMEOUT_TEXT_MS || 45_000)
 const SEND_TIMEOUT_MEDIA_MS = Number(process.env.SEND_TIMEOUT_MEDIA_MS || 240_000)
 // Sends waiting on one number; more are refused at once instead of queueing.
 const MAX_PENDING_PER_NUMBER = Math.max(1, Number(process.env.MAX_PENDING_PER_NUMBER || 3))
+// Sends in flight across every number. Each one holds a platform chat-worker
+// slot until it is answered, so this caps how many of those slots the bridge
+// can ever take; the rest stay free for the official Cloud API sends.
+const MAX_INFLIGHT_TOTAL = Math.max(1, Number(process.env.MAX_INFLIGHT_TOTAL || 5))
+let inflight = 0
 // After this many timeouts in a row a number is "stuck": its browser is
 // restarted and sends to it are refused until it is ready again.
 const STUCK_AFTER_TIMEOUTS = Math.max(1, Number(process.env.STUCK_AFTER_TIMEOUTS || 2))
@@ -889,7 +894,11 @@ const server = http.createServer(async (req, res) => {
       const picked = pickSession(ws, from, to)
       if (!picked.s) return send(res, picked.status, { error: picked.error })
       const s = picked.s
-      // Refuse at once rather than pile sends up behind a slow number.
+      // Refuse at once rather than pile sends up behind slow numbers.
+      if (inflight >= MAX_INFLIGHT_TOTAL) {
+        log("warn", "send refused: bridge busy", { ws, slot: s.slot, inflight })
+        return send(res, 429, { error: "جسر واتساب ويب مشغول — أعد المحاولة بعد قليل" })
+      }
       if ((s.pending || 0) >= MAX_PENDING_PER_NUMBER) {
         log("warn", "send refused: number busy", { ws, slot: s.slot, pending: s.pending })
         return send(res, 429, { error: "رقم واتساب ويب مشغول بإرسال رسائل سابقة — أعد المحاولة بعد قليل" })
@@ -900,6 +909,7 @@ const server = http.createServer(async (req, res) => {
       }
       s.sent += 1
       s.pending = (s.pending || 0) + 1
+      inflight += 1
       const client = s.client
       // One send at a time per number, each one bounded: a hung send frees
       // the line after its timeout instead of blocking the ones behind it.
@@ -928,6 +938,7 @@ const server = http.createServer(async (req, res) => {
         },
       ).finally(() => {
         s.pending = Math.max(0, (s.pending || 0) - 1)
+        inflight = Math.max(0, inflight - 1)
       })
       try {
         const ids = await run
