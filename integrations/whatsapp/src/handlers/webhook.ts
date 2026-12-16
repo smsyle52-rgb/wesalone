@@ -55,6 +55,7 @@ import {
   smbMessageEchoContactSchema,
   smbMessageEchoEnvelopeSchema,
 } from "../lib/smb-message-echo"
+import { extractWhatsappStatusPricing } from "../lib/status-pricing"
 import {
   extractIdentityChangePayloads,
   isSystemMessage,
@@ -1608,6 +1609,7 @@ const dispatchWebhookResult = async (
               status: statusData.status,
               timestamp: statusData.timestamp,
               error: result.data.error,
+              pricing: extractWhatsappStatusPricing(result.data.raw),
             },
           },
         },

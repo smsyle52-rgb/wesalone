@@ -405,6 +405,11 @@ export type IntegrationJobMessageStatus = {
       status: "delivered" | "failed" | "read"
       timestamp: string
       error?: unknown
+      /**
+       * Wesal: WhatsApp `statuses[0].pricing` — `type` is `regular` for a
+       * message Meta bills (outside a free entry point window).
+       */
+      pricing?: { type?: string; category?: string; billable?: boolean }
     }
     /**
      * Set at ingress when the message this status belongs to can continue a

@@ -1060,6 +1060,46 @@ class ConversationService extends BaseService {
   }
 
   /**
+   * Wesal: Meta billed a message in this conversation as paid (`pricing.type`
+   * `regular`, i.e. outside a Click-to-WhatsApp free entry point window).
+   * Stops every automation on it for good: the bot is paused with no resume
+   * time, and `wesalPaidStopAt` makes `runFlowNode` drop the rest of any
+   * automated flow (the welcome messages). A member can still reply, send a
+   * flow by hand, or turn the bot back on from the inbox.
+   *
+   * Runs once per conversation: returns false when it was already stopped.
+   */
+  async stopAutomationForPaidConversation(props: {
+    workspaceId: string
+    conversationId: string
+  }): Promise<boolean> {
+    const { workspaceId, conversationId } = props
+    const stoppedAt = new Date().toISOString()
+    const updated = await db
+      .update(conversationModel)
+      .set({
+        botEnabled: false,
+        botResumeAt: null,
+        // Write only this key atomically (see syncChannelConversationId).
+        additionalAttributes: sql`jsonb_set(COALESCE(${conversationModel.additionalAttributes}, '{}'::jsonb), '{wesalPaidStopAt}', to_jsonb(${stoppedAt}::text), true)`,
+      })
+      .where(
+        and(
+          eq(conversationModel.workspaceId, workspaceId),
+          eq(conversationModel.id, conversationId),
+          sql`NOT jsonb_exists(COALESCE(${conversationModel.additionalAttributes}, '{}'::jsonb), 'wesalPaidStopAt')`,
+        ),
+      )
+      .returning({ id: conversationModel.id })
+
+    if (updated.length === 0) {
+      return false
+    }
+    await this.invalidate({ workspaceId, ids: [conversationId] })
+    return true
+  }
+
+  /**
    * One DM conversation per contact, opening the ones that don't exist yet.
    * A contact that only ever commented (or was imported) has a `ContactInbox`
    * but no DM, and a broadcast still has to deliver to it, so the audience

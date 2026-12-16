@@ -32,6 +32,7 @@ import {
 import { normalizeEpochTimestamp } from "../utils/message"
 import { runFlowPostback } from "./flow"
 import { resendFailedWhatsappViaBridge } from "./wa-bridge-failed-resend"
+import { stopAutomationIfPaidConversation } from "./wa-paid-conversation-stop"
 
 type StatusContactInboxWhere = { inboxId: string } & (
   | { sourceId: string }
@@ -159,6 +160,15 @@ export const handleMessageStatus = async (
     }
 
     if (eventStatus === "delivered") {
+      await stopAutomationIfPaidConversation({
+        workspaceId: inbox.workspaceId,
+        channel: inbox.channel,
+        conversationId: contactInbox.conversation.id,
+        messageId: message?.id,
+        messageType: message?.messageType,
+        pricing: payload.pricing,
+      })
+
       await emit(messageEventTypeSchema.enum["message:delivered"], {
         ...eventLog,
         providerOccurredAt:
