@@ -159,7 +159,8 @@ export const handleMessageStatus = async (
       eventLog.metadata = message.contentAttributes.metadata as MetadataPayload
     }
 
-    if (eventStatus === "delivered") {
+    // Wesal: the webhook forwards a "sent" status only when Meta bills it.
+    if (eventStatus === "sent" || eventStatus === "delivered") {
       await markConversationIfPaid({
         workspaceId: inbox.workspaceId,
         channel: inbox.channel,
@@ -168,7 +169,9 @@ export const handleMessageStatus = async (
         messageType: message?.messageType,
         pricing: payload.pricing,
       })
+    }
 
+    if (eventStatus === "delivered") {
       await emit(messageEventTypeSchema.enum["message:delivered"], {
         ...eventLog,
         providerOccurredAt:

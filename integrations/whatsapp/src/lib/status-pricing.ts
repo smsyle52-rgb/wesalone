@@ -38,3 +38,8 @@ export const extractWhatsappStatusPricing = (
       typeof pricing.billable === "boolean" ? pricing.billable : undefined,
   }
 }
+
+/** True when Meta reports the status's message as billed. */
+export const isBilledWhatsappStatusPricing = (
+  pricing: WhatsappStatusPricing | undefined,
+): boolean => pricing?.type === "regular" && pricing.billable !== false

@@ -55,7 +55,10 @@ import {
   smbMessageEchoContactSchema,
   smbMessageEchoEnvelopeSchema,
 } from "../lib/smb-message-echo"
-import { extractWhatsappStatusPricing } from "../lib/status-pricing"
+import {
+  extractWhatsappStatusPricing,
+  isBilledWhatsappStatusPricing,
+} from "../lib/status-pricing"
 import {
   extractIdentityChangePayloads,
   isSystemMessage,
@@ -1586,11 +1589,17 @@ const dispatchWebhookResult = async (
 
   if (result?.type === "status") {
     const statusData = result.data
+    const pricing = extractWhatsappStatusPricing(result.data.raw)
 
     if (
       statusData.status === "delivered" ||
       statusData.status === "failed" ||
-      statusData.status === "read"
+      statusData.status === "read" ||
+      // Wesal: a billed "sent" status arrives within a second of the send,
+      // minutes before "delivered" can, so the worker can stop a paid
+      // conversation's welcome sequence in time. Unbilled "sent" statuses
+      // stay dropped: they would only add a job per message.
+      (statusData.status === "sent" && isBilledWhatsappStatusPricing(pricing))
     ) {
       await queue?.add(
         "messageStatus",
@@ -1609,7 +1618,7 @@ const dispatchWebhookResult = async (
               status: statusData.status,
               timestamp: statusData.timestamp,
               error: result.data.error,
-              pricing: extractWhatsappStatusPricing(result.data.raw),
+              pricing,
             },
           },
         },
