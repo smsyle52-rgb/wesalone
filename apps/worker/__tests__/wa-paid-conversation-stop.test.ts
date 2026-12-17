@@ -83,6 +83,16 @@ describe("WhatsApp paid conversation marking", () => {
     })
   })
 
+  test("marks a billed status whose message row is not found yet", async () => {
+    await markConversationIfPaid({
+      ...base,
+      messageId: undefined,
+      messageType: undefined,
+      pricing: { type: "regular", billable: true },
+    })
+    expect(markPaidConversation).toHaveBeenCalledTimes(1)
+  })
+
   test("leaves free, unlisted, incoming and non-WhatsApp statuses alone", async () => {
     const billed = { type: "regular", billable: true }
     await markConversationIfPaid({

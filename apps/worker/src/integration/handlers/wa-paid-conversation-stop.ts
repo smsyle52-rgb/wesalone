@@ -36,12 +36,31 @@ export const markConversationIfPaid = async (props: {
   messageType: string | undefined
   pricing: { type?: string; category?: string; billable?: boolean } | undefined
 }): Promise<void> => {
+  // A status webhook is only ever about a message the business sent. Its
+  // message row may not be found yet (the delivered status of a flow message
+  // can arrive before the send writes its wamid), so only a row known to be
+  // something else is skipped.
   if (
     props.channel !== "whatsapp" ||
-    props.messageType !== "outgoing" ||
-    !isBilledStatusPricing(props.pricing) ||
+    (props.messageType !== undefined && props.messageType !== "outgoing") ||
     !isPaidStopWorkspace(props.workspaceId)
   ) {
+    return
+  }
+  if (!isBilledStatusPricing(props.pricing)) {
+    // Temporary (Dec 2026): what Meta reports on statuses it does not bill,
+    // to check the paid detection against real traffic.
+    logger.info(
+      {
+        workspaceId: props.workspaceId,
+        conversationId: props.conversationId,
+        messageFound: props.messageType !== undefined,
+        pricingType: props.pricing?.type,
+        pricingCategory: props.pricing?.category,
+        billable: props.pricing?.billable,
+      },
+      "WhatsApp status not billed",
+    )
     return
   }
   try {
@@ -56,6 +75,7 @@ export const markConversationIfPaid = async (props: {
           conversationId: props.conversationId,
           messageId: props.messageId,
           pricingCategory: props.pricing?.category,
+          messageFound: props.messageType !== undefined,
         },
         "Marked a paid WhatsApp conversation: automated flow messages stop",
       )
