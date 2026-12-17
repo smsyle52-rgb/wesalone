@@ -19,6 +19,7 @@ import {
 import { Input } from "@chatbotx.io/ui/components/ui/input"
 import { ScrollArea } from "@chatbotx.io/ui/components/ui/scroll-area"
 import { DirectUploadButton } from "@chatbotx.io/ui/components/uploader/direct-upload-button"
+import { useIsMobile } from "@chatbotx.io/ui/hooks/use-mobile"
 import { getMimeTypeFromFile } from "@chatbotx.io/ui/lib/file-types"
 import { cn } from "@chatbotx.io/ui/lib/utils"
 import {
@@ -165,6 +166,14 @@ export function MediaLibraryDialog({
 
   const [activeSection, setActiveSection] = useState<ActiveSection>("recent")
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  // Wesal: on a phone the 280px folder list left the file grid ~50px wide, so
+  // uploaded files could not be seen or picked. There the list starts closed
+  // and opens over the grid; picking a folder closes it again.
+  const isMobile = useIsMobile()
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
+  const showSidebar = isMobile ? mobileSidebarOpen : !sidebarCollapsed
+  const toggleSidebar = () =>
+    isMobile ? setMobileSidebarOpen((o) => !o) : setSidebarCollapsed((c) => !c)
   const [newFolderMode, setNewFolderMode] = useState(false)
   const [newFolderName, setNewFolderName] = useState("")
   const [renamingFolderId, setRenamingFolderId] = useState<string | null>(null)
@@ -182,6 +191,7 @@ export function MediaLibraryDialog({
   const handleSectionChange = useCallback(
     (section: ActiveSection) => {
       setActiveSection(section)
+      setMobileSidebarOpen(false)
       onSectionChange?.(section)
     },
     [onSectionChange],
@@ -374,6 +384,7 @@ export function MediaLibraryDialog({
     if (!open) {
       setSelectedFileIds(new Set())
       setBulkSelectMode(false)
+      setMobileSidebarOpen(false)
     }
   }, [open])
 
@@ -415,10 +426,24 @@ export function MediaLibraryDialog({
             <DialogTitle>{t("title")}</DialogTitle>
           </DialogHeader>
 
-          <div className="flex flex-1 overflow-hidden">
+          <div className="relative flex flex-1 overflow-hidden">
+            {isMobile && mobileSidebarOpen && (
+              <button
+                aria-label={tActions("collapse")}
+                className="absolute inset-0 z-20 bg-black/20"
+                onClick={() => setMobileSidebarOpen(false)}
+                type="button"
+              />
+            )}
             {/* Sidebar */}
-            {!sidebarCollapsed && (
-              <div className="flex w-[280px] flex-shrink-0 flex-col border-r bg-background">
+            {showSidebar && (
+              <div
+                className={cn(
+                  "flex w-[280px] flex-shrink-0 flex-col border-r bg-background",
+                  isMobile &&
+                    "absolute inset-y-0 start-0 z-30 max-w-[85%] shadow-lg",
+                )}
+              >
                 <div className="flex flex-col gap-1 p-3">
                   {/* Recent */}
                   <Button
@@ -607,8 +632,12 @@ export function MediaLibraryDialog({
             {/* Collapse toggle */}
             <div className="relative">
               <Button
-                className="absolute top-1/2 left-0 z-10 size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border bg-background shadow-sm"
-                onClick={() => setSidebarCollapsed((c) => !c)}
+                aria-label={tActions(showSidebar ? "collapse" : "expand")}
+                className={cn(
+                  "absolute top-1/2 left-0 z-10 size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border bg-background shadow-sm",
+                  isMobile && "translate-x-0 rtl:-translate-x-full",
+                )}
+                onClick={toggleSidebar}
                 size="icon"
                 type="button"
                 variant="ghost"
@@ -616,7 +645,7 @@ export function MediaLibraryDialog({
                 <ChevronLeftIcon
                   className={cn(
                     "size-3 transition-transform",
-                    sidebarCollapsed && "rotate-180",
+                    !showSidebar && "rotate-180",
                   )}
                 />
               </Button>
