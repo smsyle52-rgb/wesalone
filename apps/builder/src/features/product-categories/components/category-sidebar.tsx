@@ -63,7 +63,7 @@ export function CategorySidebar({
       rows={categories}
       workspaceId={workspaceId}
     >
-      <aside className="mt-4 w-64 shrink-0 self-start rounded-xl border bg-card p-3 text-card-foreground shadow-sm">
+      <aside className="mx-4 mt-4 shrink-0 rounded-xl border bg-card p-3 text-card-foreground shadow-sm md:mx-0 md:w-64 md:self-start">
         {/* No create button: categories are organised on their own tab, where the
           parent/child structure is actually visible. */}
         <div className="mb-2 px-2">
