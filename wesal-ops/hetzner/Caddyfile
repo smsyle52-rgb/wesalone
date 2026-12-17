@@ -1,0 +1,15 @@
+# Same routes production used: /ws -> realtime, /storage -> object storage
+# bucket, everything else -> builder (see apps/builder/next.config.ts).
+{$WESAL_DOMAIN} {
+	encode zstd gzip
+	handle_path /ws/* {
+		reverse_proxy realtime:1999
+	}
+	handle_path /storage/* {
+		rewrite * /chatbotx{uri}
+		reverse_proxy storage:9000
+	}
+	handle {
+		reverse_proxy builder:3000
+	}
+}
