@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
-const stopAutomationForPaidConversation = vi.fn()
+const markPaidConversation = vi.fn()
 
 vi.mock("@chatbotx.io/business", () => ({
-  conversationService: { stopAutomationForPaidConversation },
+  conversationService: { markPaidConversation },
 }))
 vi.mock("../src/lib/logger", () => ({
   logger: { info: vi.fn(), warn: vi.fn() },
@@ -13,7 +13,8 @@ const {
   isBilledStatusPricing,
   isPaidStoppedConversation,
   isPaidStopWorkspace,
-  stopAutomationIfPaidConversation,
+  markConversationIfPaid,
+  shouldSkipPaidFlowMessage,
 } = await import("../src/integration/handlers/wa-paid-conversation-stop")
 const { extractWhatsappStatusPricing } = await import(
   "../../../integrations/whatsapp/src/lib/status-pricing"
@@ -31,11 +32,11 @@ const base = {
   messageType: "outgoing",
 }
 
-describe("WhatsApp paid conversation stop", () => {
+describe("WhatsApp paid conversation marking", () => {
   beforeEach(() => {
     vi.stubEnv("WA_PAID_STOP_WORKSPACE_IDS", " 111 ,222")
-    stopAutomationForPaidConversation.mockReset()
-    stopAutomationForPaidConversation.mockResolvedValue(true)
+    markPaidConversation.mockReset()
+    markPaidConversation.mockResolvedValue(true)
   })
   afterEach(() => {
     vi.unstubAllEnvs()
@@ -71,12 +72,12 @@ describe("WhatsApp paid conversation stop", () => {
     expect(isPaidStopWorkspace("333")).toBe(false)
   })
 
-  test("stops a listed workspace's billed conversation", async () => {
-    await stopAutomationIfPaidConversation({
+  test("marks a listed workspace's billed conversation", async () => {
+    await markConversationIfPaid({
       ...base,
       pricing: { type: "regular", billable: true },
     })
-    expect(stopAutomationForPaidConversation).toHaveBeenCalledWith({
+    expect(markPaidConversation).toHaveBeenCalledWith({
       workspaceId: "111",
       conversationId: "c1",
     })
@@ -84,32 +85,32 @@ describe("WhatsApp paid conversation stop", () => {
 
   test("leaves free, unlisted, incoming and non-WhatsApp statuses alone", async () => {
     const billed = { type: "regular", billable: true }
-    await stopAutomationIfPaidConversation({
+    await markConversationIfPaid({
       ...base,
       pricing: { type: "free_entry_point" },
     })
-    await stopAutomationIfPaidConversation({
+    await markConversationIfPaid({
       ...base,
       workspaceId: "333",
       pricing: billed,
     })
-    await stopAutomationIfPaidConversation({
+    await markConversationIfPaid({
       ...base,
       messageType: "incoming",
       pricing: billed,
     })
-    await stopAutomationIfPaidConversation({
+    await markConversationIfPaid({
       ...base,
       channel: "messenger",
       pricing: billed,
     })
-    expect(stopAutomationForPaidConversation).not.toHaveBeenCalled()
+    expect(markPaidConversation).not.toHaveBeenCalled()
   })
 
   test("a failure never fails the status job", async () => {
-    stopAutomationForPaidConversation.mockRejectedValue(new Error("db down"))
+    markPaidConversation.mockRejectedValue(new Error("db down"))
     await expect(
-      stopAutomationIfPaidConversation({
+      markConversationIfPaid({
         ...base,
         pricing: { type: "regular" },
       }),
@@ -126,5 +127,19 @@ describe("WhatsApp paid conversation stop", () => {
       false,
     )
     expect(isPaidStoppedConversation({})).toBe(false)
+  })
+
+  test("skips automated flow messages in a marked conversation only", () => {
+    const marked = {
+      additionalAttributes: { wesalPaidStopAt: "2026-12-17T00:00:00.000Z" },
+    }
+    expect(shouldSkipPaidFlowMessage({ conversation: marked })).toBe(true)
+    // A member sending the flow by hand still sends.
+    expect(
+      shouldSkipPaidFlowMessage({ conversation: marked, sentByUserId: "u1" }),
+    ).toBe(false)
+    expect(
+      shouldSkipPaidFlowMessage({ conversation: { additionalAttributes: {} } }),
+    ).toBe(false)
   })
 })

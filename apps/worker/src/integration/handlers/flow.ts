@@ -143,8 +143,6 @@ export type {
   SuccessErrorStepSchema,
 } from "./flow-utils"
 
-import { isPaidStoppedConversation } from "./wa-paid-conversation-stop"
-
 export { seekConnectedNode, sendFlow } from "./flow-utils"
 
 /**
@@ -331,23 +329,6 @@ export const runFlowNode = async (
       conversationId: props.conversationId,
       contactInboxId: props.contactInboxId,
     })
-  // Wesal: Meta billed this WhatsApp conversation (not from an ad), so its
-  // automation is stopped: drop the rest of an automated flow (the welcome
-  // messages, the step that turns the bot back on). A flow a member sends by
-  // hand still runs.
-  if (isPaidStoppedConversation(conversation) && !props.sentByUserId) {
-    logger.info(
-      {
-        workspaceId: conversation.workspaceId,
-        conversationId: conversation.id,
-        flowId: props.flowId,
-        nodeId: props.nodeId,
-      },
-      "Skipped an automated flow step in a paid WhatsApp conversation",
-    )
-    return
-  }
-
   const { flowVersion, useLatestFlowVersion } = await detectFlowVersion({
     flowId: props.flowId,
     flowVersionId: props.flowVersionId,

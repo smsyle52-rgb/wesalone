@@ -127,6 +127,7 @@ import {
   handleExecuteJavascript,
 } from "./tool-handler"
 import { handleTriggerN8nStep } from "./trigger-n8n-handler"
+import { shouldSkipPaidFlowMessage } from "./wa-paid-conversation-stop"
 import {
   zaloPersonalFindUser,
   zaloPersonalFriendRequest,
@@ -176,6 +177,21 @@ export async function sendFlowMessage(
     appointmentId,
     precedesStepQuestion,
   } = props
+  // Wesal: Meta billed this WhatsApp conversation (not from an ad): an
+  // automated flow keeps running its other steps (tags, turning the bot back
+  // on) but sends no more messages. A flow a member sends by hand still sends.
+  if (shouldSkipPaidFlowMessage({ conversation, sentByUserId })) {
+    logger.info(
+      {
+        workspaceId: conversation.workspaceId,
+        conversationId: conversation.id,
+        flowId: flowVersion.flowId,
+        stepId: step.id,
+      },
+      "Skipped an automated flow message in a paid WhatsApp conversation",
+    )
+    return
+  }
   const statusBranches = connectedStatusBranches(step, flowVersion)
   await enqueueFlowStepMessage({
     conversationId: conversation.id,

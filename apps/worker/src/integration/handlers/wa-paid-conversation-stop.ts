@@ -2,12 +2,13 @@ import { conversationService } from "@chatbotx.io/business"
 import { logger } from "../../lib/logger"
 
 /**
- * Wesal: workspaces whose automation stops in a WhatsApp conversation as soon
- * as Meta bills one of its messages (`pricing.type` `regular`), so a customer
- * who did not come through a Click-to-WhatsApp ad costs one message instead
- * of a whole welcome sequence and every AI reply after it. Comma-separated
- * workspace ids in `WA_PAID_STOP_WORKSPACE_IDS`, read on each call so
- * `app.env` switches a workspace on without shipping code.
+ * Wesal: workspaces whose automated flows stop sending in a WhatsApp
+ * conversation as soon as Meta bills one of its messages (`pricing.type`
+ * `regular`), so a customer who did not come through a Click-to-WhatsApp ad
+ * gets one or two welcome messages instead of the whole sequence. The AI
+ * agent keeps replying to them. Comma-separated workspace ids in
+ * `WA_PAID_STOP_WORKSPACE_IDS`, read on each call so `app.env` switches a
+ * workspace on without shipping code.
  */
 const ENV_PAID_STOP_WORKSPACE_IDS = "WA_PAID_STOP_WORKSPACE_IDS"
 
@@ -27,7 +28,7 @@ export const isBilledStatusPricing = (
  * Called for a delivered WhatsApp status. Best effort: a failure is logged
  * and never fails the status job (which also records delivery).
  */
-export const stopAutomationIfPaidConversation = async (props: {
+export const markConversationIfPaid = async (props: {
   workspaceId: string
   channel: string
   conversationId: string
@@ -44,13 +45,11 @@ export const stopAutomationIfPaidConversation = async (props: {
     return
   }
   try {
-    const stopped = await conversationService.stopAutomationForPaidConversation(
-      {
-        workspaceId: props.workspaceId,
-        conversationId: props.conversationId,
-      },
-    )
-    if (stopped) {
+    const marked = await conversationService.markPaidConversation({
+      workspaceId: props.workspaceId,
+      conversationId: props.conversationId,
+    })
+    if (marked) {
       logger.info(
         {
           workspaceId: props.workspaceId,
@@ -58,7 +57,7 @@ export const stopAutomationIfPaidConversation = async (props: {
           messageId: props.messageId,
           pricingCategory: props.pricing?.category,
         },
-        "Stopped automation in a paid WhatsApp conversation",
+        "Marked a paid WhatsApp conversation: automated flow messages stop",
       )
     }
   } catch (error) {
@@ -68,13 +67,23 @@ export const stopAutomationIfPaidConversation = async (props: {
         workspaceId: props.workspaceId,
         conversationId: props.conversationId,
       },
-      "Could not stop automation in a paid WhatsApp conversation",
+      "Could not mark a paid WhatsApp conversation",
     )
   }
 }
 
-/** Set on a conversation whose automation `stopAutomationForPaidConversation` stopped. */
+/** Set on a conversation `markPaidConversation` marked. */
 export const isPaidStoppedConversation = (conversation: {
   additionalAttributes?: Record<string, unknown> | null
 }): boolean =>
   typeof conversation.additionalAttributes?.wesalPaidStopAt === "string"
+
+/**
+ * True when an automated flow's message step must not be sent: the
+ * conversation was marked paid and no member sent this flow by hand.
+ */
+export const shouldSkipPaidFlowMessage = (props: {
+  conversation: { additionalAttributes?: Record<string, unknown> | null }
+  sentByUserId?: string | null
+}): boolean =>
+  isPaidStoppedConversation(props.conversation) && !props.sentByUserId

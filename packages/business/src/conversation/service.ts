@@ -1062,14 +1062,15 @@ class ConversationService extends BaseService {
   /**
    * Wesal: Meta billed a message in this conversation as paid (`pricing.type`
    * `regular`, i.e. outside a Click-to-WhatsApp free entry point window).
-   * Stops every automation on it for good: the bot is paused with no resume
-   * time, and `wesalPaidStopAt` makes `runFlowNode` drop the rest of any
-   * automated flow (the welcome messages). A member can still reply, send a
-   * flow by hand, or turn the bot back on from the inbox.
+   * Marks it with `wesalPaidStopAt`, which makes automated flows skip their
+   * message steps from then on (the rest of the welcome sequence) while their
+   * other steps still run, so a flow that pauses the bot for its messages
+   * still turns it back on. The bot itself is left as it is: the AI agent
+   * keeps replying.
    *
-   * Runs once per conversation: returns false when it was already stopped.
+   * Runs once per conversation: returns false when it was already marked.
    */
-  async stopAutomationForPaidConversation(props: {
+  async markPaidConversation(props: {
     workspaceId: string
     conversationId: string
   }): Promise<boolean> {
@@ -1078,8 +1079,6 @@ class ConversationService extends BaseService {
     const updated = await db
       .update(conversationModel)
       .set({
-        botEnabled: false,
-        botResumeAt: null,
         // Write only this key atomically (see syncChannelConversationId).
         additionalAttributes: sql`jsonb_set(COALESCE(${conversationModel.additionalAttributes}, '{}'::jsonb), '{wesalPaidStopAt}', to_jsonb(${stoppedAt}::text), true)`,
       })
