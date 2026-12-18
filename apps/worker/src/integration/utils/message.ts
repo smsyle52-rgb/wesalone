@@ -1,4 +1,4 @@
-import { isImageUrl } from "@chatbotx.io/ai"
+import { isAudioUrl, isFileUrl, isImageUrl, isVideoUrl } from "@chatbotx.io/ai"
 import { findOrFail } from "@chatbotx.io/database/client"
 import { conversationModel } from "@chatbotx.io/database/schema"
 import type { MetadataPayload } from "@chatbotx.io/flow-config"
@@ -32,7 +32,14 @@ async function enqueueChatMessage(
   trackingContext?: BotResponseTrackingContext,
   options?: SendMessageOptions,
 ) {
-  const shouldSendAsUrl = options?.forceUrl || isImageUrl(text)
+  // A reply part that is only a media link (the agent's product video, a
+  // voice clip, a PDF) is sent as that media, not as a bare link.
+  const shouldSendAsUrl =
+    options?.forceUrl ||
+    isImageUrl(text) ||
+    isVideoUrl(text) ||
+    isAudioUrl(text) ||
+    isFileUrl(text)
   const data = shouldSendAsUrl
     ? {
         conversationId,
