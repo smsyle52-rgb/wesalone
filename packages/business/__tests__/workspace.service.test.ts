@@ -688,6 +688,34 @@ describe("WorkspaceService.create — community workspace limit", () => {
     expect(countWorkspaces).not.toHaveBeenCalled()
     expect(quotaEnforcementService.tryConsume).toHaveBeenCalledTimes(2)
   })
+
+  test("COMMUNITY_MAX_WORKSPACES raises the cap", async () => {
+    vi.stubEnv("COMMUNITY_MAX_WORKSPACES", "3")
+    isCommunity.mockReturnValue(true)
+    countWorkspaces.mockResolvedValue(2)
+
+    await expect(workspaceService.create(createInput())).resolves.toEqual({
+      id: "ws-1",
+      organizationId: "org-1",
+    })
+
+    countWorkspaces.mockResolvedValue(3)
+    await expect(workspaceService.create(createInput())).rejects.toMatchObject({
+      code: "workspaceLimitReached",
+    })
+    vi.unstubAllEnvs()
+  })
+
+  test("COMMUNITY_MAX_WORKSPACES=unlimited lifts the cap", async () => {
+    vi.stubEnv("COMMUNITY_MAX_WORKSPACES", "unlimited")
+    isCommunity.mockReturnValue(true)
+
+    await workspaceService.create(createInput())
+
+    expect(runExclusive).not.toHaveBeenCalled()
+    expect(countWorkspaces).not.toHaveBeenCalled()
+    vi.unstubAllEnvs()
+  })
 })
 
 describe("WorkspaceService.findActiveByOwner", () => {

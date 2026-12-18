@@ -111,7 +111,22 @@ const stableKey = (where: WorkspaceWhere) =>
 
 const PURGE_WORKSPACE_TEARDOWN_CONCURRENCY = 5
 const PURGE_WORKSPACE_MAX_DURATION_MS = 45 * 60 * 1000
-const COMMUNITY_MAX_WORKSPACES = 1
+// Owners per community install may get more workspaces through
+// `COMMUNITY_MAX_WORKSPACES` (a positive number; 0 or "unlimited" lifts the cap).
+const DEFAULT_COMMUNITY_MAX_WORKSPACES = 1
+const communityMaxWorkspaces = (): number | null => {
+  const raw = process.env.COMMUNITY_MAX_WORKSPACES?.trim().toLowerCase()
+  if (!raw) {
+    return DEFAULT_COMMUNITY_MAX_WORKSPACES
+  }
+  if (raw === "unlimited" || raw === "0") {
+    return null
+  }
+  const parsed = Number.parseInt(raw, 10)
+  return Number.isFinite(parsed) && parsed > 0
+    ? parsed
+    : DEFAULT_COMMUNITY_MAX_WORKSPACES
+}
 const WORKSPACE_LIMIT_LOCK_TIMEOUT_SECONDS = 30
 
 // Every new membership (owner and additional members alike) starts with the
@@ -1222,8 +1237,9 @@ class WorkspaceService extends BaseService {
         : await templateInstallIntentService.take(props.createdBy)
     const insertProps = { ...props, installIntentToken }
 
-    if (isCommunity()) {
-      // Community edition allows exactly one workspace per owner. Serialize
+    const maxCommunityWorkspaces = communityMaxWorkspaces()
+    if (isCommunity() && maxCommunityWorkspaces !== null) {
+      // Community edition caps workspaces per owner (one by default). Serialize
       // the count-then-insert so concurrent create requests cannot both pass.
       const ownerId = props.data.ownerId ?? props.createdBy
       return await distributedLock.runExclusive({
@@ -1235,7 +1251,7 @@ class WorkspaceService extends BaseService {
             workspaceModel,
             eq(workspaceModel.ownerId, ownerId),
           )
-          if (owned >= COMMUNITY_MAX_WORKSPACES) {
+          if (owned >= maxCommunityWorkspaces) {
             throw workspaceLimitReachedException()
           }
           return this.insertWorkspace(insertProps)
