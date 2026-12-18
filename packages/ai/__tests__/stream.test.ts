@@ -354,3 +354,52 @@ describe("inline web links (WESAL_INLINE_TEXT_LINKS)", () => {
     ).toEqual(["شوف النتائج https://prxyoil.com/index.php/proxy-results تقدر"])
   })
 })
+
+describe("whole-reply messages (WESAL_SPLIT_PARAGRAPHS)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  // biome-ignore lint/suspicious/useAwait: a fixed list of chunks has nothing to await.
+  async function* chunks(list: string[]) {
+    for (const chunk of list) {
+      yield chunk
+    }
+  }
+
+  const reply = [
+    "🌿 فوائد زيت PROXY® الأفغاني الأصلي 🌿",
+    "✨ ينعم الشعر ويمنحه لمعانًا طبيعيًا.",
+    "",
+    "📸 شوف بنفسك تجارب ونتائج العملاء 👇🔥",
+    "https://prxyoil.com/index.php/proxy-results",
+  ].join("\n")
+
+  test("sends the reply as one message when the switch is off", async () => {
+    vi.stubEnv("WESAL_SPLIT_PARAGRAPHS", "off")
+    vi.stubEnv("WESAL_INLINE_TEXT_LINKS", "on")
+    const sent: string[] = []
+
+    const { messageCount } = await processStreamingText(
+      chunks([reply.slice(0, 40), reply.slice(40)]),
+      (_segment, parts) => {
+        sent.push(...parts)
+        return Promise.resolve()
+      },
+    )
+
+    expect(messageCount).toBe(1)
+    expect(sent).toEqual([reply])
+  })
+
+  test("still splits at blank lines by default", async () => {
+    const sent: string[] = []
+
+    await processStreamingText(chunks([reply]), (_segment, parts) => {
+      sent.push(...parts)
+      return Promise.resolve()
+    })
+
+    expect(sent.length).toBeGreaterThan(1)
+  })
+})

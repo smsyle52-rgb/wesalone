@@ -398,9 +398,18 @@ export async function processStreamingText(
     }
   }
 
+  // Wesal: with WESAL_SPLIT_PARAGRAPHS=off a reply is sent as one message
+  // (media links still go out on their own), instead of one per blank line.
+  const splitParagraphs = !(
+    wesalReplyFixesEnabled() && process.env.WESAL_SPLIT_PARAGRAPHS === "off"
+  )
+
   for await (const delta of textStream) {
     fullText += delta
     currentSegment += delta
+    if (!splitParagraphs) {
+      continue
+    }
 
     let separatorIndex = currentSegment.indexOf(PARAGRAPH_SEPARATOR)
     while (separatorIndex !== -1) {
