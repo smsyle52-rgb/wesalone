@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest"
+import { afterEach, describe, expect, test, vi } from "vitest"
 import {
   processStreamingText,
   processTextForImagesAndLinks,
@@ -308,5 +308,49 @@ describe("Arabic reply fixes (WESAL_REPLY_FIXES)", () => {
     })
 
     expect(sent).toEqual([answer])
+  })
+})
+
+describe("inline web links (WESAL_INLINE_TEXT_LINKS)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  const branch = [
+    "🏪 اسم الفرع: صيدلية النجاة",
+    "📍 العنوان: الشرج / مقابل الهايبر",
+    "📞 التواصل: https://wa.me/967773842170 - ثابت 05306285",
+  ].join("\n")
+
+  test("keeps a branch and its WhatsApp link in one message", () => {
+    vi.stubEnv("WESAL_INLINE_TEXT_LINKS", "on")
+
+    expect(processTextForImagesAndLinks(branch)).toEqual([branch])
+  })
+
+  test("still splits the link out when the switch is off", () => {
+    expect(processTextForImagesAndLinks(branch)).toContain(
+      "https://wa.me/967773842170",
+    )
+  })
+
+  test("still sends an image link as its own part", () => {
+    vi.stubEnv("WESAL_INLINE_TEXT_LINKS", "on")
+
+    expect(
+      processTextForImagesAndLinks(
+        "صورة المنتج https://cdn.example.com/oil.jpg السعر 10000",
+      ),
+    ).toEqual(["صورة المنتج", "https://cdn.example.com/oil.jpg", "السعر 10000"])
+  })
+
+  test("keeps a space between a link and an Arabic word glued to it", () => {
+    vi.stubEnv("WESAL_INLINE_TEXT_LINKS", "on")
+
+    expect(
+      processTextForImagesAndLinks(
+        "شوف النتائج https://prxyoil.com/index.php/proxy-resultsتقدر",
+      ),
+    ).toEqual(["شوف النتائج https://prxyoil.com/index.php/proxy-results تقدر"])
   })
 })

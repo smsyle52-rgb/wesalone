@@ -206,6 +206,23 @@ export function isFileUrl(url: string): boolean {
   return isMediaUrl(url, supportedFileExtensions.options)
 }
 
+/**
+ * Wesal: with `WESAL_INLINE_TEXT_LINKS=on`, a web link (not an image, audio,
+ * video or file) stays inside its text instead of becoming its own message, so
+ * "📞 التواصل: https://wa.me/967…" reaches the customer as one line. Media
+ * links are still split out, because they are sent as attachments.
+ */
+export function inlineTextLinksEnabled(): boolean {
+  return (
+    wesalReplyFixesEnabled() && process.env.WESAL_INLINE_TEXT_LINKS === "on"
+  )
+}
+
+const isMediaLink = (url: string): boolean =>
+  isImageUrl(url) || isAudioUrl(url) || isVideoUrl(url) || isFileUrl(url)
+
+const REGEX_STARTS_WITH_SPACE = /^\s/
+
 export function processTextForImagesAndLinks(text: string): string[] {
   if (!text) {
     return []
@@ -215,34 +232,45 @@ export function processTextForImagesAndLinks(text: string): string[] {
   const seenUrls = new Set<string>()
   const token = wesalReplyFixesEnabled() ? REGEX_ANY_TOKEN_AR : REGEX_ANY_TOKEN
   const tokenRegex = new RegExp(token.source, token.flags)
+  const keepLinksInline = inlineTextLinksEnabled()
   let cursor = 0
+  // Text not yet pushed as a part: with inline links on, it carries the web
+  // links that stay inside it.
+  let pending = ""
+
+  const flushPending = () => {
+    const before = cleanText(pending)
+    if (before) {
+      parts.push(before)
+    }
+    pending = ""
+  }
 
   for (const match of text.matchAll(tokenRegex)) {
     const start = match.index ?? 0
     const token = match[0] ?? ""
+    const url = (match[1] || match[2] || match[3] || "").trim()
+    pending += text.slice(cursor, start)
+    cursor = start + token.length
 
-    if (start > cursor) {
-      const before = cleanText(text.slice(cursor, start))
-      if (before) {
-        parts.push(before)
-      }
+    // match[1] is a markdown image: always its own part.
+    if (keepLinksInline && url && !match[1] && !isMediaLink(url)) {
+      const label = match[2] ? token.slice(1, token.indexOf("](")).trim() : ""
+      const after = text.slice(cursor, cursor + 1)
+      const gap = after && !REGEX_STARTS_WITH_SPACE.test(after) ? " " : ""
+      pending += `${label ? `${label} ` : ""}${url}${gap}`
+      continue
     }
 
-    const url = (match[1] || match[2] || match[3] || "").trim()
+    flushPending()
     if (url && !seenUrls.has(url)) {
       seenUrls.add(url)
       parts.push(url)
     }
-
-    cursor = start + token.length
   }
 
-  if (cursor < text.length) {
-    const tail = cleanText(text.slice(cursor))
-    if (tail) {
-      parts.push(tail)
-    }
-  }
+  pending += text.slice(cursor)
+  flushPending()
 
   return getMeaningfulParts(parts)
 }
