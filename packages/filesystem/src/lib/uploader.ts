@@ -144,6 +144,14 @@ export class Uploader {
         await this.#putRawGcsObject(path, body, options?.ContentType)
         return {}
       }
+      // A caller can hand over what the S3 SDK accepts besides a Node stream:
+      // a Blob/File or a web ReadableStream (an inbox voice note or file
+      // upload). `pipe` below needs a Node stream, so read those whole first.
+      if (!isNodeStream(body)) {
+        const raw = await toUint8Array(body as unknown)
+        await this.#putRawGcsObject(path, raw, options?.ContentType)
+        return {}
+      }
 
       await new Promise<void>((resolve, reject) => {
         const writeStream = file.createWriteStream({
@@ -547,6 +555,39 @@ function getAzureConnectionSetting(
     .split(";")
     .find((part) => part.startsWith(prefix))
   return setting ? setting.slice(prefix.length) : null
+}
+
+function isNodeStream(value: unknown): value is Readable {
+  return (
+    isReadable(value) && typeof (value as { on?: unknown }).on === "function"
+  )
+}
+
+/** Reads a Blob, web ReadableStream, ArrayBuffer or view into one buffer. */
+async function toUint8Array(value: unknown): Promise<Uint8Array> {
+  if (value instanceof Uint8Array) {
+    return value
+  }
+  if (value instanceof ArrayBuffer) {
+    return new Uint8Array(value)
+  }
+  if (ArrayBuffer.isView(value)) {
+    return new Uint8Array(value.buffer, value.byteOffset, value.byteLength)
+  }
+  if (typeof Blob !== "undefined" && value instanceof Blob) {
+    return new Uint8Array(await value.arrayBuffer())
+  }
+  if (
+    typeof value === "object" &&
+    value !== null &&
+    "getReader" in value &&
+    typeof value.getReader === "function"
+  ) {
+    return new Uint8Array(
+      await new Response(value as ReadableStream<Uint8Array>).arrayBuffer(),
+    )
+  }
+  throw new Error("Unsupported upload body for Google Cloud Storage")
 }
 
 function isReadable(value: unknown): value is Readable {
