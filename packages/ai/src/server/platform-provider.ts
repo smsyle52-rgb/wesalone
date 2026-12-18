@@ -234,6 +234,14 @@ export function getVertexGoogleAuthOptions(
   if (env.VERTEX_AI_WIF_SOURCE === "aws") {
     return getAwsGoogleAuthOptions(projectId)
   }
+  // Wesal: running inside Google Cloud, the VM's service account (or
+  // GOOGLE_APPLICATION_CREDENTIALS) authenticates directly.
+  if (env.VERTEX_AI_WIF_SOURCE === "adc") {
+    return {
+      projectId,
+      scopes: ["https://www.googleapis.com/auth/cloud-platform"],
+    }
+  }
 
   const identityEndpoint = env.IDENTITY_ENDPOINT
   const identityHeader = env.IDENTITY_HEADER
@@ -721,18 +729,56 @@ export async function getPlatformCapabilityLanguageModel(
 export type NamedPlatformLanguageModel = { id: string; model: LanguageModel }
 
 /**
+ * Wesal: the platform's Vertex chat models (the PlatformAiSetting chat model
+ * and its fallback), used behind a proxy capability. Empty when Vertex is not
+ * configured, so a proxy-only setup keeps working as before.
+ */
+async function getPlatformVertexBackupChain(): Promise<
+  NamedPlatformLanguageModel[]
+> {
+  const override = await getActivePlatformAiOverride()
+  if (!override) {
+    return []
+  }
+  try {
+    const vertex = getPlatformVertexProvider(override)
+    const ids = [override.chatModel, override.fallbackModel].filter(
+      (id, index, all): id is string =>
+        Boolean(id) &&
+        id?.startsWith("gemini-") === true &&
+        all.indexOf(id) === index,
+    )
+    return ids.map((id) => ({
+      id: `vertex:${id}`,
+      model: withPlatformThinking(vertex(id), id),
+    }))
+  } catch (error) {
+    logger.warn(
+      { err: error },
+      "[platform-ai] Vertex backup unavailable behind the proxy capability",
+    )
+    return []
+  }
+}
+
+/**
  * Wesal: the models a capability should try, in order. A Vertex capability
  * used to stop at its first model, so one capacity error left the agent
  * without the image it was sent. It now lists the capability's own fallback
  * model, then the platform chat models (the proxy), so the caller can move on
- * when one throws. Any other provider gives its single model, as before.
+ * when one throws. An openaiCompatible (proxy) capability is followed by the
+ * platform's Vertex chat models, so a proxy outage still gets an answer.
+ * Any other provider gives its single model, as before.
  */
 export async function getPlatformCapabilityLanguageModelChain(
   name: "extraction" | "summarization" | "vision" | "webSearch",
 ): Promise<NamedPlatformLanguageModel[]> {
   const proxyModel = await getPlatformProxyLanguageModel(name)
   if (proxyModel !== undefined) {
-    return proxyModel ? [{ id: `proxy:${name}`, model: proxyModel }] : []
+    const chain: NamedPlatformLanguageModel[] = proxyModel
+      ? [{ id: `proxy:${name}`, model: proxyModel }]
+      : []
+    return [...chain, ...(await getPlatformVertexBackupChain())]
   }
   const capability = await getActivePlatformAiCapability(name)
   if (!capability) {

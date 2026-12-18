@@ -102,7 +102,9 @@ export const keys = () =>
       // AWS EC2 alternative to the Azure managed identity above: the
       // instance's own IAM role is the federated subject, so there is still no
       // Google key stored anywhere. Set VERTEX_AI_WIF_SOURCE=aws to use it.
-      VERTEX_AI_WIF_SOURCE: z.enum(["azure", "aws"]).optional(),
+      // `adc`: Google Application Default Credentials (a Compute Engine VM's
+      // own service account, or GOOGLE_APPLICATION_CREDENTIALS), no federation.
+      VERTEX_AI_WIF_SOURCE: z.enum(["azure", "aws", "adc"]).optional(),
       AWS_REGION: z.string().trim().min(1).optional(),
       // Gemini 3.x thinking level for platform Vertex language models. `low` is
       // the measured default; `default` restores the model's dynamic thinking.
