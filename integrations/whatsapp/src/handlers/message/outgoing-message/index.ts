@@ -74,6 +74,8 @@ import { convertFlowStepWhatsappFlow } from "./whatsapp-flow"
 import { convertFlowStepWhatsappLocation } from "./whatsapp-location"
 import { convertFlowStepWhatsappOptionList } from "./whatsapp-option-list"
 
+const HTTP_LINK_PATTERN = /https?:\/\/\S+/i
+
 function buildLocationRequestMessage(bodyText: string): LocationRequestMessage {
   return {
     _type: "location_request",
@@ -126,7 +128,9 @@ function* convertMessageToWhatsappMessage(
 
   if (message.contentType === contentTypes.enum.text) {
     if (message.text) {
-      yield new Text(message.text)
+      // Wesal: ask WhatsApp for a link preview when the text carries a link,
+      // so a channel/group/store link shows its card (image + "View channel").
+      yield new Text(message.text, HTTP_LINK_PATTERN.test(message.text))
     }
 
     for (const attachment of message.attachments || []) {
