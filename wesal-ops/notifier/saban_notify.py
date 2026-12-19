@@ -57,6 +57,15 @@ def tick(st):
         key = f'{conv}@{at}'
         if key in st['done']:
             continue
+        last = st.setdefault('conv_last', {}).get(conv, 0)
+        if time.time() - last < 3 * 3600:
+            st['done'][key] = int(time.time()); save(st); continue
+        confirmed = psql(f"""select 1 from "Message" where "conversationId"={conv} and "messageType"='outgoing'
+            and "senderType"='bot' and "createdAt" > now() - interval '15 minutes' and text like '%تم تأكيد طلبك%' limit 1""")
+        if not confirmed:
+            st['done'][key] = int(time.time()); save(st)
+            log('skip (no confirmed order)', conv, at)
+            continue
         text = ('🔔 طلب جديد مؤكد\n'
                 f'العميل: {name or "-"}\nرقمه: {phone or "-"}\n\n'
                 f'{summary(conv)[:1500]}\n\nافتح المحادثة في وصال ون لإكمال الطلب.')
@@ -64,10 +73,12 @@ def tick(st):
         log('alert', conv, at, 'ok' if ok else 'FAIL', out)
         if ok:
             st['done'][key] = int(time.time())
+            st.setdefault('conv_last', {})[conv] = int(time.time())
             save(st)
     # forget keys older than 3 days
     cut = time.time() - 3 * 86400
     st['done'] = {k: v for k, v in st['done'].items() if v > cut}
+    st['conv_last'] = {k: v for k, v in st.get('conv_last', {}).items() if v > cut}
 
 def main():
     st = load(); save(st)
