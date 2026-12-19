@@ -1,4 +1,9 @@
-import { getPlatformAzureFoundryChatConfig } from "./platform-provider"
+import { generateText } from "ai"
+import {
+  getActivePlatformAiCapability,
+  getPlatformAzureFoundryChatConfig,
+  getPlatformVertexProvider,
+} from "./platform-provider"
 
 /** API version of Azure's deployment-scoped chat completions endpoint. */
 const CHAT_API_VERSION = "2024-10-21"
@@ -87,4 +92,44 @@ export async function transcribeWithPlatformChatModel(props: {
     text: (body.choices?.[0]?.message?.content ?? "").trim(),
     modelId: config.model,
   }
+}
+
+/**
+ * Wesal: transcribes a voice note with the speech-to-text capability's Gemini
+ * model on Vertex, as a chat call with the audio attached. Used when the
+ * platform chat model cannot hear audio (a Claude deployment answers an audio
+ * part with empty text). Returns null when speech-to-text is not a Vertex
+ * Gemini model; the caller then uses the transcription API.
+ */
+export async function transcribeWithVertexSpeechModel(props: {
+  audio: Uint8Array
+  mimeType: string
+  signal?: AbortSignal
+}): Promise<{ text: string; modelId: string } | null> {
+  const capability = await getActivePlatformAiCapability("speechToText")
+  if (
+    !(capability && capability.provider === "vertex") ||
+    !capability.model.startsWith("gemini")
+  ) {
+    return null
+  }
+  const mediaType = props.mimeType.toLowerCase().split(";")[0]?.trim()
+  if (!(mediaType && AUDIO_FORMATS[mediaType])) {
+    return null
+  }
+  const result = await generateText({
+    model: getPlatformVertexProvider(capability)(capability.model),
+    temperature: 0,
+    abortSignal: props.signal,
+    messages: [
+      {
+        role: "user",
+        content: [
+          { type: "text", text: TRANSCRIBE_PROMPT },
+          { type: "file", data: props.audio, mediaType },
+        ],
+      },
+    ],
+  })
+  return { text: result.text.trim(), modelId: capability.model }
 }

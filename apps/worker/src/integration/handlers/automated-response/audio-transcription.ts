@@ -3,6 +3,7 @@ import {
   getPlatformAzureFoundryChatConfig,
   getPlatformTranscriptionModel,
   transcribeWithPlatformChatModel,
+  transcribeWithVertexSpeechModel,
 } from "@chatbotx.io/ai/server"
 import { usageMeteringService } from "@chatbotx.io/business"
 import type { AttachmentModel } from "@chatbotx.io/database/types"
@@ -168,7 +169,13 @@ async function transcribeWithChatModel(props: {
 }): Promise<string | null> {
   try {
     const result = await transcribeWithPlatformChatModel(props)
-    return result ? result.text : null
+    if (result?.text) {
+      return result.text
+    }
+    // A chat model that cannot hear audio (Claude) answers with empty text;
+    // Gemini on Vertex then listens instead of dropping the voice note.
+    const gemini = await transcribeWithVertexSpeechModel(props)
+    return gemini ? gemini.text : null
   } catch (err) {
     logger.warn(
       { err, conversationId: props.conversationId },
