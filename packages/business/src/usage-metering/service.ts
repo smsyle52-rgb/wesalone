@@ -108,7 +108,9 @@ const getReservedMicroPoints = async (
  * The mode actually in force right now: `shadow` becomes `enforce` once
  * AI_POINTS_ENFORCE_FROM has passed.
  */
-const effectiveMode = (): "off" | "shadow" | "enforce" => {
+const effectiveMode = (
+  workspaceId?: string | null,
+): "off" | "shadow" | "enforce" => {
   const mode = env.AI_POINTS_ENFORCEMENT_MODE
   if (
     mode === "shadow" &&
@@ -117,8 +119,18 @@ const effectiveMode = (): "off" | "shadow" | "enforce" => {
   ) {
     return "enforce"
   }
+  if (mode === "shadow" && workspaceId && isEarlyEnforcedWorkspace(workspaceId)) {
+    return "enforce"
+  }
   return mode
 }
+
+/** Wesal: workspaces enforced ahead of the platform (`AI_POINTS_ENFORCE_WORKSPACE_IDS`). */
+const isEarlyEnforcedWorkspace = (workspaceId: string): boolean =>
+  (env.AI_POINTS_ENFORCE_WORKSPACE_IDS ?? "")
+    .split(",")
+    .map((id) => id.trim())
+    .includes(String(workspaceId))
 
 /** When enforcement is scheduled to begin, if it has not begun yet. */
 const scheduledEnforcementStart = (): Date | null =>
@@ -181,7 +193,7 @@ const reserve = async (
 
     const available = await getAvailableMicroPoints(wallet.id, tx)
     const reserved = await getReservedMicroPoints(wallet.id, tx)
-    if (effectiveMode() === "enforce" && available - reserved < requested) {
+    if (effectiveMode(opts.workspaceId) === "enforce" && available - reserved < requested) {
       throw new InsufficientPointsError(
         toVisiblePoints(available - reserved),
         toVisiblePoints(requested),
@@ -264,7 +276,7 @@ const settleMicroPoints = async (props: {
       event.id,
     )
     if (
-      effectiveMode() === "enforce" &&
+      effectiveMode(event.workspaceId) === "enforce" &&
       available - otherReserved < props.microPoints
     ) {
       await tx
@@ -283,7 +295,7 @@ const settleMicroPoints = async (props: {
       return null
     }
 
-    if (effectiveMode() === "enforce") {
+    if (effectiveMode(event.workspaceId) === "enforce") {
       await pointWalletService.debitMicroPointsFromWallet(
         {
           userId: event.userId,

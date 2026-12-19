@@ -25,6 +25,10 @@ export const keys = () =>
       // it, merchants who would be stopped get one advance warning. Lets a
       // grace period end on time without anyone redeploying at midnight.
       AI_POINTS_ENFORCE_FROM: z.iso.datetime({ offset: true }).optional(),
+      // Wesal: comma-separated workspace ids whose points are enforced now
+      // while the platform-wide mode is still `shadow` (a per-customer
+      // roll-out: only these workspaces are debited and can run out).
+      AI_POINTS_ENFORCE_WORKSPACE_IDS: z.string().optional(),
       AI_POINTS_RESERVATION_TTL_MINUTES: z.coerce
         .number()
         .int()
