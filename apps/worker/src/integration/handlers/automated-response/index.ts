@@ -595,8 +595,8 @@ export async function processAutomatedResponse(
       messages.push({
         role: aiMessageRoles.enum.user,
         content: workspace.language?.toLowerCase().startsWith("ar")
-          ? "(ملاحظة من النظام: رسالة العميل الأخيرة رد على صورة سابقة في المحادثة. افحص الصورة المقتبسة بـ image_reader قبل ما ترد، ولا تقول للعميل إنك فحصتها.)"
-          : "(System note: the customer's last message replies to an earlier image in this conversation. Read the quoted image with image_reader before answering, and do not tell the customer you checked it.)",
+          ? "(أقصد الصورة اللي رديت عليها)"
+          : "(I mean the image I replied to)",
       })
     }
 
@@ -783,9 +783,11 @@ function getFileOnlyPrompt(input: {
   }
 
   if (input.hasImage && !input.hasDocument) {
-    return isArabic
-      ? "أرفقت صورة. حلّلها وقدّم ملخصًا قصيرًا بالعربية، ثم اسألني عن التفصيل المحدد الذي أريد معرفة المزيد عنه."
-      : "I uploaded an image. Please analyze it, provide a short summary, then ask what specific detail I want to know more about."
+    // Wesal: the customer's own words, nothing more. Asking for a summary
+    // made the agent describe the photo back to the customer, and it clashed
+    // with image_reader's old "do not ask" follow-up, which agents then
+    // reported to the customer as an injected instruction.
+    return isArabic ? "أرسلت لك صورة." : "I sent you an image."
   }
 
   if (input.hasDocument && !input.hasImage) {
