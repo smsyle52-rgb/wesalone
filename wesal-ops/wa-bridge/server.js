@@ -793,6 +793,34 @@ const redirect = (res, location) => {
   res.end()
 }
 
+async function exportChats(s, maxChats, perChat) {
+  const file = path.join(DATA_DIR, `export-${s.ws}-${s.slot}.json`)
+  const chats = (await s.client.getChats())
+    .filter((c) => !c.isGroup && c.id?.server === "c.us")
+    .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
+    .slice(0, maxChats)
+  log("info", "export started", { ws: s.ws, slot: s.slot, chats: chats.length })
+  const out = []
+  for (const chat of chats) {
+    if (s.state !== "ready") break
+    try {
+      const msgs = await chat.fetchMessages({ limit: perChat })
+      out.push({
+        phone: chat.id.user,
+        name: chat.name || null,
+        messages: msgs
+          .filter((m) => m.body || m.hasMedia)
+          .map((m) => ({ fromMe: Boolean(m.fromMe), at: m.timestamp, type: m.type, body: m.body || "" })),
+      })
+    } catch (err) {
+      log("warn", "export chat failed", { ws: s.ws, slot: s.slot, err: String(err?.message || err) })
+    }
+    if (out.length % 20 === 0) writeJsonFile(file, { done: false, at: Date.now(), chats: out })
+  }
+  writeJsonFile(file, { done: true, at: Date.now(), chats: out })
+  log("info", "export finished", { ws: s.ws, slot: s.slot, chats: out.length })
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://x")
@@ -882,6 +910,29 @@ const server = http.createServer(async (req, res) => {
       const meta = readJsonFile(`${file}.json`, {})
       res.writeHead(200, { "Content-Type": meta.mimeType || "application/octet-stream", "Cache-Control": "no-store" })
       return fs.createReadStream(file).pipe(res)
+    }
+
+    // POST /export {workspaceId, slot?, maxChats?, perChat?} (bridge token):
+    // reads the linked number's recent one-to-one chats in the background
+    // into DATA_DIR/export-<ws>-<slot>.json, so the platform can learn how the
+    // business answers its customers. Read only: nothing is sent or marked.
+    if (req.method === "POST" && url.pathname === "/export") {
+      if (!safeEqual(req.headers["x-bridge-token"] || "", BRIDGE_TOKEN)) return send(res, 401, { error: "unauthorized" })
+      const body = await readJson(req)
+      const ws = String(body.workspaceId || "")
+      const slot = String(body.slot || "1")
+      const s = sessions[key(ws, slot)]
+      if (!s || s.state !== "ready") return send(res, 409, { error: "not ready", state: s?.state || null })
+      if (s.exporting) return send(res, 409, { error: "export running" })
+      const maxChats = Math.min(Math.max(Number(body.maxChats) || 200, 1), 1000)
+      const perChat = Math.min(Math.max(Number(body.perChat) || 50, 1), 300)
+      s.exporting = true
+      exportChats(s, maxChats, perChat)
+        .catch((err) => log("error", "export failed", { ws, slot, err: String(err?.message || err) }))
+        .finally(() => {
+          s.exporting = false
+        })
+      return send(res, 202, { started: true, maxChats, perChat })
     }
 
     if (req.method === "POST" && url.pathname === "/send") {
