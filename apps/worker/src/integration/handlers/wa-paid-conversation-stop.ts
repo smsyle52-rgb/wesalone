@@ -107,3 +107,42 @@ export const shouldSkipPaidFlowMessage = (props: {
   sentByUserId?: string | null
 }): boolean =>
   isPaidStoppedConversation(props.conversation) && !props.sentByUserId
+
+/**
+ * Wesal: workspaces where the bot sends nothing on WhatsApp to a customer who
+ * did not come through a Click-to-WhatsApp ad. Such a conversation is billed
+ * from its first business message, and the paid mark above only arrives with
+ * that message's status, after the welcome is already out. The Afghani oil
+ * workspace is listed in code so the stop holds without an env change; more
+ * go in `WA_NO_AD_STOP_WORKSPACE_IDS`.
+ */
+const NO_AD_STOP_WORKSPACE_IDS = ["11828646285045480"]
+const ENV_NO_AD_STOP_WORKSPACE_IDS = "WA_NO_AD_STOP_WORKSPACE_IDS"
+
+export const isNoAdStopWorkspace = (workspaceId: string): boolean =>
+  NO_AD_STOP_WORKSPACE_IDS.includes(String(workspaceId)) ||
+  (process.env[ENV_NO_AD_STOP_WORKSPACE_IDS] ?? "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean)
+    .includes(String(workspaceId))
+
+/** The contact inbox's last touch was a Meta ad (`ContactInbox.referral`). */
+export const hasAdReferral = (referral: unknown): boolean =>
+  typeof referral === "object" &&
+  referral !== null &&
+  (referral as { type?: unknown }).type === "ad"
+
+/**
+ * True when an automated WhatsApp send must not go out: the workspace stops
+ * the bot for customers who never came from an ad, and no member sent it.
+ */
+export const shouldSkipNoAdAutomatedSend = (props: {
+  workspaceId: string
+  contactInbox: { channel?: string | null; referral?: unknown }
+  sentByUserId?: string | null
+}): boolean =>
+  props.contactInbox.channel === "whatsapp" &&
+  !props.sentByUserId &&
+  isNoAdStopWorkspace(props.workspaceId) &&
+  !hasAdReferral(props.contactInbox.referral)

@@ -14,6 +14,7 @@ const {
   isPaidStoppedConversation,
   isPaidStopWorkspace,
   markConversationIfPaid,
+  shouldSkipNoAdAutomatedSend,
   shouldSkipPaidFlowMessage,
 } = await import("../src/integration/handlers/wa-paid-conversation-stop")
 const { extractWhatsappStatusPricing } = await import(
@@ -151,5 +152,50 @@ describe("WhatsApp paid conversation marking", () => {
     expect(
       shouldSkipPaidFlowMessage({ conversation: { additionalAttributes: {} } }),
     ).toBe(false)
+  })
+})
+
+describe("WhatsApp no-ad automated send stop", () => {
+  const afghan = "11828646285045480"
+  const organic = { channel: "whatsapp", referral: null }
+  const fromAd = { channel: "whatsapp", referral: { type: "ad", adId: "1" } }
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  test("blocks bot sends to a WhatsApp customer who did not come from an ad", () => {
+    expect(
+      shouldSkipNoAdAutomatedSend({ workspaceId: afghan, contactInbox: organic }),
+    ).toBe(true)
+  })
+
+  test("lets ad customers, member sends and other channels through", () => {
+    expect(
+      shouldSkipNoAdAutomatedSend({ workspaceId: afghan, contactInbox: fromAd }),
+    ).toBe(false)
+    expect(
+      shouldSkipNoAdAutomatedSend({
+        workspaceId: afghan,
+        contactInbox: organic,
+        sentByUserId: "u1",
+      }),
+    ).toBe(false)
+    expect(
+      shouldSkipNoAdAutomatedSend({
+        workspaceId: afghan,
+        contactInbox: { channel: "messenger", referral: null },
+      }),
+    ).toBe(false)
+  })
+
+  test("applies only to listed workspaces", () => {
+    expect(
+      shouldSkipNoAdAutomatedSend({ workspaceId: "999", contactInbox: organic }),
+    ).toBe(false)
+    vi.stubEnv("WA_NO_AD_STOP_WORKSPACE_IDS", "999")
+    expect(
+      shouldSkipNoAdAutomatedSend({ workspaceId: "999", contactInbox: organic }),
+    ).toBe(true)
   })
 })

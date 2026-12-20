@@ -79,6 +79,7 @@ import type {
   ChatJobSendFlowStep,
 } from "@chatbotx.io/worker-config"
 import { normalizeError } from "universal-error-normalizer"
+import { shouldSkipNoAdAutomatedSend } from "../../integration/handlers/wa-paid-conversation-stop"
 import { isBulkSendOrigin } from "../../lib/bulk-send-origin"
 import {
   settleCommentAutomationDelivered,
@@ -599,6 +600,21 @@ export async function sendFlowStep({
     contactInboxId,
   })
   if (!targetContactInbox) {
+    return
+  }
+  // Wesal: no bot message on WhatsApp to a customer who did not come from an
+  // ad, in the workspaces that pay for every such message.
+  if (
+    shouldSkipNoAdAutomatedSend({
+      workspaceId: conversation.workspaceId,
+      contactInbox: targetContactInbox,
+      sentByUserId,
+    })
+  ) {
+    logger.info(
+      { workspaceId: conversation.workspaceId, conversationId, flowId },
+      "Skipped an automated flow message: WhatsApp customer not from an ad",
+    )
     return
   }
   const isBulkOutbound = isBulkOutboundMetadata(metadata, isBulkBroadcast)
@@ -1425,6 +1441,30 @@ export const sendChatMessage = async (
     throw new IntegrationException(
       `sendChatMessage: contact inbox not found for conversation ${conversation.id}`,
     )
+  }
+  // The job carries a snapshot of the contact inbox; a skip is confirmed on a
+  // fresh read so an ad referral recorded after it was taken still counts.
+  if (
+    shouldSkipNoAdAutomatedSend({
+      workspaceId: conversation.workspaceId,
+      contactInbox,
+    }) &&
+    shouldSkipNoAdAutomatedSend({
+      workspaceId: conversation.workspaceId,
+      contactInbox:
+        (await contactInboxService.findByUncached({
+          where: { id: contactInbox.id, contactId: conversation.contactId },
+        })) ?? contactInbox,
+    })
+  ) {
+    logger.info(
+      {
+        workspaceId: conversation.workspaceId,
+        conversationId: conversation.id,
+      },
+      "Skipped an automated chat message: WhatsApp customer not from an ad",
+    )
+    return
   }
 
   if (!(text || url)) {
