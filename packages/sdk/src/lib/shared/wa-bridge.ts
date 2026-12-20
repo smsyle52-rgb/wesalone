@@ -22,6 +22,8 @@ export const WA_BRIDGE_WORKSPACE_IDS: readonly string[] = [
   // Moscow Tour: Meta stopped delivering its Cloud API replies (Dec 2026);
   // same setup as Mohammed Muftah — Cloud API inbound, replies via the bridge.
   "11798823284731812",
+  // Zeo Saba on the new server (see WA_BRIDGE_OUT_OF_WINDOW_WORKSPACE_IDS).
+  "11829217189624320",
 ]
 
 /**
@@ -70,6 +72,9 @@ export const isWaBridgeWorkspace = (
 export const WA_BRIDGE_OUT_OF_WINDOW_WORKSPACE_IDS: readonly string[] = [
   // Zeo Saba (Queen of Saba)
   "11767468508764852",
+  // Zeo Saba on the new server: the env list reaches the server only, so the
+  // browser's composer needs the id here to stay open after the window closes.
+  "11829217189624320",
 ]
 
 export const isWaBridgeOutOfWindowWorkspace = (
