@@ -107,6 +107,11 @@ export type ReplyByAIProps = {
   aiAgent: AIAgentModel
   triggerMessageId?: string
   triggerMessageCreatedAt?: Date
+  /**
+   * Wesal: the message the customer's message quotes (a WhatsApp reply) when
+   * it carries an image, so image_reader reads that image.
+   */
+  quotedImageMessageId?: string
   fileOnlyTrigger: boolean
   allowedSystemFunctionIds?: string[]
   summary?: string
@@ -672,7 +677,8 @@ function createReplyToolset(options: {
           undefined,
         modelId: options.modelId,
         providerInfo: options.providerInfo,
-        triggerMessageId: options.props.triggerMessageId,
+        triggerMessageId:
+          options.props.quotedImageMessageId ?? options.props.triggerMessageId,
       }),
       [systemFunctionNames.urlContext]: createUrlReaderExecutor({
         fileOnlyTrigger: options.props.fileOnlyTrigger,

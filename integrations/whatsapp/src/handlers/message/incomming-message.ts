@@ -525,6 +525,17 @@ export const receiveMessage: MessageHandlers<WhatsappAuthValue>["receiveMessage"
     if (fragment.contentAttributes) {
       message.contentAttributes = fragment.contentAttributes
     }
+    // Wesal: a customer's message that quotes an earlier one (WhatsApp
+    // "reply") keeps the quoted message's wamid, so the AI agent can see what
+    // was quoted (e.g. a product photo). Interactive replies already carry
+    // their own context in `contentAttributes`.
+    const quotedSourceId = readContextMessageId(data.message)
+    if (quotedSourceId && data.message.type !== "interactive") {
+      message.contentAttributes = {
+        ...(message.contentAttributes ?? {}),
+        quotedSourceId,
+      }
+    }
 
     return {
       message,

@@ -758,3 +758,28 @@ describe("WhatsApp receiveMessage — button payload round trip", () => {
     expect(decoded?.buttonId).toBe("333")
   })
 })
+
+describe("WhatsApp receiveMessage — quoted messages (Wesal)", () => {
+  test("a text that replies to an earlier message keeps the quoted wamid", async () => {
+    const result = await receiveMessage(
+      buildProps({
+        type: "text",
+        text: { body: "do you have bigger sizes?" },
+        context: { from: "84900000099", id: "wamid.quoted-photo" },
+      }),
+    )
+
+    expect(result.message?.text).toBe("do you have bigger sizes?")
+    expect(result.message?.contentAttributes).toEqual({
+      quotedSourceId: "wamid.quoted-photo",
+    })
+  })
+
+  test("a text that quotes nothing has no quoted wamid", async () => {
+    const result = await receiveMessage(
+      buildProps({ type: "text", text: { body: "hi" } }),
+    )
+
+    expect(result.message?.contentAttributes).toBeUndefined()
+  })
+})

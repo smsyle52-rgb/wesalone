@@ -80,6 +80,57 @@ function isSupportedImageMimeType(mimeType: string): boolean {
 }
 
 /**
+ * Wesal: the id of the message a customer's WhatsApp reply quotes, when that
+ * message carries an image (a product photo the shop sent). The agent cannot
+ * see a quote otherwise and answered about the wrong product. Best effort:
+ * any failure means "no quoted image".
+ */
+async function resolveQuotedImageMessageId(input: {
+  repo: Awaited<ReturnType<typeof createMessageRepository>>
+  contentAttributes: unknown
+  conversationId: string
+  workspaceId: string
+  sinceTime: Date
+}): Promise<string | undefined> {
+  const quotedSourceId =
+    input.contentAttributes && typeof input.contentAttributes === "object"
+      ? (input.contentAttributes as { quotedSourceId?: unknown }).quotedSourceId
+      : undefined
+  if (typeof quotedSourceId !== "string" || !quotedSourceId) {
+    return undefined
+  }
+  try {
+    const quoted = await input.repo.findBySourceId(
+      quotedSourceId,
+      input.conversationId,
+      input.workspaceId,
+      input.sinceTime,
+    )
+    if (!quoted) {
+      return undefined
+    }
+    const withAttachments = await input.repo.findTriggerMessage({
+      id: quoted.id,
+      conversationId: input.conversationId,
+      workspaceId: input.workspaceId,
+      sinceTime: input.sinceTime,
+    })
+    const hasImage = (withAttachments?.attachments ?? []).some(
+      (attachment) =>
+        attachment.fileType === "image" ||
+        isSupportedImageMimeType(attachment.mimeType),
+    )
+    return hasImage ? quoted.id : undefined
+  } catch (err) {
+    logger.warn(
+      { err, conversationId: input.conversationId },
+      "[automated-response] could not read the quoted message",
+    )
+    return undefined
+  }
+}
+
+/**
  * Wesal: workspaces that keep automatic replies whatever their owner's plan —
  * the platform's own workspace (Wesal One), plus any listed in
  * `AUTO_REPLY_PLAN_EXEMPT_WORKSPACE_IDS` (comma-separated).
@@ -218,6 +269,18 @@ export async function processAutomatedResponse(
     isSupportedDocumentMimeType(attachment.mimeType),
   )
   const hasTriggerAudio = triggerAttachments.some(isSupportedAudioAttachment)
+  const quotedImageMessageId =
+    triggerMessage?.senderType === "contact"
+      ? await resolveQuotedImageMessageId({
+          repo,
+          contentAttributes: triggerMessage.contentAttributes,
+          conversationId: conversation.id,
+          workspaceId: conversation.workspaceId,
+          sinceTime:
+            getSafeSinceTime(new Date(), TRIGGER_MESSAGE_LOOKBACK_MS) ??
+            new Date(0),
+        })
+      : undefined
 
   const automatedResponseResult = await automatedResponseService.process({
     conversation,
@@ -526,6 +589,17 @@ export async function processAutomatedResponse(
       })
     }
 
+    // Wesal: the customer's message quotes an image (e.g. a product photo
+    // they reply to): tell the agent to read that image before answering.
+    if (quotedImageMessageId && !isFileOnlyTrigger) {
+      messages.push({
+        role: aiMessageRoles.enum.user,
+        content: workspace.language?.toLowerCase().startsWith("ar")
+          ? "(ملاحظة من النظام: رسالة العميل الأخيرة رد على صورة سابقة في المحادثة. افحص الصورة المقتبسة بـ image_reader قبل ما ترد، ولا تقول للعميل إنك فحصتها.)"
+          : "(System note: the customer's last message replies to an earlier image in this conversation. Read the quoted image with image_reader before answering, and do not tell the customer you checked it.)",
+      })
+    }
+
     const sendTyping = () =>
       sendTypingToChannel({
         conversation,
@@ -553,6 +627,7 @@ export async function processAutomatedResponse(
         aiAgent,
         triggerMessageId: messageId,
         triggerMessageCreatedAt: triggerMessage?.createdAt,
+        quotedImageMessageId,
         fileOnlyTrigger: isFileOnlyTrigger,
         allowedSystemFunctionIds: isFileOnlyTrigger
           ? getFileOnlySystemFunctionIds({
