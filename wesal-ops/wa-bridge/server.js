@@ -795,18 +795,28 @@ const redirect = (res, location) => {
 
 async function exportChats(s, maxChats, perChat) {
   const file = path.join(DATA_DIR, `export-${s.ws}-${s.slot}.json`)
-  const chats = (await s.client.getChats())
-    .filter((c) => !c.isGroup && c.id?.server === "c.us")
+  const all = await s.client.getChats()
+  const servers = {}
+  for (const c of all) servers[c.id?.server || "?"] = (servers[c.id?.server || "?"] || 0) + 1
+  // One-to-one chats: phone ids (c.us) and WhatsApp's privacy ids (lid).
+  const chats = all
+    .filter((c) => !c.isGroup && ["c.us", "lid"].includes(c.id?.server))
     .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
     .slice(0, maxChats)
-  log("info", "export started", { ws: s.ws, slot: s.slot, chats: chats.length })
+  log("info", "export started", { ws: s.ws, slot: s.slot, chats: chats.length, servers })
   const out = []
   for (const chat of chats) {
     if (s.state !== "ready") break
     try {
       const msgs = await chat.fetchMessages({ limit: perChat })
+      let phone = chat.id.user
+      if (chat.id.server === "lid") {
+        try {
+          phone = (await chat.getContact())?.number || phone
+        } catch {}
+      }
       out.push({
-        phone: chat.id.user,
+        phone,
         name: chat.name || null,
         messages: msgs
           .filter((m) => m.body || m.hasMedia)
