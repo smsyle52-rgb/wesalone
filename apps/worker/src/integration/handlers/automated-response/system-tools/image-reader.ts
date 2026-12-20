@@ -53,6 +53,8 @@ function getImageReaderCopy(language?: string) {
       outputAnalysis: "التحليل",
       burstIntro: (count: number) =>
         `العميل أرسل ${count} صور مع بعض، وهذا تحليل كل صورة بترتيب الإرسال. رد عليها كلها مع بعض:`,
+      outputFollowUp:
+        "متابعة: استخدم هذا التحليل لتكمل خدمة العميل ضمن المحادثة نفسها وبحسب تعليماتك: اربط الصورة بما كان يطلبه وأجب أو اتخذ الخطوة التالية. لا تسأله أي تفصيل يريد معرفته عن الصورة إلا إذا كان قصده غير واضح فعلًا.",
       missingContext: "يمكنني قراءة الصور فقط عند توفر سياق المحادثة.",
       unsupportedImage: "لم أجد صورة مدعومة في هذه المحادثة بعد.",
       emptyAnalysis:
@@ -81,6 +83,8 @@ function getImageReaderCopy(language?: string) {
     outputAnalysis: "Analysis",
     burstIntro: (count: number) =>
       `The customer sent ${count} images together; here is each one in the order sent. Answer them all together:`,
+    outputFollowUp:
+      "Follow-up: Use this analysis to keep serving the customer in the same conversation and under your instructions: tie the image to what they were asking for and answer or take the next step. Do not ask which detail of the image they want unless their intent is genuinely unclear.",
     missingContext:
       "I can only read images when conversation context is available.",
     unsupportedImage:
@@ -196,6 +200,9 @@ export function formatToolOutput(props: {
   )
   output.push(`${copy.outputAnalysis}: ${props.analysis}`)
 
+  if (props.fileOnlyTrigger) {
+    output.push(copy.outputFollowUp)
+  }
 
   return output.join("\n")
 }
@@ -256,6 +263,9 @@ export function formatBurstToolOutput(props: {
       }`,
     )
   })
+  if (props.fileOnlyTrigger) {
+    output.push(copy.outputFollowUp)
+  }
   return output.join("\n")
 }
 

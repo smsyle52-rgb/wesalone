@@ -35,9 +35,7 @@ describe("image reader language", () => {
     expect(prompt).not.toContain("Analyze the uploaded image")
     expect(output).toContain("الصورة: catalog-item.jpg")
     expect(output).toContain("التحليل: تظهر حقيبة باللون الأزرق.")
-    // No instruction rides along in the tool output: agents reported it to
-    // the customer as an injected instruction.
-    expect(output).not.toContain("متابعة:")
+    expect(output).toContain("متابعة:")
   })
 
   test("shows the vision model the recent conversation", () => {
