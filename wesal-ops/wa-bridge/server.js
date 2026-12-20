@@ -934,8 +934,8 @@ const server = http.createServer(async (req, res) => {
       const s = sessions[key(ws, slot)]
       if (!s || s.state !== "ready") return send(res, 409, { error: "not ready", state: s?.state || null })
       if (s.exporting) return send(res, 409, { error: "export running" })
-      const maxChats = Math.min(Math.max(Number(body.maxChats) || 200, 1), 1000)
-      const perChat = Math.min(Math.max(Number(body.perChat) || 50, 1), 300)
+      const maxChats = Math.min(Math.max(Number(body.maxChats) || 200, 1), 10000)
+      const perChat = Math.min(Math.max(Number(body.perChat) || 50, 1), 5000)
       s.exporting = true
       exportChats(s, maxChats, perChat)
         .catch((err) => log("error", "export failed", { ws, slot, err: String(err?.message || err) }))
