@@ -34,14 +34,11 @@ import type { ModelMessage } from "ai"
 import { normalizeError } from "universal-error-normalizer"
 import { sendTypingToChannel } from "../../../chat/handlers/send-message"
 import { detectConversationAndContactInbox } from "../../../lib/db"
-import {
-  isBotMessageQuotaReached,
-} from "../../../lib/is-bot-message-quota-reached"
+import { isBotMessageQuotaReached } from "../../../lib/is-bot-message-quota-reached"
 import { logger } from "../../../lib/logger"
 import { TRIGGER_MESSAGE_LOOKBACK_MS } from "../shared/trigger-message"
 import {
   isNoAdStopWorkspace,
-  isPaidStoppedConversation,
   shouldSkipNoAdAutomatedSend,
 } from "../wa-paid-conversation-stop"
 import {
@@ -105,7 +102,7 @@ async function resolveQuotedImageMessageId(input: {
       ? (input.contentAttributes as { quotedSourceId?: unknown }).quotedSourceId
       : undefined
   if (typeof quotedSourceId !== "string" || !quotedSourceId) {
-    return undefined
+    return
   }
   try {
     const quoted = await input.repo.findBySourceId(
@@ -115,7 +112,7 @@ async function resolveQuotedImageMessageId(input: {
       input.sinceTime,
     )
     if (!quoted) {
-      return undefined
+      return
     }
     const withAttachments = await input.repo.findTriggerMessage({
       id: quoted.id,
@@ -134,7 +131,7 @@ async function resolveQuotedImageMessageId(input: {
       { err, conversationId: input.conversationId },
       "[automated-response] could not read the quoted message",
     )
-    return undefined
+    return
   }
 }
 
@@ -631,8 +628,8 @@ export async function processAutomatedResponse(
       (shouldSkipNoAdAutomatedSend({
         workspaceId: conversation.workspaceId,
         contactInbox,
+        conversation,
       }) ||
-        isPaidStoppedConversation(conversation) ||
         (await isBotMessageQuotaReached(conversation.workspaceId)))
     if (!replyWillBeDropped) {
       sendTyping()

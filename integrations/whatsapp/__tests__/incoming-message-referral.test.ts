@@ -45,6 +45,24 @@ describe("WhatsApp receiveMessage referral", () => {
     })
   })
 
+  test("keeps the ad click's time, for ads only", async () => {
+    const withTimestamp = (sourceType: string) => {
+      const props = buildProps({
+        source_id: "ad-1",
+        source_type: sourceType,
+      }) as {
+        data: { payload: { message: Record<string, unknown> } }
+      }
+      props.data.payload.message.timestamp = "1797875454"
+      return receiveMessage(props as never)
+    }
+
+    expect((await withTimestamp("ad")).referral?.adClickedAt).toBe(
+      new Date(1_797_875_454_000).toISOString(),
+    )
+    expect((await withTimestamp("post")).referral?.adClickedAt).toBeUndefined()
+  })
+
   test("maps the ad headline and body onto the referral", async () => {
     const result = await receiveMessage(
       buildProps({

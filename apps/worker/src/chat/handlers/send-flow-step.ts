@@ -608,12 +608,13 @@ export async function sendFlowStep({
     shouldSkipNoAdAutomatedSend({
       workspaceId: conversation.workspaceId,
       contactInbox: targetContactInbox,
+      conversation,
       sentByUserId,
     })
   ) {
     logger.info(
       { workspaceId: conversation.workspaceId, conversationId, flowId },
-      "Skipped an automated flow message: WhatsApp customer not from an ad",
+      "Skipped an automated flow message: WhatsApp customer outside a free ad window",
     )
     return
   }
@@ -1448,9 +1449,11 @@ export const sendChatMessage = async (
     shouldSkipNoAdAutomatedSend({
       workspaceId: conversation.workspaceId,
       contactInbox,
+      conversation,
     }) &&
     shouldSkipNoAdAutomatedSend({
       workspaceId: conversation.workspaceId,
+      conversation,
       contactInbox:
         (await contactInboxService.findByUncached({
           where: { id: contactInbox.id, contactId: conversation.contactId },
@@ -1462,7 +1465,7 @@ export const sendChatMessage = async (
         workspaceId: conversation.workspaceId,
         conversationId: conversation.id,
       },
-      "Skipped an automated chat message: WhatsApp customer not from an ad",
+      "Skipped an automated chat message: WhatsApp customer outside a free ad window",
     )
     return
   }

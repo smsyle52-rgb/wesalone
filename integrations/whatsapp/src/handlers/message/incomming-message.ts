@@ -82,6 +82,13 @@ const getWhatsappReferral = (
     sourceUrl: asString(referral.source_url),
     sourcePlatform: deriveAdSourcePlatform(asString(referral.source_url)),
     ctwaClid: asString(referral.ctwa_clid),
+    // Wesal: the snapshot has no time of its own, and Meta's free window after
+    // an ad click is 72 hours, so the click's time is kept with it.
+    ...(referral.source_type === "ad"
+      ? {
+          adClickedAt: whatsappTimestampToDate(message.timestamp).toISOString(),
+        }
+      : {}),
     photoUrl: asString(referral.image_url) ?? asString(referral.thumbnail_url),
     videoUrl: asString(referral.video_url),
     raw: referral,

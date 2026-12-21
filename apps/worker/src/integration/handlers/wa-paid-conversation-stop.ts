@@ -110,7 +110,7 @@ export const shouldSkipPaidFlowMessage = (props: {
 
 /**
  * Wesal: workspaces where the bot sends nothing on WhatsApp to a customer who
- * did not come through a Click-to-WhatsApp ad. Such a conversation is billed
+ * did not come through a Click-to-WhatsApp ad in the last 72 hours. Such a conversation is billed
  * from its first business message, and the paid mark above only arrives with
  * that message's status, after the welcome is already out. The Afghani oil
  * workspace is listed in code so the stop holds without an env change; more
@@ -133,16 +133,75 @@ export const hasAdReferral = (referral: unknown): boolean =>
   referral !== null &&
   (referral as { type?: unknown }).type === "ad"
 
+/** Meta's free entry point window after a Click-to-WhatsApp ad click. */
+export const WA_AD_FREE_WINDOW_MS = 72 * 60 * 60 * 1000
+
+type NoAdStopContactInbox = {
+  channel?: string | null
+  referral?: unknown
+  createdAt?: Date | string | null
+}
+
+type NoAdStopConversation = {
+  additionalAttributes?: Record<string, unknown> | null
+}
+
+const toTime = (value: unknown): number | undefined => {
+  if (!(typeof value === "string" || value instanceof Date)) {
+    return
+  }
+  const time = new Date(value).getTime()
+  return Number.isNaN(time) ? undefined : time
+}
+
 /**
- * True when an automated WhatsApp send must not go out: the workspace stops
- * the bot for customers who never came from an ad, and no member sent it.
+ * When the customer last arrived from an ad. Referrals stored before
+ * `adClickedAt` existed fall back to when the contact inbox was created: for a
+ * live contact that is never after its last click, so it can only stop early. A
+ * queue job carries a serialized snapshot, so dates may be strings.
+ */
+const lastAdArrivalAt = (
+  contactInbox: NoAdStopContactInbox,
+): number | undefined =>
+  toTime(
+    (contactInbox.referral as { adClickedAt?: unknown } | null | undefined)
+      ?.adClickedAt,
+  ) ?? toTime(contactInbox.createdAt)
+
+/**
+ * True when an automated WhatsApp send must not go out. In a no-ad-stop
+ * workspace the bot answers only inside the free window of the customer's last
+ * ad click, and stops earlier if Meta billed the conversation after that click.
+ * An ad customer whose arrival time is unknown counts as outside the window. A
+ * member's own send always goes out.
  */
 export const shouldSkipNoAdAutomatedSend = (props: {
   workspaceId: string
-  contactInbox: { channel?: string | null; referral?: unknown }
+  contactInbox: NoAdStopContactInbox
+  conversation?: NoAdStopConversation | null
   sentByUserId?: string | null
-}): boolean =>
-  props.contactInbox.channel === "whatsapp" &&
-  !props.sentByUserId &&
-  isNoAdStopWorkspace(props.workspaceId) &&
-  !hasAdReferral(props.contactInbox.referral)
+  now?: number
+}): boolean => {
+  const { contactInbox } = props
+  if (
+    contactInbox.channel !== "whatsapp" ||
+    props.sentByUserId ||
+    !isNoAdStopWorkspace(props.workspaceId)
+  ) {
+    return false
+  }
+  if (!hasAdReferral(contactInbox.referral)) {
+    return true
+  }
+  const arrivedAt = lastAdArrivalAt(contactInbox)
+  if (
+    arrivedAt === undefined ||
+    (props.now ?? Date.now()) - arrivedAt >= WA_AD_FREE_WINDOW_MS
+  ) {
+    return true
+  }
+  const paidAt = toTime(
+    props.conversation?.additionalAttributes?.wesalPaidStopAt,
+  )
+  return paidAt !== undefined && paidAt >= arrivedAt
+}

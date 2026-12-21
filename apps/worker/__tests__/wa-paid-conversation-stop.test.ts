@@ -158,7 +158,13 @@ describe("WhatsApp paid conversation marking", () => {
 describe("WhatsApp no-ad automated send stop", () => {
   const afghan = "11828646285045480"
   const organic = { channel: "whatsapp", referral: null }
-  const fromAd = { channel: "whatsapp", referral: { type: "ad", adId: "1" } }
+  const now = Date.parse("2026-12-21T12:00:00.000Z")
+  const hoursAgo = (hours: number) =>
+    new Date(now - hours * 3_600_000).toISOString()
+  const fromAd = {
+    channel: "whatsapp",
+    referral: { type: "ad", adId: "1", adClickedAt: hoursAgo(1) },
+  }
 
   afterEach(() => {
     vi.unstubAllEnvs()
@@ -166,13 +172,20 @@ describe("WhatsApp no-ad automated send stop", () => {
 
   test("blocks bot sends to a WhatsApp customer who did not come from an ad", () => {
     expect(
-      shouldSkipNoAdAutomatedSend({ workspaceId: afghan, contactInbox: organic }),
+      shouldSkipNoAdAutomatedSend({
+        workspaceId: afghan,
+        contactInbox: organic,
+      }),
     ).toBe(true)
   })
 
   test("lets ad customers, member sends and other channels through", () => {
     expect(
-      shouldSkipNoAdAutomatedSend({ workspaceId: afghan, contactInbox: fromAd }),
+      shouldSkipNoAdAutomatedSend({
+        workspaceId: afghan,
+        contactInbox: fromAd,
+        now,
+      }),
     ).toBe(false)
     expect(
       shouldSkipNoAdAutomatedSend({
@@ -189,13 +202,76 @@ describe("WhatsApp no-ad automated send stop", () => {
     ).toBe(false)
   })
 
+  test("stops 72 hours after the last ad click, whatever the contact's age", () => {
+    const skip = (adClickedAt: string) =>
+      shouldSkipNoAdAutomatedSend({
+        workspaceId: afghan,
+        contactInbox: {
+          channel: "whatsapp",
+          referral: { type: "ad", adClickedAt },
+          createdAt: hoursAgo(500),
+        },
+        now,
+      })
+    expect(skip(hoursAgo(71))).toBe(false)
+    expect(skip(hoursAgo(72))).toBe(true)
+  })
+
+  test("falls back to the contact inbox's creation for older referrals", () => {
+    const skip = (createdAt: Date | string | undefined) =>
+      shouldSkipNoAdAutomatedSend({
+        workspaceId: afghan,
+        contactInbox: {
+          channel: "whatsapp",
+          referral: { type: "ad" },
+          createdAt,
+        },
+        now,
+      })
+    expect(skip(hoursAgo(10))).toBe(false)
+    expect(skip(new Date(hoursAgo(10)))).toBe(false)
+    expect(skip(hoursAgo(80))).toBe(true)
+    expect(skip(undefined)).toBe(true)
+  })
+
+  test("stops when Meta billed after the click, not for an older bill", () => {
+    const skip = (wesalPaidStopAt: string) =>
+      shouldSkipNoAdAutomatedSend({
+        workspaceId: afghan,
+        contactInbox: fromAd,
+        conversation: { additionalAttributes: { wesalPaidStopAt } },
+        now,
+      })
+    expect(skip(hoursAgo(0.5))).toBe(true)
+    expect(skip(hoursAgo(48))).toBe(false)
+  })
+
+  test("never limits other workspaces' old ad customers", () => {
+    expect(
+      shouldSkipNoAdAutomatedSend({
+        workspaceId: "999",
+        contactInbox: {
+          channel: "whatsapp",
+          referral: { type: "ad", adClickedAt: hoursAgo(500) },
+        },
+        now,
+      }),
+    ).toBe(false)
+  })
+
   test("applies only to listed workspaces", () => {
     expect(
-      shouldSkipNoAdAutomatedSend({ workspaceId: "999", contactInbox: organic }),
+      shouldSkipNoAdAutomatedSend({
+        workspaceId: "999",
+        contactInbox: organic,
+      }),
     ).toBe(false)
     vi.stubEnv("WA_NO_AD_STOP_WORKSPACE_IDS", "999")
     expect(
-      shouldSkipNoAdAutomatedSend({ workspaceId: "999", contactInbox: organic }),
+      shouldSkipNoAdAutomatedSend({
+        workspaceId: "999",
+        contactInbox: organic,
+      }),
     ).toBe(true)
   })
 })

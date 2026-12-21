@@ -42,6 +42,8 @@ export type ContactInboxReferral = {
   sourceUrl?: string | null
   sourcePlatform?: string | null
   ctwaClid?: string | null
+  /** ISO time the last ad click's message arrived (WhatsApp ads only). */
+  adClickedAt?: string | null
   postId?: string | null
   photoUrl?: string | null
   videoUrl?: string | null
