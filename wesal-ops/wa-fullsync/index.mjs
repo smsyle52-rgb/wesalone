@@ -7,13 +7,15 @@
 // bridge's /export ({ done, at, chats: [{ phone, name, messages: [...] }] }).
 //
 // Env: PHONE (international digits, for the pairing code), TAG, OUT (default
-// /out), IDLE_DONE_MIN (minutes without a history chunk that count as done,
+// /out), PAIR_CODE (fixed 8-character code, stays the same across
+// reconnects), BROWSER (default macOS:Desktop), IDLE_DONE_MIN (minutes without a history chunk that count as done,
 // default 20), LOGOUT_WHEN_DONE=1 to unlink the device once finished.
 import fs from "node:fs"
 import path from "node:path"
 import makeWASocket, {
   Browsers,
   DisconnectReason,
+  fetchLatestBaileysVersion,
   getContentType,
   isJidBroadcast,
   isJidGroup,
@@ -159,13 +161,27 @@ const snapshot = () => {
 
 let sock
 let snapTimer
+let reconnects = 0
 
 async function start() {
   fs.mkdirSync(authDir, { recursive: true })
   const { state, saveCreds } = await useMultiFileAuthState(authDir)
+  // WhatsApp drops a client whose web version is stale; use the live one.
+  let version
+  try {
+    ;({ version } = await fetchLatestBaileysVersion())
+    log("wa version", { version })
+  } catch (err) {
+    log("wa version lookup failed", { err: String(err?.message || err) })
+  }
   sock = makeWASocket({
+    ...(version ? { version } : {}),
     auth: state,
-    browser: Browsers.macOS("Desktop"),
+    browser: (() => {
+      // BROWSER="macOS:Desktop" (default) — the Desktop app gets full history.
+      const [os, app] = (process.env.BROWSER || "macOS:Desktop").split(":")
+      return (Browsers[os] || Browsers.macOS)(app || "Desktop")
+    })(),
     syncFullHistory: true,
     shouldSyncHistoryMessage: () => true,
     markOnlineOnConnect: false,
@@ -184,14 +200,20 @@ async function start() {
     if (u.qr && !state.creds.registered && !codeRequested) {
       codeRequested = true
       try {
-        const code = await sock.requestPairingCode(PHONE)
+        const code = await sock.requestPairingCode(
+          PHONE,
+          process.env.PAIR_CODE || undefined,
+        )
         fs.writeFileSync(codeFile, `${code}\n`)
         log("pairing code ready", { code })
       } catch (err) {
         log("pairing code failed", { err: String(err?.message || err) })
       }
     }
-    if (u.connection === "open") log("connected", { me: sock.user?.id })
+    if (u.connection === "open") {
+      reconnects = 0
+      log("connected", { me: sock.user?.id })
+    }
     if (u.connection === "close") {
       const code = u.lastDisconnect?.error?.output?.statusCode
       log("connection closed", { code })
@@ -199,7 +221,12 @@ async function start() {
         finish()
         return
       }
-      setTimeout(start, 3000)
+      reconnects += 1
+      if (!sock.authState.creds.registered && reconnects > 30) {
+        log("giving up: could not pair")
+        process.exit(2)
+      }
+      setTimeout(start, Math.min(60_000, 3000 * reconnects))
     }
   })
 
