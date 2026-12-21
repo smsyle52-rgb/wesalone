@@ -34,6 +34,9 @@ import type { ModelMessage } from "ai"
 import { normalizeError } from "universal-error-normalizer"
 import { sendTypingToChannel } from "../../../chat/handlers/send-message"
 import { detectConversationAndContactInbox } from "../../../lib/db"
+import {
+  isBotMessageQuotaReached,
+} from "../../../lib/is-bot-message-quota-reached"
 import { logger } from "../../../lib/logger"
 import { TRIGGER_MESSAGE_LOOKBACK_MS } from "../shared/trigger-message"
 import {
@@ -613,8 +616,19 @@ export async function processAutomatedResponse(
         )
       })
 
-    sendTyping()
-    const typingIntervalId = setInterval(sendTyping, 4000)
+    // Wesal: on WhatsApp the typing indicator marks the customer's message
+    // read (blue ticks). With the bot quota spent the reply is dropped by the
+    // chat worker, so don't show the customer "read" for a reply that never
+    // comes.
+    const quotaReached = await isBotMessageQuotaReached(
+      conversation.workspaceId,
+    )
+    if (!quotaReached) {
+      sendTyping()
+    }
+    const typingIntervalId = quotaReached
+      ? undefined
+      : setInterval(sendTyping, 4000)
 
     const startTime = Date.now()
     let aiResult: Awaited<ReturnType<typeof runAgentReply>>
