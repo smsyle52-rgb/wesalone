@@ -40,6 +40,7 @@ import {
 import { logger } from "../../../lib/logger"
 import { TRIGGER_MESSAGE_LOOKBACK_MS } from "../shared/trigger-message"
 import {
+  isNoAdStopWorkspace,
   isPaidStoppedConversation,
   shouldSkipNoAdAutomatedSend,
 } from "../wa-paid-conversation-stop"
@@ -621,16 +622,18 @@ export async function processAutomatedResponse(
       })
 
     // Wesal: on WhatsApp the typing indicator marks the customer's message
-    // read (blue ticks) and shows "typing…". Skip it when the reply will be
-    // dropped later — bot quota spent, or a no-ad / paid stop holds the
-    // automated send — so the customer never sees "typing" with no reply.
+    // read (blue ticks) and shows "typing…". In a no-ad-stop workspace only,
+    // skip it when the reply will be dropped later — bot quota spent, or a
+    // no-ad / paid stop holds the automated send — so the customer never
+    // sees "typing" with no reply. Every other workspace keeps typing as is.
     const replyWillBeDropped =
-      shouldSkipNoAdAutomatedSend({
+      isNoAdStopWorkspace(conversation.workspaceId) &&
+      (shouldSkipNoAdAutomatedSend({
         workspaceId: conversation.workspaceId,
         contactInbox,
       }) ||
-      isPaidStoppedConversation(conversation) ||
-      (await isBotMessageQuotaReached(conversation.workspaceId))
+        isPaidStoppedConversation(conversation) ||
+        (await isBotMessageQuotaReached(conversation.workspaceId)))
     if (!replyWillBeDropped) {
       sendTyping()
     }
