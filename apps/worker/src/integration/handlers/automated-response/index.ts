@@ -45,6 +45,7 @@ import {
   isSupportedAudioAttachment,
   transcribeAudioAttachments,
 } from "./audio-transcription"
+import { getCaptionedImageNote } from "./captioned-image-note"
 import { triggerDefaultReplyFlow } from "./default-reply"
 import {
   runGlobalRouter,
@@ -602,6 +603,20 @@ export async function processAutomatedResponse(
         content: workspace.language?.toLowerCase().startsWith("ar")
           ? "(ملاحظة من النظام: رسالة العميل الأخيرة رد على صورة سابقة في المحادثة. افحص الصورة المقتبسة بـ image_reader قبل ما ترد، ولا تقول للعميل إنك فحصتها.)"
           : "(System note: the customer's last message replies to an earlier image in this conversation. Read the quoted image with image_reader before answering, and do not tell the customer you checked it.)",
+      })
+    }
+
+    const captionedImageNote = getCaptionedImageNote({
+      agentTools: aiAgent.tools,
+      hasImage: hasTriggerImage,
+      isFileOnly: isFileOnlyTrigger,
+      hasQuotedImage: Boolean(quotedImageMessageId),
+      language: workspace.language,
+    })
+    if (captionedImageNote) {
+      messages.push({
+        role: aiMessageRoles.enum.user,
+        content: captionedImageNote,
       })
     }
 

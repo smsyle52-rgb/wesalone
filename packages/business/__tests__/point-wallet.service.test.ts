@@ -9,6 +9,7 @@ const pointGrantModel = {
   startsAt: "grant-starts-at",
   expiresAt: "grant-expires-at",
   remainingMicroPoints: "grant-remaining",
+  metadata: "grant-metadata",
   grantType: "grant-type",
   createdAt: "grant-created-at",
   idempotencyKey: "grant-idempotency-key",
@@ -90,6 +91,41 @@ describe("pointWalletService.getWalletBalance", () => {
     expect(balance.monthlyUsedPoints).toBe(1000)
     expect(balance.monthlyPoints).toBe(0)
     expect(balance.totalAvailablePoints).toBe(0)
+  })
+})
+
+describe("pointWalletService.debitPointsFromWallet", () => {
+  test("spends every other grant before a credit line", async () => {
+    const { sql } = await import("@chatbotx.io/database/client")
+    vi.mocked(sql).mockImplementation(((strings: TemplateStringsArray) =>
+      strings.join("?")) as never)
+    const orderBy = vi.fn()
+    const lock = makeChain([{ status: "active" }])
+    lock.for = vi.fn(() => lock)
+    const rows = makeChain([])
+    rows.for = vi.fn(() => rows)
+    rows.orderBy = vi.fn((...args: unknown[]) => {
+      orderBy(...args)
+      return rows
+    })
+    const tx = {
+      query: {
+        pointWalletModel: { findFirst: vi.fn(async () => walletRow) },
+        pointLedgerModel: { findFirst: vi.fn(async () => undefined) },
+      },
+      select: vi.fn().mockReturnValueOnce(lock).mockReturnValueOnce(rows),
+    }
+
+    await expect(
+      pointWalletService.debitPointsFromWallet(
+        { userId: "user-1", points: 1, idempotencyKey: "debit-1" },
+        tx as never,
+      ),
+    ).rejects.toMatchObject({ code: "insufficientPoints" })
+
+    const [first] = orderBy.mock.calls[0] ?? []
+    expect(first).toContain("creditLine")
+    expect(first).toContain("then 1 else 0")
   })
 })
 

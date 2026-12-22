@@ -362,6 +362,9 @@ function debitMicroPointsFromWallet(
         ),
       )
       .orderBy(
+        // A credit line is only a safety net: points topped up after it was
+        // opened must still be spent before it.
+        sql`case when ${pointGrantModel.metadata}->>'creditLine' = 'true' then 1 else 0 end`,
         sql`case when ${pointGrantModel.grantType} = 'monthly_subscription' then 0 else 1 end`,
         sql`${pointGrantModel.expiresAt} asc nulls last`,
         pointGrantModel.createdAt,
