@@ -1,4 +1,5 @@
-import { conversationService } from "@chatbotx.io/business"
+import { contactInboxService, conversationService } from "@chatbotx.io/business"
+import { distributedStore } from "@chatbotx.io/redis"
 import { logger } from "../../lib/logger"
 
 /**
@@ -61,9 +62,13 @@ export const markConversationIfPaid = async (props: {
       },
       "WhatsApp status not billed",
     )
+    if (props.pricing?.type) {
+      await rememberPrice(props.conversationId, "free")
+    }
     return
   }
   try {
+    await rememberPrice(props.conversationId, "billed")
     const marked = await conversationService.markPaidConversation({
       workspaceId: props.workspaceId,
       conversationId: props.conversationId,
@@ -92,6 +97,62 @@ export const markConversationIfPaid = async (props: {
   }
 }
 
+/**
+ * What Meta last reported for a conversation in a no-ad-stop workspace. Meta
+ * gives a price only on the status of a message already sent, so the first
+ * automated message is a probe and the rest wait for its answer.
+ *
+ * `assumed` is a probe Meta reported nothing about in time: the webhook
+ * forwards a billed "sent" status within a second, while a free message is
+ * only reported once delivered, which an offline phone can delay for hours.
+ */
+type ReportedPrice = "free" | "billed" | "assumed"
+
+const priceKey = (conversationId: string) => `wa-price:${conversationId}`
+const probeKey = (conversationId: string) => `wa-price-probe:${conversationId}`
+
+/** Meta's free entry point window; the next message after it is a new probe. */
+const FREE_PRICE_TTL_SECONDS = 72 * 60 * 60
+/** Covers jobs whose conversation snapshot predates the paid mark. */
+const BILLED_PRICE_TTL_SECONDS = 60 * 60
+const ASSUMED_PRICE_TTL_SECONDS = 10 * 60
+/** How long an unanswered probe holds the others back before a new one. */
+const PROBE_TTL_SECONDS = 60
+const PROBE_WAIT_MS = 12_000
+const PROBE_POLL_MS = 500
+
+/** Best effort: a Redis failure must not fail the status job. */
+const rememberPrice = async (
+  conversationId: string,
+  price: ReportedPrice,
+): Promise<void> => {
+  try {
+    if (price === "free") {
+      // Keep the first confirmation's expiry: the free window does not slide.
+      const known = await distributedStore.get<ReportedPrice>(
+        priceKey(conversationId),
+      )
+      if (known === "free") {
+        return
+      }
+    }
+    await distributedStore.put(
+      priceKey(conversationId),
+      price,
+      {
+        free: FREE_PRICE_TTL_SECONDS,
+        billed: BILLED_PRICE_TTL_SECONDS,
+        assumed: ASSUMED_PRICE_TTL_SECONDS,
+      }[price],
+    )
+  } catch (error) {
+    logger.warn(
+      { err: error, conversationId, price },
+      "Could not store the WhatsApp price Meta reported",
+    )
+  }
+}
+
 /** Set on a conversation `markPaidConversation` marked. */
 export const isPaidStoppedConversation = (conversation: {
   additionalAttributes?: Record<string, unknown> | null
@@ -100,21 +161,31 @@ export const isPaidStoppedConversation = (conversation: {
 
 /**
  * True when an automated flow's message step must not be sent: the
- * conversation was marked paid and no member sent this flow by hand.
+ * conversation was marked paid and no member sent this flow by hand. A
+ * no-ad-stop workspace is left to `holdNoAdAutomatedSend`, which also knows
+ * when an old bill no longer counts.
  */
 export const shouldSkipPaidFlowMessage = (props: {
-  conversation: { additionalAttributes?: Record<string, unknown> | null }
+  conversation: {
+    workspaceId?: string
+    additionalAttributes?: Record<string, unknown> | null
+  }
   sentByUserId?: string | null
 }): boolean =>
-  isPaidStoppedConversation(props.conversation) && !props.sentByUserId
+  isPaidStoppedConversation(props.conversation) &&
+  !props.sentByUserId &&
+  !(
+    props.conversation.workspaceId &&
+    isNoAdStopWorkspace(props.conversation.workspaceId)
+  )
 
 /**
- * Wesal: workspaces where the bot sends nothing on WhatsApp to a customer who
- * did not come through a Click-to-WhatsApp ad in the last 72 hours. Such a conversation is billed
- * from its first business message, and the paid mark above only arrives with
- * that message's status, after the welcome is already out. The Afghani oil
- * workspace is listed in code so the stop holds without an env change; more
- * go in `WA_NO_AD_STOP_WORKSPACE_IDS`.
+ * Wesal: workspaces where the bot talks on WhatsApp only while Meta does not
+ * bill it. An ad click opens a free window, but WhatsApp hides the ad (and the
+ * message) of about half the ad customers of a coexistence number (error
+ * 131060), so a missing ad mark proves nothing: Meta's reported price decides.
+ * The Afghani oil workspace is listed in code so the stop holds without an env
+ * change; more go in `WA_NO_AD_STOP_WORKSPACE_IDS`.
  */
 const NO_AD_STOP_WORKSPACE_IDS = ["11828646285045480"]
 const ENV_NO_AD_STOP_WORKSPACE_IDS = "WA_NO_AD_STOP_WORKSPACE_IDS"
@@ -169,39 +240,124 @@ const lastAdArrivalAt = (
   ) ?? toTime(contactInbox.createdAt)
 
 /**
- * True when an automated WhatsApp send must not go out. In a no-ad-stop
- * workspace the bot answers only inside the free window of the customer's last
- * ad click, and stops earlier if Meta billed the conversation after that click.
- * An ad customer whose arrival time is unknown counts as outside the window. A
- * member's own send always goes out.
+ * A probe is only for a customer who just wrote. Importing a number's history
+ * creates thousands of "new" contacts and runs their welcome flow; none of them
+ * may be messaged.
  */
-export const shouldSkipNoAdAutomatedSend = (props: {
+export const LIVE_CUSTOMER_MS = 30 * 60 * 1000
+
+type NoAdStopProps = {
   workspaceId: string
-  contactInbox: NoAdStopContactInbox
-  conversation?: NoAdStopConversation | null
+  contactInbox: NoAdStopContactInbox & {
+    id?: string
+    contactId?: string
+    lastIncomingMessageAt?: Date | string | null
+  }
+  conversation: NoAdStopConversation & { id: string }
   sentByUserId?: string | null
   now?: number
-}): boolean => {
-  const { contactInbox } = props
+}
+
+type NoAdVerdict = "send" | "stop" | "probe"
+
+/** What is already known, without sending anything or waiting. */
+const judgeNoAdAutomatedSend = async (
+  props: NoAdStopProps,
+): Promise<NoAdVerdict> => {
   if (
-    contactInbox.channel !== "whatsapp" ||
+    props.contactInbox.channel !== "whatsapp" ||
     props.sentByUserId ||
     !isNoAdStopWorkspace(props.workspaceId)
   ) {
+    return "send"
+  }
+  const now = props.now ?? Date.now()
+  const price = await distributedStore.get<ReportedPrice>(
+    priceKey(props.conversation.id),
+  )
+  if (price === "billed") {
+    return "stop"
+  }
+  if (price) {
+    return "send"
+  }
+
+  // The job carries a snapshot, and the ad mark or the message that makes the
+  // customer live may have been stored after it was taken.
+  const { id, contactId } = props.contactInbox
+  const contactInbox =
+    (id && contactId
+      ? await contactInboxService.findByUncached({ where: { id, contactId } })
+      : undefined) ?? props.contactInbox
+
+  const arrivedAt = hasAdReferral(contactInbox.referral)
+    ? lastAdArrivalAt(contactInbox)
+    : undefined
+  const paidAt = toTime(
+    props.conversation.additionalAttributes?.wesalPaidStopAt,
+  )
+  const paidSinceArrival =
+    paidAt !== undefined && (arrivedAt === undefined || paidAt >= arrivedAt)
+  // A bill holds for one free window: a customer who comes back later may have
+  // clicked a new ad that WhatsApp hid, and only a new probe can tell.
+  if (paidSinceArrival && now - paidAt < WA_AD_FREE_WINDOW_MS) {
+    return "stop"
+  }
+  if (
+    !paidSinceArrival &&
+    arrivedAt !== undefined &&
+    now - arrivedAt < WA_AD_FREE_WINDOW_MS
+  ) {
+    return "send"
+  }
+  const lastIncomingAt = toTime(contactInbox.lastIncomingMessageAt)
+  return lastIncomingAt !== undefined && now - lastIncomingAt < LIVE_CUSTOMER_MS
+    ? "probe"
+    : "stop"
+}
+
+/** True when a reply would certainly not go out; it claims no probe. */
+export const willHoldNoAdAutomatedSend = async (
+  props: NoAdStopProps,
+): Promise<boolean> => (await judgeNoAdAutomatedSend(props)) === "stop"
+
+/**
+ * True when an automated WhatsApp message must not go out. Call it right
+ * before the send: when nothing is known about the customer, the first caller
+ * claims the probe and sends, and the others wait for Meta's price on it. A
+ * member's own send always goes out.
+ */
+export const holdNoAdAutomatedSend = async (
+  props: NoAdStopProps,
+): Promise<boolean> => {
+  const verdict = await judgeNoAdAutomatedSend(props)
+  if (verdict !== "probe") {
+    return verdict === "stop"
+  }
+  const conversationId = props.conversation.id
+  if (
+    await distributedStore.claimKey(
+      probeKey(conversationId),
+      "1",
+      PROBE_TTL_SECONDS,
+    )
+  ) {
+    logger.info(
+      { workspaceId: props.workspaceId, conversationId },
+      "Probing Meta's price with one WhatsApp message",
+    )
     return false
   }
-  if (!hasAdReferral(contactInbox.referral)) {
-    return true
+  const deadline = Date.now() + PROBE_WAIT_MS
+  while (Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, PROBE_POLL_MS))
+    const price = await distributedStore.get<ReportedPrice>(
+      priceKey(conversationId),
+    )
+    if (price) {
+      return price === "billed"
+    }
   }
-  const arrivedAt = lastAdArrivalAt(contactInbox)
-  if (
-    arrivedAt === undefined ||
-    (props.now ?? Date.now()) - arrivedAt >= WA_AD_FREE_WINDOW_MS
-  ) {
-    return true
-  }
-  const paidAt = toTime(
-    props.conversation?.additionalAttributes?.wesalPaidStopAt,
-  )
-  return paidAt !== undefined && paidAt >= arrivedAt
+  await rememberPrice(conversationId, "assumed")
+  return false
 }

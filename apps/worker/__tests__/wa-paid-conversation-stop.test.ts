@@ -1,21 +1,40 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
 const markPaidConversation = vi.fn()
+const findByUncached = vi.fn()
+const redis = new Map<string, unknown>()
+const distributedStore = {
+  get: vi.fn((key: string) => Promise.resolve(redis.get(key) ?? null)),
+  put: vi.fn((key: string, value: unknown, _ttl?: number) => {
+    redis.set(key, value)
+    return Promise.resolve()
+  }),
+  claimKey: vi.fn((key: string) => {
+    const claimed = !redis.has(key)
+    if (claimed) {
+      redis.set(key, "1")
+    }
+    return Promise.resolve(claimed)
+  }),
+}
 
 vi.mock("@chatbotx.io/business", () => ({
+  contactInboxService: { findByUncached },
   conversationService: { markPaidConversation },
 }))
+vi.mock("@chatbotx.io/redis", () => ({ distributedStore }))
 vi.mock("../src/lib/logger", () => ({
   logger: { info: vi.fn(), warn: vi.fn() },
 }))
 
 const {
+  holdNoAdAutomatedSend,
   isBilledStatusPricing,
   isPaidStoppedConversation,
   isPaidStopWorkspace,
   markConversationIfPaid,
-  shouldSkipNoAdAutomatedSend,
   shouldSkipPaidFlowMessage,
+  willHoldNoAdAutomatedSend,
 } = await import("../src/integration/handlers/wa-paid-conversation-stop")
 const { extractWhatsappStatusPricing } = await import(
   "../../../integrations/whatsapp/src/lib/status-pricing"
@@ -155,122 +174,184 @@ describe("WhatsApp paid conversation marking", () => {
   })
 })
 
-describe("WhatsApp no-ad automated send stop", () => {
+describe("WhatsApp sends decided by Meta's price", () => {
   const afghan = "11828646285045480"
-  const organic = { channel: "whatsapp", referral: null }
-  const now = Date.parse("2026-12-21T12:00:00.000Z")
+  const now = Date.parse("2026-12-22T12:00:00.000Z")
   const hoursAgo = (hours: number) =>
     new Date(now - hours * 3_600_000).toISOString()
-  const fromAd = {
+  const hidden = {
     channel: "whatsapp",
-    referral: { type: "ad", adId: "1", adClickedAt: hoursAgo(1) },
+    referral: null,
+    lastIncomingMessageAt: new Date(now - 20_000),
   }
+  const fromAd = (adClickedAt = hoursAgo(1)) => ({
+    channel: "whatsapp",
+    referral: { type: "ad", adId: "1", adClickedAt },
+    lastIncomingMessageAt: hoursAgo(1),
+  })
+  const send = (over: Record<string, unknown> = {}) => ({
+    workspaceId: afghan,
+    contactInbox: hidden,
+    conversation: { id: "c1", additionalAttributes: null },
+    ...over,
+  })
+  const status = (pricing: unknown) =>
+    markConversationIfPaid({
+      ...base,
+      workspaceId: afghan,
+      pricing: pricing as { type?: string; billable?: boolean },
+    })
+  const free = { type: "free_entry_point", billable: false }
+  const billed = { type: "regular", billable: true }
 
+  beforeEach(() => {
+    vi.useFakeTimers({ now })
+    vi.stubEnv("WA_PAID_STOP_WORKSPACE_IDS", afghan)
+    redis.clear()
+    findByUncached.mockReset()
+    findByUncached.mockResolvedValue(undefined)
+    markPaidConversation.mockReset()
+    markPaidConversation.mockResolvedValue(true)
+  })
   afterEach(() => {
+    vi.useRealTimers()
     vi.unstubAllEnvs()
   })
 
-  test("blocks bot sends to a WhatsApp customer who did not come from an ad", () => {
+  test("an unmarked customer gets one message, the rest once Meta says free", async () => {
+    expect(await holdNoAdAutomatedSend(send())).toBe(false)
+    const second = holdNoAdAutomatedSend(send())
+    await vi.advanceTimersByTimeAsync(1000)
+    await status(free)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(await second).toBe(false)
+    expect(await holdNoAdAutomatedSend(send())).toBe(false)
+    expect(distributedStore.put).toHaveBeenLastCalledWith(
+      "wa-price:c1",
+      "free",
+      72 * 3600,
+    )
+  })
+
+  test("stops after that one message when Meta bills it", async () => {
+    expect(await holdNoAdAutomatedSend(send())).toBe(false)
+    const second = holdNoAdAutomatedSend(send())
+    await vi.advanceTimersByTimeAsync(500)
+    await status(billed)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(await second).toBe(true)
+    expect(await holdNoAdAutomatedSend(send())).toBe(true)
+    expect(markPaidConversation).toHaveBeenCalledTimes(1)
+  })
+
+  test("a billed message overrides an earlier free one", async () => {
+    await status(free)
+    await status(billed)
+    expect(await holdNoAdAutomatedSend(send())).toBe(true)
+  })
+
+  test("a status without a price decides nothing", async () => {
+    await status(undefined)
+    expect(redis.size).toBe(0)
+  })
+
+  test("goes on when Meta reports no bill in time (free, phone offline)", async () => {
+    expect(await holdNoAdAutomatedSend(send())).toBe(false)
+    const second = holdNoAdAutomatedSend(send())
+    await vi.advanceTimersByTimeAsync(13_000)
+    expect(await second).toBe(false)
+    await status(billed)
+    expect(await holdNoAdAutomatedSend(send())).toBe(true)
+  })
+
+  test("never messages an imported or long-silent customer", async () => {
+    for (const lastIncomingMessageAt of [hoursAgo(1), hoursAgo(96), null]) {
+      const props = send({ contactInbox: { ...hidden, lastIncomingMessageAt } })
+      expect(await holdNoAdAutomatedSend(props)).toBe(true)
+      expect(await willHoldNoAdAutomatedSend(props)).toBe(true)
+    }
+    expect(redis.size).toBe(0)
+  })
+
+  test("judges on a fresh contact inbox, not the job's snapshot", async () => {
+    findByUncached.mockResolvedValue(hidden)
+    const contactInbox = {
+      ...hidden,
+      id: "ci1",
+      contactId: "ct1",
+      lastIncomingMessageAt: null,
+    }
+    expect(await holdNoAdAutomatedSend(send({ contactInbox }))).toBe(false)
+    expect(findByUncached).toHaveBeenCalledWith({
+      where: { id: "ci1", contactId: "ct1" },
+    })
+  })
+
+  test("a marked ad customer needs no probe inside 72 hours", async () => {
+    const contactInbox = fromAd(hoursAgo(71))
+    expect(await holdNoAdAutomatedSend(send({ contactInbox }))).toBe(false)
+    expect(redis.size).toBe(0)
     expect(
-      shouldSkipNoAdAutomatedSend({
-        workspaceId: afghan,
-        contactInbox: organic,
-      }),
+      await holdNoAdAutomatedSend(send({ contactInbox: fromAd(hoursAgo(73)) })),
     ).toBe(true)
   })
 
-  test("lets ad customers, member sends and other channels through", () => {
+  test("a bill stops the customer for 72 hours, or until a newer ad click", async () => {
+    const paid = (hours: number) => ({
+      id: "c1",
+      additionalAttributes: { wesalPaidStopAt: hoursAgo(hours) },
+    })
+    expect(await holdNoAdAutomatedSend(send({ conversation: paid(48) }))).toBe(
+      true,
+    )
     expect(
-      shouldSkipNoAdAutomatedSend({
-        workspaceId: afghan,
-        contactInbox: fromAd,
-        now,
-      }),
+      await holdNoAdAutomatedSend(
+        send({ conversation: paid(48), contactInbox: fromAd() }),
+      ),
     ).toBe(false)
     expect(
-      shouldSkipNoAdAutomatedSend({
-        workspaceId: afghan,
-        contactInbox: organic,
-        sentByUserId: "u1",
-      }),
-    ).toBe(false)
-    expect(
-      shouldSkipNoAdAutomatedSend({
-        workspaceId: afghan,
-        contactInbox: { channel: "messenger", referral: null },
-      }),
-    ).toBe(false)
+      await holdNoAdAutomatedSend(
+        send({ conversation: paid(0.5), contactInbox: fromAd() }),
+      ),
+    ).toBe(true)
+    expect(await holdNoAdAutomatedSend(send({ conversation: paid(80) }))).toBe(
+      false,
+    )
+    expect(redis.has("wa-price-probe:c1")).toBe(true)
   })
 
-  test("stops 72 hours after the last ad click, whatever the contact's age", () => {
-    const skip = (adClickedAt: string) =>
-      shouldSkipNoAdAutomatedSend({
-        workspaceId: afghan,
-        contactInbox: {
-          channel: "whatsapp",
-          referral: { type: "ad", adClickedAt },
-          createdAt: hoursAgo(500),
-        },
-        now,
-      })
-    expect(skip(hoursAgo(71))).toBe(false)
-    expect(skip(hoursAgo(72))).toBe(true)
+  test("asking whether a reply would be held claims no probe", async () => {
+    expect(await willHoldNoAdAutomatedSend(send())).toBe(false)
+    expect(redis.size).toBe(0)
   })
 
-  test("falls back to the contact inbox's creation for older referrals", () => {
-    const skip = (createdAt: Date | string | undefined) =>
-      shouldSkipNoAdAutomatedSend({
-        workspaceId: afghan,
-        contactInbox: {
-          channel: "whatsapp",
-          referral: { type: "ad" },
-          createdAt,
-        },
-        now,
-      })
-    expect(skip(hoursAgo(10))).toBe(false)
-    expect(skip(new Date(hoursAgo(10)))).toBe(false)
-    expect(skip(hoursAgo(80))).toBe(true)
-    expect(skip(undefined)).toBe(true)
-  })
-
-  test("stops when Meta billed after the click, not for an older bill", () => {
-    const skip = (wesalPaidStopAt: string) =>
-      shouldSkipNoAdAutomatedSend({
-        workspaceId: afghan,
-        contactInbox: fromAd,
-        conversation: { additionalAttributes: { wesalPaidStopAt } },
-        now,
-      })
-    expect(skip(hoursAgo(0.5))).toBe(true)
-    expect(skip(hoursAgo(48))).toBe(false)
-  })
-
-  test("never limits other workspaces' old ad customers", () => {
-    expect(
-      shouldSkipNoAdAutomatedSend({
-        workspaceId: "999",
-        contactInbox: {
-          channel: "whatsapp",
-          referral: { type: "ad", adClickedAt: hoursAgo(500) },
-        },
-        now,
-      }),
-    ).toBe(false)
-  })
-
-  test("applies only to listed workspaces", () => {
-    expect(
-      shouldSkipNoAdAutomatedSend({
-        workspaceId: "999",
-        contactInbox: organic,
-      }),
-    ).toBe(false)
+  test("member sends, other channels and other workspaces are never held", async () => {
+    const old = { ...hidden, lastIncomingMessageAt: null }
+    for (const over of [
+      { contactInbox: old, sentByUserId: "u1" },
+      { contactInbox: { ...old, channel: "messenger" } },
+      { contactInbox: old, workspaceId: "999" },
+    ]) {
+      expect(await holdNoAdAutomatedSend(send(over))).toBe(false)
+    }
     vi.stubEnv("WA_NO_AD_STOP_WORKSPACE_IDS", "999")
     expect(
-      shouldSkipNoAdAutomatedSend({
-        workspaceId: "999",
-        contactInbox: organic,
+      await holdNoAdAutomatedSend(
+        send({ contactInbox: old, workspaceId: "999" }),
+      ),
+    ).toBe(true)
+  })
+
+  test("leaves a no-ad-stop workspace's flows to the price", () => {
+    const additionalAttributes = { wesalPaidStopAt: hoursAgo(100) }
+    expect(
+      shouldSkipPaidFlowMessage({
+        conversation: { workspaceId: afghan, additionalAttributes },
+      }),
+    ).toBe(false)
+    expect(
+      shouldSkipPaidFlowMessage({
+        conversation: { workspaceId: "999", additionalAttributes },
       }),
     ).toBe(true)
   })

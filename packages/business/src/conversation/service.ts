@@ -1086,7 +1086,9 @@ class ConversationService extends BaseService {
         and(
           eq(conversationModel.workspaceId, workspaceId),
           eq(conversationModel.id, conversationId),
-          sql`NOT jsonb_exists(COALESCE(${conversationModel.additionalAttributes}, '{}'::jsonb), 'wesalPaidStopAt')`,
+          // A bill after a later ad click must move the mark forward; within the
+          // hour it is the same burst of statuses.
+          sql`(NOT jsonb_exists(COALESCE(${conversationModel.additionalAttributes}, '{}'::jsonb), 'wesalPaidStopAt') OR (${conversationModel.additionalAttributes}->>'wesalPaidStopAt')::timestamptz < now() - interval '1 hour')`,
         ),
       )
       .returning({ id: conversationModel.id })

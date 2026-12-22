@@ -39,7 +39,7 @@ import { logger } from "../../../lib/logger"
 import { TRIGGER_MESSAGE_LOOKBACK_MS } from "../shared/trigger-message"
 import {
   isNoAdStopWorkspace,
-  shouldSkipNoAdAutomatedSend,
+  willHoldNoAdAutomatedSend,
 } from "../wa-paid-conversation-stop"
 import {
   isSupportedAudioAttachment,
@@ -625,11 +625,11 @@ export async function processAutomatedResponse(
     // sees "typing" with no reply. Every other workspace keeps typing as is.
     const replyWillBeDropped =
       isNoAdStopWorkspace(conversation.workspaceId) &&
-      (shouldSkipNoAdAutomatedSend({
+      ((await willHoldNoAdAutomatedSend({
         workspaceId: conversation.workspaceId,
         contactInbox,
         conversation,
-      }) ||
+      })) ||
         (await isBotMessageQuotaReached(conversation.workspaceId)))
     if (!replyWillBeDropped) {
       sendTyping()

@@ -79,7 +79,7 @@ import type {
   ChatJobSendFlowStep,
 } from "@chatbotx.io/worker-config"
 import { normalizeError } from "universal-error-normalizer"
-import { shouldSkipNoAdAutomatedSend } from "../../integration/handlers/wa-paid-conversation-stop"
+import { holdNoAdAutomatedSend } from "../../integration/handlers/wa-paid-conversation-stop"
 import { isBulkSendOrigin } from "../../lib/bulk-send-origin"
 import {
   settleCommentAutomationDelivered,
@@ -602,10 +602,10 @@ export async function sendFlowStep({
   if (!targetContactInbox) {
     return
   }
-  // Wesal: no bot message on WhatsApp to a customer who did not come from an
-  // ad, in the workspaces that pay for every such message.
+  // Wesal: in the workspaces that only want free WhatsApp messages, no bot
+  // message once Meta bills the customer's conversation.
   if (
-    shouldSkipNoAdAutomatedSend({
+    await holdNoAdAutomatedSend({
       workspaceId: conversation.workspaceId,
       contactInbox: targetContactInbox,
       conversation,
@@ -614,7 +614,7 @@ export async function sendFlowStep({
   ) {
     logger.info(
       { workspaceId: conversation.workspaceId, conversationId, flowId },
-      "Skipped an automated flow message: WhatsApp customer outside a free ad window",
+      "Skipped an automated flow message: Meta bills this WhatsApp customer",
     )
     return
   }
@@ -1443,21 +1443,15 @@ export const sendChatMessage = async (
       `sendChatMessage: contact inbox not found for conversation ${conversation.id}`,
     )
   }
-  // The job carries a snapshot of the contact inbox; a skip is confirmed on a
-  // fresh read so an ad referral recorded after it was taken still counts.
+  if (!(text || url)) {
+    return
+  }
+  // Wesal: after the empty check, so an empty message never claims the probe.
   if (
-    shouldSkipNoAdAutomatedSend({
+    await holdNoAdAutomatedSend({
       workspaceId: conversation.workspaceId,
       contactInbox,
       conversation,
-    }) &&
-    shouldSkipNoAdAutomatedSend({
-      workspaceId: conversation.workspaceId,
-      conversation,
-      contactInbox:
-        (await contactInboxService.findByUncached({
-          where: { id: contactInbox.id, contactId: conversation.contactId },
-        })) ?? contactInbox,
     })
   ) {
     logger.info(
@@ -1465,12 +1459,8 @@ export const sendChatMessage = async (
         workspaceId: conversation.workspaceId,
         conversationId: conversation.id,
       },
-      "Skipped an automated chat message: WhatsApp customer outside a free ad window",
+      "Skipped an automated chat message: Meta bills this WhatsApp customer",
     )
-    return
-  }
-
-  if (!(text || url)) {
     return
   }
 
