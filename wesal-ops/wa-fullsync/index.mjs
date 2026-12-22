@@ -9,12 +9,14 @@
 // Env: PHONE (international digits, for the pairing code), TAG, OUT (default
 // /out), PAIR_CODE (fixed 8-character code, stays the same across
 // reconnects), BROWSER (default macOS:Desktop), IDLE_DONE_MIN (minutes without a history chunk that count as done,
-// default 20), LOGOUT_WHEN_DONE=1 to unlink the device once finished.
+// default 20), AUDIO_PER_CHAT (download up to N of our own voice notes per
+// chat to OUT/audio-<TAG>/, default 0), LOGOUT_WHEN_DONE=1 to unlink the device once finished.
 import fs from "node:fs"
 import path from "node:path"
 import makeWASocket, {
   Browsers,
   DisconnectReason,
+  downloadContentFromMessage,
   fetchLatestBaileysVersion,
   getContentType,
   isJidBroadcast,
@@ -34,6 +36,9 @@ const LOGOUT_WHEN_DONE = process.env.LOGOUT_WHEN_DONE === "1"
 const outFile = path.join(OUT, `fullsync-${TAG}.json`)
 const codeFile = path.join(OUT, `pairing-${TAG}.txt`)
 const authDir = path.join(OUT, `auth-${TAG}`)
+const audioDir = path.join(OUT, `audio-${TAG}`)
+const AUDIO_PER_CHAT = Number(process.env.AUDIO_PER_CHAT || 0)
+const AUDIO_WORKERS = 6
 
 const log = (msg, extra = {}) =>
   console.log(JSON.stringify({ t: new Date().toISOString(), msg, ...extra }))
@@ -42,6 +47,13 @@ const log = (msg, extra = {}) =>
 const chats = new Map()
 const lidToPn = new Map()
 const names = new Map()
+const labels = new Map()
+const labelLinks = new Map()
+// Our own voice notes: queued as they arrive, because WhatsApp drops the files
+// after a few weeks and the keys are only sent once.
+const audioQueue = []
+const audioPerChat = new Map()
+const audioStats = { saved: 0, gone: 0, failed: 0, active: 0 }
 let chunks = 0
 let lastChunkAt = 0
 let lastProgress = null
@@ -106,14 +118,68 @@ const addMessage = (m) => {
     at: toNum(m.messageTimestamp),
     type: type.replace(/Message$/, ""),
     body,
+    ...(m.agentId ? { agentId: m.agentId } : {}),
+    ...(content.audioMessage?.seconds
+      ? { seconds: toNum(content.audioMessage.seconds) }
+      : {}),
   })
+  if (m.key.fromMe && content.audioMessage) queueAudio(jid, m.key.id, content.audioMessage)
   if (!m.key.fromMe && m.pushName) names.set(jid, m.pushName)
+}
+
+const queueAudio = (jid, id, audio) => {
+  if (!AUDIO_PER_CHAT || toNum(audio.seconds) < 2 || !audio.mediaKey) return
+  const seen = audioPerChat.get(jid) || new Set()
+  if (seen.has(id) || seen.size >= AUDIO_PER_CHAT) return
+  seen.add(id)
+  audioPerChat.set(jid, seen)
+  audioQueue.push({ jid, id, audio })
+  pumpAudio()
+}
+
+const pumpAudio = () => {
+  while (audioStats.active < AUDIO_WORKERS && audioQueue.length > 0) {
+    audioStats.active += 1
+    saveAudio(audioQueue.shift()).finally(() => {
+      audioStats.active -= 1
+      pumpAudio()
+    })
+  }
+}
+
+const saveAudio = async ({ jid, id, audio }) => {
+  const file = path.join(audioDir, `${jid.split("@")[0]}_${id}.ogg`)
+  if (fs.existsSync(file)) return
+  try {
+    const parts = []
+    const stream = await downloadContentFromMessage(audio, "audio")
+    for await (const part of stream) parts.push(part)
+    fs.writeFileSync(file, Buffer.concat(parts))
+    audioStats.saved += 1
+  } catch (err) {
+    const status = err?.output?.statusCode || err?.status
+    if (status === 404 || status === 410) audioStats.gone += 1
+    else {
+      audioStats.failed += 1
+      if (audioStats.failed <= 5) log("audio failed", { err: String(err?.message || err) })
+    }
+  }
+}
+
+// Baileys keeps the lid -> phone pairs it learns in the auth folder.
+const storedPhone = (user) => {
+  try {
+    const file = path.join(authDir, `lid-mapping-${user}_reverse.json`)
+    return JSON.parse(fs.readFileSync(file, "utf8"))
+  } catch {
+    return null
+  }
 }
 
 const phoneOf = (jid) => {
   const user = jid.split("@")[0].split(":")[0]
   if (isLidUser(jid)) {
-    const pn = lidToPn.get(jid) || lidToPn.get(user)
+    const pn = lidToPn.get(jid) || lidToPn.get(user) || storedPhone(user)
     return pn ? pn.split("@")[0].split(":")[0] : null
   }
   return user
@@ -128,6 +194,7 @@ const snapshot = () => {
       phone: phoneOf(jid),
       jid,
       name: c.name || names.get(jid) || null,
+      labels: [...(labelLinks.get(jid) || [])].map((id) => labels.get(id) || id),
       messages,
     })
   }
@@ -165,6 +232,7 @@ let reconnects = 0
 
 async function start() {
   fs.mkdirSync(authDir, { recursive: true })
+  if (AUDIO_PER_CHAT) fs.mkdirSync(audioDir, { recursive: true })
   const { state, saveCreds } = await useMultiFileAuthState(authDir)
   // WhatsApp drops a client whose web version is stale; use the live one.
   let version
@@ -260,6 +328,17 @@ async function start() {
     })
   })
 
+  sock.ev.on("labels.edit", (l) => {
+    if (!l.deleted) labels.set(l.id, l.name)
+  })
+  sock.ev.on("labels.association", ({ type, association: a }) => {
+    if (a?.type !== "label_jid") return
+    const set = labelLinks.get(a.chatId) || new Set()
+    if (type === "add") set.add(a.labelId)
+    else set.delete(a.labelId)
+    labelLinks.set(a.chatId, set)
+  })
+
   sock.ev.on("messaging-history.status", (s) => {
     log("history status", s)
     if (s.syncType === 2 && s.status === "complete") fullComplete = true
@@ -285,6 +364,8 @@ snapTimer = setInterval(() => {
   if (!lastChunkAt) return
   const stats = snapshot()
   const idle = Date.now() - lastChunkAt
+  if (AUDIO_PER_CHAT) log("audio", { ...audioStats, waiting: audioQueue.length })
+  if (audioQueue.length > 0 || audioStats.active > 0) return
   if (fullComplete || idle > IDLE_DONE_MS) {
     log("history looks complete", { fullComplete, idleMin: Math.round(idle / 60_000), ...stats })
     finish()
