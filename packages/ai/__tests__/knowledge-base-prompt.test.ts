@@ -29,14 +29,27 @@ describe("knowledge base prompt policy", () => {
     expect(helpTexts.fabricationGuard).toContain("Never fabricate")
     expect(helpTexts.fabricationGuard).toContain("image URLs")
     expect(helpTexts.fabricationGuard).toContain(
-      "appear exactly in tool results",
+      "appear exactly in your configured instructions or in tool results",
     )
   })
 
   test("fabrication guard covers the no-results fallback case", () => {
-    expect(helpTexts.fabricationGuard).toContain("tool returns no results")
     expect(helpTexts.fabricationGuard).toContain(
-      "tell the user you could not find the information",
+      "If neither has it, tell the user you could not find the information",
+    )
+  })
+
+  // GPT models take these rules literally: with only tool results named, the
+  // agent denied knowing a price that stood in its own instructions.
+  test("the merchant's instructions count as a source next to the search", () => {
+    expect(helpTexts.fabricationGuard).toContain(
+      "explicitly in your configured instructions or in tool results",
+    )
+    expect(helpTexts.knowledgeBaseGuard).toContain(
+      "answer from them, even if the search returns nothing about it",
+    )
+    expect(helpTexts.knowledgeBaseGuard).toContain(
+      "If neither your configured instructions nor search_knowledge_base has the answer",
     )
   })
 })
