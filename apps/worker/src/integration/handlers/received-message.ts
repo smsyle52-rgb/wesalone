@@ -211,6 +211,11 @@ import {
   withholdTiktokComment,
 } from "./tiktok-comment-identity"
 import { resolveWaBridgeTypedChoice } from "./wa-bridge-typed-choice"
+import { resumeAfterAdArrival } from "./wa-paid-conversation-stop"
+import {
+  isReplacedByRealMessage,
+  removeUnavailableMessageNote,
+} from "./wa-unavailable-message"
 
 type ContactInboxTracking = ContactInboxTrackingData
 
@@ -571,7 +576,12 @@ export const receiveMessage = async (
   // must not reopen a thread someone archived since. Scoped to SMTP.
   const shouldUnarchive =
     inbox.channel === "smtp" && !!detectedConversation.archivedAt
-  const conversation: ConversationModel = detectedConversation
+  // Wesal: before the save, because saving starts this message's automations.
+  const conversation: ConversationModel = await resumeAfterAdArrival({
+    conversation: detectedConversation,
+    inboxId: inbox.id,
+    referral: parsedMessage.referral,
+  })
   // Zalo and Telegram echo the raw Skip payload as the message text; show the
   // label the contact pressed instead. A no-op for every other tap.
   const stepInputSkipLabel = stepInputSkipChallengeId
@@ -1810,11 +1820,14 @@ const persistMessage = async (
     workspaceId: inbox.workspaceId,
     conversationId: conversation.id,
   })
-  const { message, isNew } = await upsertMessage({
-    repository,
-    messageInput,
-    attachmentInputs,
-  })
+  const upsert = () =>
+    upsertMessage({ repository, messageInput, attachmentInputs })
+  let saved = await upsert()
+  if (!saved.isNew && isReplacedByRealMessage(saved.message, incomingMessage)) {
+    await removeUnavailableMessageNote({ conversation, note: saved.message })
+    saved = await upsert()
+  }
+  const { message, isNew } = saved
   if (isNew) {
     await enqueuePhotoOptimizations({
       incomingMessage,

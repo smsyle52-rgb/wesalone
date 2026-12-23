@@ -35,7 +35,10 @@ import {
   type ThreadControlJobPayload,
 } from "../lib/conversation-routing"
 import { logger } from "../lib/logger"
-import { isIgnoredPlaceholderMessage } from "../lib/placeholder-messages"
+import {
+  isIgnoredPlaceholderMessage,
+  isUnavailableMessage,
+} from "../lib/placeholder-messages"
 import {
   extractWhatsappStatusRecipientUserId,
   extractWhatsappUserIdentity,
@@ -1526,6 +1529,36 @@ const THREAD_CONTROL_EVENT_JOB_OPTIONS = {
   backoff: { type: "exponential", delay: 10_000 },
 } as const
 
+/**
+ * Wesal: on a coexistence number Meta often delivers a customer's first message
+ * twice under one id: an empty copy (error 131060), then the real one with its
+ * text and its ad referral. Measured on production on 23 Dec 2026: the real copy
+ * came for 82% of them, 45% within 10 s and 75% within a minute.
+ *
+ * The empty copy therefore waits, under a job id of its own so the real copy is
+ * not dropped as a redelivery. Whichever is stored first wins; the later empty
+ * copy is a duplicate by then. Answering the empty copy at once also costs
+ * money: Meta opens the ad's free window only once the real copy is in, and
+ * bills every reply sent before that.
+ */
+const UNAVAILABLE_MESSAGE_HOLD_MS = 60_000
+
+const incomingMessageJobOptions = (
+  phoneId: string,
+  message: OnMessageArgs["message"],
+) => {
+  // Deterministic jobId so a Meta redelivery re-adds nothing; the message row
+  // also dedupes by sourceId.
+  const jobId = `wa-msg-${toBullMqSafeIdSegment(phoneId)}-${toBullMqSafeIdSegment(message.id)}`
+  return isUnavailableMessage(message)
+    ? {
+        ...REDELIVERABLE_JOB_OPTIONS,
+        jobId: `${jobId}-unavailable`,
+        delay: UNAVAILABLE_MESSAGE_HOLD_MS,
+      }
+    : { ...REDELIVERABLE_JOB_OPTIONS, jobId }
+}
+
 const dispatchWebhookResult = async (
   queue: WebhookQueue,
   result:
@@ -1578,12 +1611,7 @@ const dispatchWebhookResult = async (
           payload: result.data,
         } as ReceivedMessageProps,
       },
-      {
-        // Deterministic jobId so a Meta redelivery re-adds nothing; the message
-        // row also dedupes by sourceId.
-        jobId: `wa-msg-${toBullMqSafeIdSegment(result.data.phoneID)}-${toBullMqSafeIdSegment(result.data.message.id)}`,
-        ...REDELIVERABLE_JOB_OPTIONS,
-      },
+      incomingMessageJobOptions(result.data.phoneID, result.data.message),
     )
   }
 

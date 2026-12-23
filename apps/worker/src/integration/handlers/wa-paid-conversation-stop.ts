@@ -1,4 +1,6 @@
 import { contactInboxService, conversationService } from "@chatbotx.io/business"
+import { createMessageRepository } from "@chatbotx.io/database/repositories"
+import type { ConversationModel } from "@chatbotx.io/database/types"
 import { distributedStore } from "@chatbotx.io/redis"
 import { logger } from "../../lib/logger"
 
@@ -35,6 +37,7 @@ export const markConversationIfPaid = async (props: {
   conversationId: string
   messageId: string | undefined
   messageType: string | undefined
+  messageCreatedAt?: Date | string | null
   pricing: { type?: string; category?: string; billable?: boolean } | undefined
 }): Promise<void> => {
   // A status webhook is only ever about a message the business sent. Its
@@ -68,6 +71,17 @@ export const markConversationIfPaid = async (props: {
     return
   }
   try {
+    if (await wasSentBeforeAdArrival(props)) {
+      logger.info(
+        {
+          workspaceId: props.workspaceId,
+          conversationId: props.conversationId,
+          messageId: props.messageId,
+        },
+        "Ignored a bill for a message sent before the customer's ad message arrived",
+      )
+      return
+    }
     await rememberPrice(props.conversationId, "billed")
     const marked = await conversationService.markPaidConversation({
       workspaceId: props.workspaceId,
@@ -110,6 +124,9 @@ type ReportedPrice = "free" | "billed" | "assumed"
 
 const priceKey = (conversationId: string) => `wa-price:${conversationId}`
 const probeKey = (conversationId: string) => `wa-price-probe:${conversationId}`
+/** When the customer's last ad message reached us, in epoch milliseconds. */
+const adArrivalKey = (conversationId: string) =>
+  `wa-ad-arrival:${conversationId}`
 
 /** Meta's free entry point window; the next message after it is a new probe. */
 const FREE_PRICE_TTL_SECONDS = 72 * 60 * 60
@@ -151,6 +168,30 @@ const rememberPrice = async (
       "Could not store the WhatsApp price Meta reported",
     )
   }
+}
+
+/** A status that beats its message's row to the database is seconds old. */
+const UNSAVED_SEND_AGE_MS = 10_000
+
+/**
+ * Meta keeps reporting on a message it billed (`delivered` can come hours after
+ * `sent`). Once the customer's ad message is in, such a late report says
+ * nothing about the free window that message opened.
+ */
+const wasSentBeforeAdArrival = async (props: {
+  workspaceId: string
+  conversationId: string
+  messageCreatedAt?: Date | string | null
+}): Promise<boolean> => {
+  if (!isNoAdStopWorkspace(props.workspaceId)) {
+    return false
+  }
+  const adArrivedAt = await distributedStore.get<number>(
+    adArrivalKey(props.conversationId),
+  )
+  const sentAt =
+    toTime(props.messageCreatedAt) ?? Date.now() - UNSAVED_SEND_AGE_MS
+  return adArrivedAt !== null && sentAt < adArrivedAt
 }
 
 /** Set on a conversation `markPaidConversation` marked. */
@@ -360,4 +401,94 @@ export const holdNoAdAutomatedSend = async (
   }
   await rememberPrice(conversationId, "assumed")
   return false
+}
+
+/**
+ * The Afghani oil workspace's second number. Its owner keeps the bot off there:
+ * a database trigger (`wesal_afghan_num2_ci`) stops its conversations with the
+ * same mark a bill leaves, and an ad message must not undo that.
+ */
+const BOTLESS_INBOX_IDS = ["11829280854636310"]
+
+/** An employee who wrote this recently is still handling the customer. */
+const EMPLOYEE_ACTIVE_MS = 24 * 60 * 60 * 1000
+
+const hasRecentEmployeeReply = async (
+  conversation: Pick<ConversationModel, "id" | "workspaceId">,
+): Promise<boolean> => {
+  const repository = await createMessageRepository()
+  const outgoing = await repository.findLastByConversation(conversation.id, {
+    limit: 10,
+    messageTypes: ["outgoing"],
+    sinceTime: new Date(Date.now() - EMPLOYEE_ACTIVE_MS),
+    workspaceId: conversation.workspaceId,
+  })
+  return outgoing.some((message) => message.senderType === "user")
+}
+
+/**
+ * Wesal: a customer's message that carries an ad mark opens Meta's free window,
+ * also for a customer Meta already billed. That happens when WhatsApp first
+ * delivered the ad message empty (error 131060) and a reply went out before the
+ * real one came, and when a billed customer clicks the ad again. Seen on
+ * production: the first reply was billed, the next ones were free.
+ *
+ * Forgets the bill and turns the bot back on, unless an employee is handling
+ * the customer. Call it before the message is saved, and use the conversation
+ * it returns: the automations of this very message read it. Best effort: a
+ * failure leaves the customer stopped, as before, and never loses the message.
+ */
+export const resumeAfterAdArrival = async (props: {
+  conversation: ConversationModel
+  inboxId: string
+  referral: unknown
+}): Promise<ConversationModel> => {
+  const { conversation } = props
+  const { id: conversationId, workspaceId } = conversation
+  if (
+    !(isNoAdStopWorkspace(workspaceId) && hasAdReferral(props.referral)) ||
+    BOTLESS_INBOX_IDS.includes(props.inboxId)
+  ) {
+    return conversation
+  }
+  try {
+    await distributedStore.put(
+      adArrivalKey(conversationId),
+      Date.now(),
+      FREE_PRICE_TTL_SECONDS,
+    )
+    const price = await distributedStore.get<ReportedPrice>(
+      priceKey(conversationId),
+    )
+    if (price === "billed") {
+      await distributedStore.delete([
+        priceKey(conversationId),
+        probeKey(conversationId),
+      ])
+    }
+    if (
+      !isPaidStoppedConversation(conversation) ||
+      (await hasRecentEmployeeReply(conversation))
+    ) {
+      return conversation
+    }
+    const resumed = await conversationService.clearPaidConversation({
+      workspaceId,
+      conversationId,
+    })
+    if (!resumed) {
+      return conversation
+    }
+    logger.info(
+      { workspaceId, conversationId },
+      "Resumed the bot: the customer's ad message arrived after a Meta bill",
+    )
+    return { ...conversation, ...resumed }
+  } catch (error) {
+    logger.warn(
+      { err: error, workspaceId, conversationId },
+      "Could not resume a WhatsApp customer whose ad message arrived",
+    )
+    return conversation
+  }
 }

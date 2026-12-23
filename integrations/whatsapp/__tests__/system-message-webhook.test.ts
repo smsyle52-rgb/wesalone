@@ -126,6 +126,67 @@ const handle = async (input: {
   return { queueAdd, result }
 }
 
+describe("WhatsApp message delivered empty first (131060)", () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  // Shapes copied from production webhooks (ids removed).
+  const emptyCopy = {
+    id: "wamid.ad-1",
+    from: "84900000001",
+    type: "unsupported",
+    errors: [{ code: 131_060, title: "This message is unavailable." }],
+    unsupported: { type: "unknown", raw_type: "unknown" },
+  }
+  const realCopy = textMessage({
+    id: "wamid.ad-1",
+    referral: { source_type: "ad", source_id: "120" },
+  })
+
+  test("the empty copy waits a minute under a job id of its own", async () => {
+    const { queueAdd } = await handle({ messages: [emptyCopy] })
+
+    expect(queueAdd).toHaveBeenCalledTimes(1)
+    expect(queueAdd).toHaveBeenCalledWith(
+      "incomingMessage",
+      expect.objectContaining({ type: "incomingMessage" }),
+      {
+        jobId: "wa-msg-phone-1-wamid.ad-1-unavailable",
+        delay: 60_000,
+        removeOnFail: true,
+      },
+    )
+  })
+
+  test("the real copy that follows is not dropped as a redelivery and runs at once", async () => {
+    const jobIds = new Set<string>()
+    const accepted: unknown[] = []
+    // A queue ignores a job whose id it already holds.
+    const queueAdd = vi.fn(
+      (_name: string, job: unknown, options: { jobId: string }) => {
+        if (!jobIds.has(options.jobId)) {
+          jobIds.add(options.jobId)
+          accepted.push(job)
+        }
+        return Promise.resolve()
+      },
+    )
+    await handle({ messages: [emptyCopy], queueAdd })
+    await handle({ messages: [realCopy], queueAdd })
+    await handle({ messages: [realCopy], queueAdd })
+
+    expect(queueAdd).toHaveBeenNthCalledWith(
+      2,
+      "incomingMessage",
+      expect.anything(),
+      { jobId: "wa-msg-phone-1-wamid.ad-1", removeOnFail: true },
+    )
+    expect(accepted).toHaveLength(2)
+    expect(accepted[1]).toMatchObject({
+      data: { payload: { message: { referral: { source_type: "ad" } } } },
+    })
+  })
+})
+
 describe("WhatsApp identity-change system webhook", () => {
   beforeEach(() => vi.clearAllMocks())
 

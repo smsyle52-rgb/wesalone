@@ -1,8 +1,9 @@
 import { describe, expect, test } from "vitest"
+import { UNAVAILABLE_MESSAGE_TEXT } from "../src/constants"
 import {
   describePlaceholderMessage,
   isIgnoredPlaceholderMessage,
-  UNAVAILABLE_MESSAGE_TEXT,
+  isUnavailableMessage,
   UNSUPPORTED_MESSAGE_TEXT,
 } from "../src/lib/placeholder-messages"
 
@@ -72,6 +73,14 @@ describe("WhatsApp placeholder messages", () => {
       UNAVAILABLE_MESSAGE_TEXT,
     )
     expect(describePlaceholderMessage(unknown)).toBe(UNSUPPORTED_MESSAGE_TEXT)
+  })
+
+  test("only the empty copy of a message counts as unavailable", () => {
+    expect(isUnavailableMessage(unavailable)).toBe(true)
+    expect(isUnavailableMessage(unknown)).toBe(false)
+    expect(isUnavailableMessage(album)).toBe(false)
+    expect(isUnavailableMessage({ type: "text" })).toBe(false)
+    expect(isUnavailableMessage(null)).toBe(false)
   })
 
   test("other types keep the generic label", () => {

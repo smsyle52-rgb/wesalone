@@ -167,6 +167,7 @@ export const handleMessageStatus = async (
         conversationId: contactInbox.conversation.id,
         messageId: message?.id,
         messageType: message?.messageType,
+        messageCreatedAt: message?.createdAt,
         pricing: payload.pricing,
       })
     }

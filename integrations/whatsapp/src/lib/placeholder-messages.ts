@@ -1,3 +1,4 @@
+import { UNAVAILABLE_ERROR_CODE, UNAVAILABLE_MESSAGE_TEXT } from "../constants"
 import { asString, isRecord } from "./value"
 
 /**
@@ -14,7 +15,8 @@ import { asString, isRecord } from "./value"
  *   `edit.message`.
  * - `unsupported` with error 131060 "This message is unavailable": WhatsApp
  *   did not hand the content to the Cloud API (often the first message of an
- *   ad conversation on a coexistence number). Only the phone app shows it.
+ *   ad conversation on a coexistence number). The real message usually follows
+ *   under the same id, see `isUnavailableMessage`.
  */
 
 /** Items that carry nothing to show or answer: dropped at the webhook. */
@@ -56,11 +58,14 @@ const readErrorCode = (value: Record<string, unknown>): number | null => {
   return isRecord(first) && typeof first.code === "number" ? first.code : null
 }
 
-/** Meta 131060: the message exists but its content was not delivered. */
-const UNAVAILABLE_ERROR_CODE = 131_060
-
-export const UNAVAILABLE_MESSAGE_TEXT =
-  "📩 وصلت رسالة لم يُظهر واتساب محتواها (افتحها من تطبيق واتساب للأعمال)"
+/**
+ * The empty copy (131060) of a message Meta could not read yet. The real one,
+ * with its text and its ad referral, usually follows under the same id.
+ */
+export const isUnavailableMessage = (value: unknown): boolean =>
+  isRecord(value) &&
+  value.type === "unsupported" &&
+  readErrorCode(value) === UNAVAILABLE_ERROR_CODE
 
 export const UNSUPPORTED_MESSAGE_TEXT =
   "📩 وصلت رسالة بنوع لا يدعمه واتساب للمنصات (افتحها من تطبيق واتساب للأعمال)"
@@ -78,7 +83,7 @@ export const describePlaceholderMessage = (value: unknown): string | null => {
     return text ? `${EDITED_PREFIX}${text}` : null
   }
   if (value.type === "unsupported") {
-    return readErrorCode(value) === UNAVAILABLE_ERROR_CODE
+    return isUnavailableMessage(value)
       ? UNAVAILABLE_MESSAGE_TEXT
       : UNSUPPORTED_MESSAGE_TEXT
   }

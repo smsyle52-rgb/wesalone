@@ -43,3 +43,10 @@ export const WHATSAPP_CALLING_ERROR_CODES = {
 
 export type WhatsappCallingErrorCode =
   (typeof WHATSAPP_CALLING_ERROR_CODES)[keyof typeof WHATSAPP_CALLING_ERROR_CODES]
+
+/** Meta 131060: the message exists but its content was not delivered. */
+export const UNAVAILABLE_ERROR_CODE = 131_060
+
+/** Stored as the text of such a message; the worker recognises it by this. */
+export const UNAVAILABLE_MESSAGE_TEXT =
+  "📩 وصلت رسالة لم يُظهر واتساب محتواها (افتحها من تطبيق واتساب للأعمال)"

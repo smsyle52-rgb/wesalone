@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
 const markPaidConversation = vi.fn()
+const clearPaidConversation = vi.fn()
 const findByUncached = vi.fn()
+const findLastByConversation = vi.fn()
 const redis = new Map<string, unknown>()
 const distributedStore = {
   get: vi.fn((key: string) => Promise.resolve(redis.get(key) ?? null)),
@@ -16,11 +18,20 @@ const distributedStore = {
     }
     return Promise.resolve(claimed)
   }),
+  delete: vi.fn((keys: string[]) => {
+    for (const key of keys) {
+      redis.delete(key)
+    }
+    return Promise.resolve()
+  }),
 }
 
 vi.mock("@chatbotx.io/business", () => ({
   contactInboxService: { findByUncached },
-  conversationService: { markPaidConversation },
+  conversationService: { markPaidConversation, clearPaidConversation },
+}))
+vi.mock("@chatbotx.io/database/repositories", () => ({
+  createMessageRepository: () => Promise.resolve({ findLastByConversation }),
 }))
 vi.mock("@chatbotx.io/redis", () => ({ distributedStore }))
 vi.mock("../src/lib/logger", () => ({
@@ -33,6 +44,7 @@ const {
   isPaidStoppedConversation,
   isPaidStopWorkspace,
   markConversationIfPaid,
+  resumeAfterAdArrival,
   shouldSkipPaidFlowMessage,
   willHoldNoAdAutomatedSend,
 } = await import("../src/integration/handlers/wa-paid-conversation-stop")
@@ -354,5 +366,121 @@ describe("WhatsApp sends decided by Meta's price", () => {
         conversation: { workspaceId: "999", additionalAttributes },
       }),
     ).toBe(true)
+  })
+
+  describe("a stopped customer whose ad message arrives", () => {
+    const attributes = { wesalPaidStopAt: hoursAgo(0.01), other: "kept" }
+    const stopped = {
+      id: "c1",
+      workspaceId: afghan,
+      botEnabled: false,
+      botResumeAt: null,
+      additionalAttributes: attributes,
+    }
+    const arrive = (over: Record<string, unknown> = {}) =>
+      resumeAfterAdArrival({
+        conversation: stopped,
+        inboxId: "11828647525199594",
+        referral: { type: "ad", adId: "1", adClickedAt: hoursAgo(0.02) },
+        ...over,
+      } as never)
+    const bill = (messageCreatedAt?: Date) =>
+      markConversationIfPaid({
+        ...base,
+        workspaceId: afghan,
+        messageCreatedAt,
+        pricing: billed,
+      })
+
+    beforeEach(() => {
+      findLastByConversation.mockReset()
+      findLastByConversation.mockResolvedValue([{ senderType: "bot" }])
+      clearPaidConversation.mockReset()
+      clearPaidConversation.mockResolvedValue({
+        ...stopped,
+        botEnabled: true,
+        additionalAttributes: { other: "kept" },
+      })
+    })
+
+    // The case behind this: the empty copy of an ad message was answered and
+    // billed, and the real copy with its ad mark came a moment later.
+    test("is answered again, and the bill of the earlier reply no longer counts", async () => {
+      const firstReplyAt = new Date(now - 2000)
+      await bill(firstReplyAt)
+      expect(await willHoldNoAdAutomatedSend(send())).toBe(true)
+
+      const conversation = await arrive()
+
+      expect(clearPaidConversation).toHaveBeenCalledExactlyOnceWith({
+        workspaceId: afghan,
+        conversationId: "c1",
+      })
+      expect(conversation.botEnabled).toBe(true)
+      expect(isPaidStoppedConversation(conversation)).toBe(false)
+
+      // `delivered` for that first reply comes late, billed again.
+      markPaidConversation.mockClear()
+      await bill(firstReplyAt)
+      await bill()
+      expect(markPaidConversation).not.toHaveBeenCalled()
+      expect(
+        await holdNoAdAutomatedSend(
+          send({
+            conversation,
+            contactInbox: fromAd(hoursAgo(0.02)),
+          }) as never,
+        ),
+      ).toBe(false)
+    })
+
+    test("is stopped again when Meta bills a later message", async () => {
+      await arrive()
+      vi.advanceTimersByTime(60_000)
+      await bill(new Date(now + 30_000))
+      expect(markPaidConversation).toHaveBeenCalledTimes(1)
+      expect(await willHoldNoAdAutomatedSend(send())).toBe(true)
+    })
+
+    test("stays with the employee who answered in the last day", async () => {
+      findLastByConversation.mockResolvedValue([
+        { senderType: "bot" },
+        { senderType: "user" },
+      ])
+      expect(await arrive()).toBe(stopped)
+      expect(clearPaidConversation).not.toHaveBeenCalled()
+      expect(findLastByConversation).toHaveBeenCalledWith(
+        "c1",
+        expect.objectContaining({
+          messageTypes: ["outgoing"],
+          sinceTime: new Date(now - 24 * 3_600_000),
+        }),
+      )
+    })
+
+    test("is left alone without an ad mark, on the second number and in other workspaces", async () => {
+      for (const over of [
+        { referral: null },
+        { referral: { type: "organic" } },
+        { inboxId: "11829280854636310" },
+        { conversation: { ...stopped, workspaceId: "999" } },
+      ]) {
+        await arrive(over)
+      }
+      expect(clearPaidConversation).not.toHaveBeenCalled()
+      expect(redis.size).toBe(0)
+    })
+
+    test("costs an unstopped customer no database query", async () => {
+      const conversation = { ...stopped, additionalAttributes: null }
+      expect(await arrive({ conversation })).toBe(conversation)
+      expect(findLastByConversation).not.toHaveBeenCalled()
+      expect(clearPaidConversation).not.toHaveBeenCalled()
+    })
+
+    test("a failure never loses the customer's message", async () => {
+      clearPaidConversation.mockRejectedValue(new Error("db down"))
+      expect(await arrive()).toBe(stopped)
+    })
   })
 })

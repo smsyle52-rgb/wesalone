@@ -1,3 +1,4 @@
+import { UNAVAILABLE_MESSAGE_TEXT } from "@chatbotx.io/integration-whatsapp/constants"
 import { UnrecoverableError } from "bullmq"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
@@ -322,6 +323,8 @@ const mockRecordReplyOccurrence = vi.hoisted(() =>
   vi.fn().mockResolvedValue(undefined),
 )
 const mockHasIncomingBefore = vi.hoisted(() => vi.fn())
+const mockHardDeleteMessage = vi.hoisted(() => vi.fn())
+const mockClearPaidConversation = vi.hoisted(() => vi.fn())
 
 vi.mock("@chatbotx.io/business", () => ({
   adsConversionService: {
@@ -336,6 +339,7 @@ vi.mock("@chatbotx.io/business", () => ({
     withResolvedAttachmentUrls: mockWithResolvedAttachmentUrls,
     findWithAttachments: mockFindMessageWithAttachments,
     hasIncomingBefore: mockHasIncomingBefore,
+    hardDelete: mockHardDeleteMessage,
   },
   commentAutomationService: {
     reserveLiveCommentWindow: mockReserveLiveCommentWindow,
@@ -419,6 +423,7 @@ vi.mock("@chatbotx.io/business", () => ({
     markReadBySkippedPost: mockMarkReadBySkippedPost,
     recordInboundActivity: mockRecordInboundActivity,
     disableBotState: mockDisableBotState,
+    clearPaidConversation: mockClearPaidConversation,
   },
   workspaceService: {
     find: mockWorkspaceFind,
@@ -478,7 +483,10 @@ vi.mock("@chatbotx.io/events", () => ({
 }))
 
 vi.mock("@chatbotx.io/realtime-protocol", () => ({
-  RealtimeEventType: { messageCreated: "messageCreated" },
+  RealtimeEventType: {
+    messageCreated: "messageCreated",
+    messageRemoved: "messageRemoved",
+  },
   routeForConversation: vi.fn(),
 }))
 
@@ -1212,6 +1220,90 @@ describe("receiveMessage — message repository branch", () => {
       await received.recordConversionOccurrences()
 
       expect(mockRecordReplyOccurrence).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("a WhatsApp message delivered empty first (131060)", () => {
+    const note = { ...fakeCreatedMessage, text: UNAVAILABLE_MESSAGE_TEXT }
+    const deliver = async (
+      text: string,
+      over: Record<string, unknown> = {},
+    ) => {
+      mockRunChannelHandler.mockResolvedValue({
+        message: { ...baseIncomingMessage, text, attachments: [] },
+        contact: { sourceId: "psid-123", firstName: "Test" },
+        postbackAction: null,
+        quickReplyAction: null,
+        ref: null,
+        ...over,
+      })
+      return await receiveMessage(baseProps)
+    }
+    const receivedEvents = () =>
+      mockEmit.mock.calls.filter(([event]) => event === "message:received")
+
+    test("the real message replaces the stored note and is handled as new", async () => {
+      const real = { ...fakeCreatedMessage, id: "msg-real" }
+      mockCreateOrUpdate
+        .mockResolvedValueOnce({ message: note, isNew: false })
+        .mockResolvedValueOnce({ message: real, isNew: true })
+
+      const received = await deliver("hello")
+
+      expect(mockHardDeleteMessage).toHaveBeenCalledExactlyOnceWith({
+        id: note.id,
+        workspaceId: "ws-1",
+        createdAt: note.createdAt,
+        conversationId: "conv-1",
+      })
+      expect(mockHardDeleteMessage.mock.invocationCallOrder[0]).toBeLessThan(
+        mockCreateOrUpdate.mock.invocationCallOrder[1] as number,
+      )
+      expect(mockBroadcast).toHaveBeenCalledWith(
+        "ws-1",
+        expect.objectContaining({
+          eventType: "messageRemoved",
+          data: { messageIds: [note.id] },
+        }),
+      )
+      expect(received?.message).toMatchObject({ id: "msg-real" })
+      expect(receivedEvents()).toHaveLength(1)
+    })
+
+    test("an empty copy never replaces anything", async () => {
+      for (const stored of [fakeCreatedMessage, note]) {
+        mockCreateOrUpdate.mockResolvedValue({ message: stored, isNew: false })
+        const received = await deliver(UNAVAILABLE_MESSAGE_TEXT)
+        expect(received?.message).toBeNull()
+      }
+      expect(mockHardDeleteMessage).not.toHaveBeenCalled()
+      expect(receivedEvents()).toHaveLength(0)
+    })
+
+    test("a customer stopped by a bill is resumed before the ad message is saved", async () => {
+      vi.stubEnv("WA_NO_AD_STOP_WORKSPACE_IDS", "ws-1")
+      const stopped = {
+        ...fakeConversation,
+        botEnabled: false,
+        additionalAttributes: { wesalPaidStopAt: "2026-12-23T18:00:00.000Z" },
+      }
+      const resumed = {
+        ...fakeConversation,
+        botEnabled: true,
+        additionalAttributes: {},
+      }
+      mockConversationFindOrCreate.mockResolvedValue(stopped)
+      mockClearPaidConversation.mockResolvedValue(resumed)
+
+      const received = await deliver("hello", {
+        referral: { type: "ad", adId: "1" },
+      })
+
+      expect(received?.conversation).toMatchObject(resumed)
+      expect(
+        mockClearPaidConversation.mock.invocationCallOrder[0],
+      ).toBeLessThan(mockCreateOrUpdate.mock.invocationCallOrder[0] as number)
+      vi.unstubAllEnvs()
     })
   })
 

@@ -1101,6 +1101,40 @@ class ConversationService extends BaseService {
   }
 
   /**
+   * Wesal: undoes `markPaidConversation` for a customer who arrives from an ad
+   * after Meta billed them: the ad opens a new free window. The database turns
+   * the bot off with no resume time together with the mark (trigger
+   * `wesal_afghan_stop_bot`), so that is undone too; a pause with a resume time
+   * is an employee's and stays. Returns null when nothing was marked.
+   */
+  async clearPaidConversation(props: {
+    workspaceId: string
+    conversationId: string
+  }): Promise<ConversationModel | null> {
+    const { workspaceId, conversationId } = props
+    const [updated] = await db
+      .update(conversationModel)
+      .set({
+        botEnabled: sql`${conversationModel.botEnabled} OR ${conversationModel.botResumeAt} IS NULL`,
+        additionalAttributes: sql`COALESCE(${conversationModel.additionalAttributes}, '{}'::jsonb) - 'wesalPaidStopAt'`,
+      })
+      .where(
+        and(
+          eq(conversationModel.workspaceId, workspaceId),
+          eq(conversationModel.id, conversationId),
+          sql`jsonb_exists(COALESCE(${conversationModel.additionalAttributes}, '{}'::jsonb), 'wesalPaidStopAt')`,
+        ),
+      )
+      .returning()
+
+    if (!updated) {
+      return null
+    }
+    await this.invalidate({ workspaceId, ids: [conversationId] })
+    return updated
+  }
+
+  /**
    * One DM conversation per contact, opening the ones that don't exist yet.
    * A contact that only ever commented (or was imported) has a `ContactInbox`
    * but no DM, and a broadcast still has to deliver to it, so the audience
