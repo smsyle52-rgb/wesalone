@@ -11,6 +11,8 @@ const CHAT_API_VERSION = "2024-10-21"
 const TRANSCRIBE_PROMPT =
   "اكتب نص هذه الرسالة الصوتية حرفيًا كما قيلت وباللهجة نفسها، كاملة بدون حذف، وبدون أي إضافة أو شرح. إذا ما فيها كلام مفهوم، لا تكتب شيئًا."
 
+const NO_AUDIO_MODELS = /^(claude|gpt)/i
+
 /** Audio formats the chat model's `input_audio` part accepts, by mime type. */
 const AUDIO_FORMATS: Record<string, string> = {
   "audio/ogg": "ogg",
@@ -43,6 +45,11 @@ export async function transcribeWithPlatformChatModel(props: {
   const format =
     AUDIO_FORMATS[props.mimeType.toLowerCase().split(";")[0]?.trim() ?? ""]
   if (!(config && format)) {
+    return null
+  }
+  // Claude and GPT chat models refuse audio input: go straight to Gemini
+  // instead of spending the request's time on a certain refusal.
+  if (NO_AUDIO_MODELS.test(config.model)) {
     return null
   }
 
@@ -108,8 +115,11 @@ export async function transcribeWithVertexSpeechModel(props: {
 }): Promise<{ text: string; modelId: string } | null> {
   const capability = await getActivePlatformAiCapability("speechToText")
   if (
-    !(capability && capability.provider === "vertex") ||
-    !capability.model.startsWith("gemini")
+    !(
+      capability &&
+      capability.provider === "vertex" &&
+      capability.model.startsWith("gemini")
+    )
   ) {
     return null
   }
