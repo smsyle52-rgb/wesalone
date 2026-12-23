@@ -11,6 +11,11 @@ import { useEffect, useState } from "react"
  * since they all run WebKit — cannot play that container, so on those devices
  * the clip is decoded in the browser (WASM) and played as a WAV blob instead.
  * Browsers that play Ogg/Opus natively keep the plain <audio> element.
+ *
+ * Newer WebKit answers `canPlayType` with "maybe"/"probably" for Ogg/Opus yet
+ * agents on iPhone still cannot hear WhatsApp's voice notes, so its answer is
+ * not trusted there. Any other browser whose native playback fails switches to
+ * the decoder too.
  */
 
 const OGG_OPUS_TYPE = 'audio/ogg; codecs="opus"'
@@ -18,11 +23,26 @@ const OGG_MIME = /ogg|opus/i
 const WAV_HEADER_BYTES = 44
 const PCM_MAX = 0x7f_ff
 
+const APPLE_MOBILE = /iPhone|iPad|iPod/
+const OTHER_ENGINES = /Chrome|Chromium|Android/
+
+/** Safari, and every browser on iPhone and iPad (iPadOS reports as a Mac). */
+function isAppleWebKit(): boolean {
+  const ua = navigator.userAgent
+  return (
+    APPLE_MOBILE.test(ua) ||
+    (ua.includes("Macintosh") &&
+      ua.includes("Safari") &&
+      !OTHER_ENGINES.test(ua))
+  )
+}
+
 let nativeOggSupport: boolean | null = null
 
 function browserPlaysOgg(): boolean {
   if (nativeOggSupport === null) {
     nativeOggSupport =
+      !isAppleWebKit() &&
       document.createElement("audio").canPlayType(OGG_OPUS_TYPE) !== ""
   }
   return nativeOggSupport
@@ -103,13 +123,14 @@ export function OggCompatibleAudio({
   onError,
 }: OggCompatibleAudioProps) {
   const t = useTranslations()
+  const isOgg = OGG_MIME.test(mimeType ?? "")
   const [needsDecode, setNeedsDecode] = useState(false)
   const [state, setState] = useState<DecodeState>("idle")
   const [wavUrl, setWavUrl] = useState<string | null>(null)
 
   useEffect(() => {
-    setNeedsDecode(OGG_MIME.test(mimeType ?? "") && !browserPlaysOgg())
-  }, [mimeType])
+    setNeedsDecode(isOgg && !browserPlaysOgg())
+  }, [isOgg])
 
   // The parent keys this component by `src`, so a new source (e.g. a
   // re-signed URL) remounts it with fresh state.
@@ -123,12 +144,23 @@ export function OggCompatibleAudio({
   )
 
   if (!needsDecode) {
+    const handleNativeError = () => {
+      if (isOgg) {
+        setNeedsDecode(true)
+        return
+      }
+      onError()
+    }
     return (
       // `preload="metadata"` (not "none") so the player shows the clip's
       // total duration at rest instead of 0:00 / 0:00.
-      <audio controls key={src} onError={onError} preload="metadata">
+      <audio controls key={src} onError={handleNativeError} preload="metadata">
         <track default kind="captions" />
-        <source onError={onError} src={src} type={mimeType ?? undefined} />
+        <source
+          onError={handleNativeError}
+          src={src}
+          type={mimeType ?? undefined}
+        />
       </audio>
     )
   }
