@@ -1,4 +1,5 @@
 import { processStreamingText } from "@chatbotx.io/ai"
+import { getAIToolset } from "@chatbotx.io/ai/server"
 import type {
   AIAgentModel,
   ContactInboxModel,
@@ -9,6 +10,7 @@ import { type ModelMessage, streamText } from "ai"
 import { beforeEach, describe, expect, test, vi } from "vitest"
 
 type PlatformOverride = {
+  azureOpenAI?: { chatDeployment: string }
   chatModel: string
   fallbackModel: string | null
   location: string
@@ -101,7 +103,14 @@ vi.mock("@chatbotx.io/ai/server", () => ({
   appendUnavailableWebSearchPolicy: (p: string) => p,
   buildPlatformOverrideCandidates: (
     override: NonNullable<PlatformOverride>,
-  ) => [{ platformVertex: true, model: override.chatModel }],
+  ) => [
+    override.azureOpenAI
+      ? {
+          platformAzureOpenAI: true,
+          model: override.azureOpenAI.chatDeployment,
+        }
+      : { platformVertex: true, model: override.chatModel },
+  ],
   createAIProviderInstance: createAIProviderInstanceMock,
   createOpenaiCompatibleModelInstance: vi.fn(() => ({
     type: "openai-compatible-model",
@@ -385,5 +394,113 @@ describe("replyByAI (DM auto-reply) — platform Azure OpenAI override", () => {
     // No canned apology: when every candidate fails the customer gets no
     // message at all.
     expect(sendMessageWithRenderMock).not.toHaveBeenCalled()
+  })
+})
+
+describe("replyByAI — an image that comes with words", () => {
+  const SEARCH = "search_knowledge_base"
+  type StepOptions = {
+    onStepEnd: (step: unknown) => void
+    prepareStep: (input: { stepNumber: number }) => unknown
+  }
+
+  /** The step options one reply hands to the model. */
+  async function stepsFor(input: {
+    hasImageToRead: boolean
+    /** The platform proxy, which ignores a forced tool. */
+    onProxy: boolean
+    tools?: string[]
+  }): Promise<StepOptions> {
+    state.platformOverride = {
+      azureOpenAI: input.onProxy ? { chatDeployment: "gpt-proxy" } : undefined,
+      chatModel: "gemini-3.7-flash",
+      fallbackModel: null,
+      location: "global",
+    }
+    vi.mocked(getAIToolset).mockResolvedValueOnce({
+      tools: Object.fromEntries(
+        (input.tools ?? [SEARCH, "imageReader"]).map((name) => [name, {}]),
+      ),
+    } as never)
+    await replyByAI({
+      ...baseProps,
+      hasImageToRead: input.hasImageToRead,
+      aiAgent: makeAIAgent(),
+    })
+    return vi.mocked(streamText).mock.calls[0]?.[0] as unknown as StepOptions
+  }
+  const called = (toolName: string) => ({
+    content: [],
+    finishReason: "tool-calls",
+    text: "",
+    toolCalls: [{ toolName }],
+    toolResults: [],
+  })
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(streamText).mockImplementation(
+      () =>
+        Promise.resolve({
+          stream: emptyAsyncIterable(),
+          usage: Promise.resolve({ totalTokens: 0 }),
+        }) as never,
+    )
+    isAutoReplyEnabledForWorkspaceMock.mockResolvedValue(true)
+    usageMeteringReserveMock.mockResolvedValue({
+      enabled: false,
+      operationId: "op-1",
+    })
+  })
+
+  test("reads the image first, then may search once, then must answer", async () => {
+    const steps = await stepsFor({ hasImageToRead: true, onProxy: true })
+
+    expect(steps.prepareStep({ stepNumber: 0 })).toEqual({
+      activeTools: ["imageReader"],
+      toolChoice: "auto",
+    })
+    steps.onStepEnd(called("imageReader"))
+    expect(steps.prepareStep({ stepNumber: 1 })).toEqual({
+      activeTools: [SEARCH],
+      toolChoice: "auto",
+    })
+    steps.onStepEnd(called(SEARCH))
+    expect(steps.prepareStep({ stepNumber: 2 })).toEqual({
+      activeTools: [],
+      toolChoice: "none",
+    })
+  })
+
+  test("answers right after the image when there is nothing to search", async () => {
+    const steps = await stepsFor({
+      hasImageToRead: true,
+      onProxy: true,
+      tools: ["imageReader"],
+    })
+
+    steps.onStepEnd(called("imageReader"))
+    expect(steps.prepareStep({ stepNumber: 1 })).toEqual({
+      activeTools: [],
+      toolChoice: "none",
+    })
+  })
+
+  test("starts with the search when the words have no image", async () => {
+    const steps = await stepsFor({ hasImageToRead: false, onProxy: true })
+
+    expect(steps.prepareStep({ stepNumber: 0 })).toEqual({
+      activeTools: [SEARCH],
+      toolChoice: "auto",
+    })
+  })
+
+  test("keeps the forced search where a tool can be forced", async () => {
+    const steps = await stepsFor({ hasImageToRead: true, onProxy: false })
+
+    expect(steps.prepareStep({ stepNumber: 0 })).toEqual({
+      activeTools: [SEARCH],
+      toolChoice: { type: "tool", toolName: SEARCH },
+    })
   })
 })

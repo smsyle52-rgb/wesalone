@@ -12,9 +12,10 @@ vi.mock("@chatbotx.io/database/repositories", () => ({
   }),
 }))
 
-const { resolveImageAttachments, IMAGE_BURST_MAX_IMAGES } = await import(
-  "../src/integration/handlers/automated-response/system-tools/context-sources/image-source"
-)
+const { findImageSentBefore, resolveImageAttachments, IMAGE_BURST_MAX_IMAGES } =
+  await import(
+    "../src/integration/handlers/automated-response/system-tools/context-sources/image-source"
+  )
 
 const at = (iso: string) => new Date(`2026-12-07T${iso}.000Z`)
 const image = (id: string, time: string, mimeType = "image/jpeg") => ({
@@ -118,5 +119,46 @@ describe("resolveImageAttachments", () => {
   it("returns nothing when the conversation has no image", async () => {
     mocks.findAttachmentsByConversation.mockResolvedValue([])
     expect(await resolveImageAttachments(input)).toEqual([])
+  })
+})
+
+describe("findImageSentBefore", () => {
+  const before = { ...input, before: at("17:27:30") }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mocks.findIncomingMessageIds.mockImplementation(
+      async ({ messageIds }: { messageIds: string[] }) => new Set(messageIds),
+    )
+  })
+
+  it("finds the newest image the customer sent just before their words", async () => {
+    mocks.findAttachmentsByConversation.mockResolvedValue([
+      image("after", "17:28:00"),
+      image("newest", "17:27:05"),
+      image("first", "17:27:01"),
+    ])
+
+    expect((await findImageSentBefore(before))?.id).toBe("newest")
+  })
+
+  it("skips a product photo the agent sent", async () => {
+    mocks.findAttachmentsByConversation.mockResolvedValue([
+      image("product", "17:27:20"),
+      image("customer", "17:27:05"),
+    ])
+    mocks.findIncomingMessageIds.mockResolvedValue(new Set(["msg-customer"]))
+
+    expect((await findImageSentBefore(before))?.id).toBe("customer")
+  })
+
+  it("ignores old images and other files", async () => {
+    mocks.findAttachmentsByConversation.mockResolvedValue([
+      image("voice", "17:27:20", "audio/ogg"),
+      image("old", "17:20:00"),
+    ])
+
+    expect(await findImageSentBefore(before)).toBeUndefined()
+    expect(mocks.findIncomingMessageIds).not.toHaveBeenCalled()
   })
 })

@@ -40,6 +40,42 @@ export async function resolveImageAttachment(
   return triggerMessageAttachment ?? attachments[0] ?? null
 }
 
+/**
+ * The image the customer sent in the few minutes before `before`, newest first.
+ *
+ * An image without text never enters the agent's history, and words sent right
+ * after it take over the turn, so the agent answered "is this the original?"
+ * without knowing there was a picture.
+ */
+export async function findImageSentBefore(input: {
+  before: Date
+  conversationId: string
+  workspaceId: string
+}): Promise<AttachmentModel | undefined> {
+  const attachments = await sourceRepo.findAttachmentsByConversation({
+    workspaceId: input.workspaceId,
+    conversationId: input.conversationId,
+    limit: IMAGE_ATTACHMENT_LOOKUP_LIMIT,
+  })
+  const beforeAt = input.before.getTime()
+  const recent = attachments.filter((attachment) => {
+    const age = beforeAt - new Date(attachment.messageCreatedAt).getTime()
+    return (
+      isSupportedImageMimeType(attachment.mimeType) &&
+      age >= 0 &&
+      age <= IMAGE_BURST_WINDOW_MS
+    )
+  })
+  if (recent.length === 0) {
+    return
+  }
+  const incomingIds = await sourceRepo.findIncomingMessageIds({
+    workspaceId: input.workspaceId,
+    messageIds: [...new Set(recent.map((a) => a.messageId))],
+  })
+  return recent.find((attachment) => incomingIds.has(attachment.messageId))
+}
+
 /** Images a customer sends together (an album, or one after another). */
 export const IMAGE_BURST_WINDOW_MS = 3 * 60 * 1000
 export const IMAGE_BURST_MAX_IMAGES = 5

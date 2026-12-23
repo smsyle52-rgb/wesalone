@@ -108,10 +108,16 @@ export type ReplyByAIProps = {
   triggerMessageId?: string
   triggerMessageCreatedAt?: Date
   /**
-   * Wesal: the message the customer's message quotes (a WhatsApp reply) when
-   * it carries an image, so image_reader reads that image.
+   * Wesal: the message whose image the customer's words are about, when it is
+   * not the triggering one: a message they quote (a WhatsApp reply) or one they
+   * sent just before. image_reader reads that image.
    */
-  quotedImageMessageId?: string
+  imageMessageId?: string
+  /**
+   * Wesal: the customer's words come with an image (caption, quote, or sent
+   * just before): read it before anything else.
+   */
+  hasImageToRead?: boolean
   fileOnlyTrigger: boolean
   allowedSystemFunctionIds?: string[]
   summary?: string
@@ -678,7 +684,7 @@ function createReplyToolset(options: {
         modelId: options.modelId,
         providerInfo: options.providerInfo,
         triggerMessageId:
-          options.props.quotedImageMessageId ?? options.props.triggerMessageId,
+          options.props.imageMessageId ?? options.props.triggerMessageId,
       }),
       [systemFunctionNames.urlContext]: createUrlReaderExecutor({
         fileOnlyTrigger: options.props.fileOnlyTrigger,
@@ -1207,6 +1213,14 @@ async function runAIReply(
     const hasTools = Object.keys(runtimeTools).length > 0
     const hasKnowledgeBase = KNOWLEDGE_SEARCH_TOOL in runtimeTools
     const hasActionTool = AI_AGENT_ACTIONS_TOOL in runtimeTools
+    // Where a tool cannot be forced, a text answer on step 0 ends the turn. With
+    // only the search on offer there, the agent asked the customer what the
+    // label in the photo says: on 23 Dec 2026 it read 17 of 48 images that came
+    // with words, against 50 of 56 sent alone.
+    const readsImageFirst =
+      Boolean(props.hasImageToRead) &&
+      systemFunctionNames.imageReader in runtimeTools &&
+      !honorsForcedToolChoice(provider)
     const { messages: modelMessages, removed: removedAssistantTurns } =
       removeTrailingAssistantTurns(messages)
     if (removedAssistantTurns > 0) {
@@ -1235,6 +1249,14 @@ async function runAIReply(
       tools: runtimeTools,
       toolChoice: hasTools ? "auto" : "none",
       prepareStep: ({ stepNumber }) => {
+        if (stepNumber === 0 && readsImageFirst) {
+          return {
+            activeTools: hasActionTool
+              ? [systemFunctionNames.imageReader, AI_AGENT_ACTIONS_TOOL]
+              : [systemFunctionNames.imageReader],
+            toolChoice: "auto",
+          }
+        }
         if (stepNumber === 0 && hasKnowledgeBase) {
           if (honorsForcedToolChoice(provider)) {
             return {
@@ -1257,8 +1279,15 @@ async function runAIReply(
         // require the next step to turn that result into the customer-facing
         // answer instead of letting the model spend the remaining step budget
         // repeating tools and falling through to the generic reply.
+        // An image read before any search leaves the search open once, so "how
+        // much is this?" under a product photo can still find the price.
         if (toolStatsCollector.hasToolName(systemFunctionNames.imageReader)) {
-          return { activeTools: [], toolChoice: "none" }
+          return readsImageFirst &&
+            hasKnowledgeBase &&
+            knowledgeSearchCount === 0 &&
+            stepNumber < MAX_REPLY_STEPS - 1
+            ? { activeTools: [KNOWLEDGE_SEARCH_TOOL], toolChoice: "auto" }
+            : { activeTools: [], toolChoice: "none" }
         }
         // The last step has to produce the answer. Leaving tools available here
         // lets the model spend it on one more call and finish with no text at

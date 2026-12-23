@@ -1,5 +1,8 @@
 import { describe, expect, test } from "vitest"
-import { getCaptionedImageNote } from "../src/integration/handlers/automated-response/captioned-image-note"
+import {
+  getCaptionedImageNote,
+  getRecentImageNote,
+} from "../src/integration/handlers/automated-response/captioned-image-note"
 
 const captioned = {
   agentTools: ["file:1", "sys:image_reader"],
@@ -46,5 +49,14 @@ describe("getCaptionedImageNote", () => {
     expect(
       getCaptionedImageNote({ ...captioned, hasQuotedImage: true }),
     ).toBeUndefined()
+  })
+})
+
+describe("getRecentImageNote", () => {
+  test("names the image tool in the workspace language", () => {
+    expect(getRecentImageNote("ar-YE")).toContain("ملاحظة من النظام")
+    expect(getRecentImageNote("ar-YE")).toContain("image_reader")
+    expect(getRecentImageNote(null)).toContain("System note")
+    expect(getRecentImageNote(null)).toContain("image_reader")
   })
 })

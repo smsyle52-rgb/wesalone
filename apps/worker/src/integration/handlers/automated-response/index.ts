@@ -45,7 +45,11 @@ import {
   isSupportedAudioAttachment,
   transcribeAudioAttachments,
 } from "./audio-transcription"
-import { getCaptionedImageNote } from "./captioned-image-note"
+import {
+  getCaptionedImageNote,
+  getRecentImageNote,
+  hasImageReaderTool,
+} from "./captioned-image-note"
 import { triggerDefaultReplyFlow } from "./default-reply"
 import {
   runGlobalRouter,
@@ -55,6 +59,7 @@ import {
 import { replyWithMatchingProducts } from "./product-search"
 import { runAgentReply } from "./run-agent-reply"
 import { isAgentAllowedForContact } from "./test-contacts"
+import { findUnansweredImageMessageId } from "./unanswered-image"
 
 /**
  * Labels the WhatsApp integration stores for inbound types it has no parser
@@ -620,6 +625,26 @@ export async function processAutomatedResponse(
       })
     }
 
+    const recentImageMessageId =
+      triggerMessage?.senderType === "contact" &&
+      triggerMessage.text &&
+      triggerAttachments.length === 0 &&
+      !quotedImageMessageId &&
+      hasImageReaderTool(aiAgent.tools)
+        ? await findUnansweredImageMessageId({
+            repo,
+            conversationId: conversation.id,
+            triggerCreatedAt: triggerMessage.createdAt,
+            workspaceId: conversation.workspaceId,
+          })
+        : undefined
+    if (recentImageMessageId) {
+      messages.push({
+        role: aiMessageRoles.enum.user,
+        content: getRecentImageNote(workspace.language),
+      })
+    }
+
     const sendTyping = () =>
       sendTypingToChannel({
         conversation,
@@ -664,7 +689,10 @@ export async function processAutomatedResponse(
         aiAgent,
         triggerMessageId: messageId,
         triggerMessageCreatedAt: triggerMessage?.createdAt,
-        quotedImageMessageId,
+        imageMessageId: quotedImageMessageId ?? recentImageMessageId,
+        hasImageToRead: Boolean(
+          captionedImageNote || quotedImageMessageId || recentImageMessageId,
+        ),
         fileOnlyTrigger: isFileOnlyTrigger,
         allowedSystemFunctionIds: isFileOnlyTrigger
           ? getFileOnlySystemFunctionIds({
