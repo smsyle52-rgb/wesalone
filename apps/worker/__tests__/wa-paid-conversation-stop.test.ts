@@ -220,6 +220,7 @@ describe("WhatsApp sends decided by Meta's price", () => {
     vi.useFakeTimers({ now })
     vi.stubEnv("WA_PAID_STOP_WORKSPACE_IDS", afghan)
     redis.clear()
+    distributedStore.claimKey.mockClear()
     findByUncached.mockReset()
     findByUncached.mockResolvedValue(undefined)
     markPaidConversation.mockReset()
@@ -352,6 +353,62 @@ describe("WhatsApp sends decided by Meta's price", () => {
         send({ contactInbox: old, workspaceId: "999" }),
       ),
     ).toBe(true)
+  })
+
+  describe("a workspace that sends no probe", () => {
+    const stoppedNow = { workspaceId: afghan, conversationId: "c1" }
+
+    beforeEach(() => {
+      vi.stubEnv("WA_NO_AD_PROBE_OFF_WORKSPACE_IDS", ` 999, ${afghan}`)
+    })
+
+    test("sends nothing to a customer without an ad mark and stops the bot", async () => {
+      expect(await willHoldNoAdAutomatedSend(send())).toBe(true)
+      expect(markPaidConversation).not.toHaveBeenCalled()
+
+      expect(await holdNoAdAutomatedSend(send())).toBe(true)
+      expect(markPaidConversation).toHaveBeenCalledExactlyOnceWith(stoppedNow)
+      expect(distributedStore.claimKey).not.toHaveBeenCalled()
+      expect(redis.size).toBe(0)
+    })
+
+    test("holds the message even when the stop cannot be saved", async () => {
+      markPaidConversation.mockRejectedValue(new Error("db down"))
+      expect(await holdNoAdAutomatedSend(send())).toBe(true)
+    })
+
+    test("answers an ad customer, also while the ad mark is still being saved", async () => {
+      expect(
+        await holdNoAdAutomatedSend(send({ contactInbox: fromAd() })),
+      ).toBe(false)
+
+      await resumeAfterAdArrival({
+        conversation: { id: "c1", workspaceId: afghan },
+        inboxId: "11828647525199594",
+        referral: { type: "ad", adId: "1" },
+      } as never)
+      expect(await willHoldNoAdAutomatedSend(send())).toBe(false)
+      expect(await holdNoAdAutomatedSend(send())).toBe(false)
+      expect(markPaidConversation).not.toHaveBeenCalled()
+    })
+
+    test("answers a customer Meta already reported as free", async () => {
+      await status(free)
+      expect(await holdNoAdAutomatedSend(send())).toBe(false)
+    })
+
+    test("leaves an imported customer unmarked", async () => {
+      const contactInbox = { ...hidden, lastIncomingMessageAt: hoursAgo(1) }
+      expect(await holdNoAdAutomatedSend(send({ contactInbox }))).toBe(true)
+      expect(markPaidConversation).not.toHaveBeenCalled()
+    })
+
+    test("changes nothing for a no-ad-stop workspace that is not listed", async () => {
+      vi.stubEnv("WA_NO_AD_PROBE_OFF_WORKSPACE_IDS", "999")
+      expect(await holdNoAdAutomatedSend(send())).toBe(false)
+      expect(redis.has("wa-price-probe:c1")).toBe(true)
+      expect(markPaidConversation).not.toHaveBeenCalled()
+    })
   })
 
   test("leaves a no-ad-stop workspace's flows to the price", () => {

@@ -239,6 +239,21 @@ export const isNoAdStopWorkspace = (workspaceId: string): boolean =>
     .filter(Boolean)
     .includes(String(workspaceId))
 
+/**
+ * Wesal: no-ad-stop workspaces that give up the probe too, because Meta bills it
+ * whenever the customer did not come from an ad. A customer without an ad mark
+ * is left to the team until an ad message arrives. Comma-separated workspace
+ * ids, read on each call like the lists above.
+ */
+const ENV_NO_AD_PROBE_OFF_WORKSPACE_IDS = "WA_NO_AD_PROBE_OFF_WORKSPACE_IDS"
+
+const isProbeOffWorkspace = (workspaceId: string): boolean =>
+  (process.env[ENV_NO_AD_PROBE_OFF_WORKSPACE_IDS] ?? "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean)
+    .includes(String(workspaceId))
+
 /** The contact inbox's last touch was a Meta ad (`ContactInbox.referral`). */
 export const hasAdReferral = (referral: unknown): boolean =>
   typeof referral === "object" &&
@@ -299,7 +314,8 @@ type NoAdStopProps = {
   now?: number
 }
 
-type NoAdVerdict = "send" | "stop" | "probe"
+/** `unproven`: only a probe could tell, and this workspace sends none. */
+type NoAdVerdict = "send" | "stop" | "probe" | "unproven"
 
 /** What is already known, without sending anything or waiting. */
 const judgeNoAdAutomatedSend = async (
@@ -352,15 +368,54 @@ const judgeNoAdAutomatedSend = async (
     return "send"
   }
   const lastIncomingAt = toTime(contactInbox.lastIncomingMessageAt)
-  return lastIncomingAt !== undefined && now - lastIncomingAt < LIVE_CUSTOMER_MS
-    ? "probe"
-    : "stop"
+  if (
+    lastIncomingAt === undefined ||
+    now - lastIncomingAt >= LIVE_CUSTOMER_MS
+  ) {
+    return "stop"
+  }
+  if (!isProbeOffWorkspace(props.workspaceId)) {
+    return "probe"
+  }
+  // The ad message can be in already while its referral is still being saved.
+  const adArrivedAt = await distributedStore.get<number>(
+    adArrivalKey(props.conversation.id),
+  )
+  return adArrivedAt === null ? "unproven" : "send"
 }
 
 /** True when a reply would certainly not go out; it claims no probe. */
 export const willHoldNoAdAutomatedSend = async (
   props: NoAdStopProps,
-): Promise<boolean> => (await judgeNoAdAutomatedSend(props)) === "stop"
+): Promise<boolean> => {
+  const verdict = await judgeNoAdAutomatedSend(props)
+  return verdict === "stop" || verdict === "unproven"
+}
+
+/**
+ * Stops the conversation the way a bill does, before anything is billed: the
+ * agent spends no points on replies that cannot go out, the team sees the
+ * customer as theirs, and `resumeAfterAdArrival` brings the bot back. Best
+ * effort: the message is held either way.
+ */
+const stopUnprovenConversation = async (props: {
+  workspaceId: string
+  conversationId: string
+}): Promise<void> => {
+  try {
+    if (await conversationService.markPaidConversation(props)) {
+      logger.info(
+        props,
+        "Stopped the bot for a WhatsApp customer without an ad mark: no probe",
+      )
+    }
+  } catch (error) {
+    logger.warn(
+      { err: error, ...props },
+      "Could not stop a WhatsApp customer without an ad mark",
+    )
+  }
+}
 
 /**
  * True when an automated WhatsApp message must not go out. Call it right
@@ -372,10 +427,17 @@ export const holdNoAdAutomatedSend = async (
   props: NoAdStopProps,
 ): Promise<boolean> => {
   const verdict = await judgeNoAdAutomatedSend(props)
+  const conversationId = props.conversation.id
+  if (verdict === "unproven") {
+    await stopUnprovenConversation({
+      workspaceId: props.workspaceId,
+      conversationId,
+    })
+    return true
+  }
   if (verdict !== "probe") {
     return verdict === "stop"
   }
-  const conversationId = props.conversation.id
   if (
     await distributedStore.claimKey(
       probeKey(conversationId),
