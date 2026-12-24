@@ -361,6 +361,56 @@ describe("replyByAI — first-output deadline", () => {
     )
   })
 
+  test("a reply that shows the model's thinking is withheld and the next model answers", async () => {
+    const thinking = "العميل سأل عن السعر.\nالتعليمات:\n- سطر واحد.\nسعره 50"
+    vi.mocked(streamText).mockImplementation(((args: StreamTextArgs) =>
+      answersAfter(
+        args,
+        args.model.modelId === "slow-model" ? thinking : "سعره 50",
+      )) as unknown as typeof streamText)
+    const [question] = baseProps.messages
+
+    const result = await replyByAI({
+      ...baseProps,
+      messages: [question, { role: "assistant", content: thinking }, question],
+    } as typeof baseProps)
+
+    expect(result).toMatchObject({ responded: true, modelId: "fast-model" })
+    expect(sendMessageAndWaitMock).toHaveBeenCalledTimes(1)
+    expect(sendMessageAndWaitMock).toHaveBeenCalledWith(
+      "conv-1",
+      "سعره 50",
+      undefined,
+    )
+    expect(usageMeteringReleaseMock).toHaveBeenCalledWith(
+      expect.objectContaining({ operationId: "op-slow-model" }),
+      expect.any(Error),
+    )
+    // An earlier leak in the conversation is not shown to the model again.
+    expect(vi.mocked(streamText).mock.calls[0]?.[0].messages).toEqual([
+      question,
+      question,
+    ])
+  })
+
+  test("the last model's text goes out as it is", async () => {
+    state.platformOverride = {
+      chatModel: "only-model",
+      fallbackModel: null,
+      location: "global",
+    }
+    vi.mocked(streamText).mockImplementation(((args: StreamTextArgs) =>
+      answersAfter(
+        args,
+        "العميل يسأل والوكيل يرد عليه",
+      )) as unknown as typeof streamText)
+
+    const result = await replyByAI(baseProps)
+
+    expect(result).toMatchObject({ responded: true, modelId: "only-model" })
+    expect(sendMessageAndWaitMock).toHaveBeenCalledTimes(1)
+  })
+
   test("the last model in the chain is never cut by the deadline", async () => {
     state.platformOverride = {
       chatModel: "only-model",

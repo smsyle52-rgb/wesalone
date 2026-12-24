@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   findOpenRouterKey: vi.fn(),
   getAIIntegrationInDB: vi.fn(),
   loggerError: vi.fn(),
+  loggerWarn: vi.fn(),
   openrouter: vi.fn(),
 }))
 
@@ -25,7 +26,11 @@ vi.mock("@chatbotx.io/business", () => ({
 }))
 vi.mock("../src/env", () => ({ env: mocks.env }))
 vi.mock("../src/lib/logger", () => ({
-  logger: { debug: vi.fn(), error: mocks.loggerError },
+  logger: {
+    debug: vi.fn(),
+    error: mocks.loggerError,
+    warn: mocks.loggerWarn,
+  },
 }))
 
 const {
@@ -38,6 +43,7 @@ const {
 } = await import("../src/lib/ai/reply-model")
 
 const GEMMA = "google/gemma-4-31b-it"
+const KEY = "sk-or-v1-test"
 const gemma = { provider: "openrouter" as const, model: GEMMA }
 const gemini = { provider: "gemini" as const, model: "gemini-3.7-flash" }
 const platform = { platformVertex: true as const, model: "gemini-3.8-flash" }
@@ -46,7 +52,7 @@ describe("a workspace on its own OpenRouter key", () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mocks.env.OWN_OPENROUTER_KEY_WORKSPACE_IDS = " 7, 8"
-    mocks.findOpenRouterKey.mockResolvedValue({ apiKey: "key", model: GEMMA })
+    mocks.findOpenRouterKey.mockResolvedValue({ apiKey: KEY, model: GEMMA })
     mocks.getAIIntegrationInDB.mockResolvedValue(undefined)
     mocks.openrouter.mockReturnValue((model: string) => `own:${model}`)
   })
@@ -68,11 +74,37 @@ describe("a workspace on its own OpenRouter key", () => {
     await expect(
       createReplyModel({ providerInfo: gemma, workspaceId: "7" }),
     ).resolves.toMatchObject({ model: `own:${GEMMA}` })
-    expect(mocks.openrouter).toHaveBeenCalledWith({ apiKey: "key" })
+    expect(mocks.openrouter).toHaveBeenCalledWith({ apiKey: KEY })
     await expect(createOwnKeyModel("7")).resolves.toEqual({
       id: GEMMA,
       model: `own:${GEMMA}`,
     })
+  })
+
+  test("accepts a key that was saved without its prefix", async () => {
+    const bareKey = "0f".repeat(32)
+    mocks.findOpenRouterKey.mockResolvedValue({
+      apiKey: ` ${bareKey} `,
+      model: GEMMA,
+    })
+
+    await createReplyModel({ providerInfo: gemma, workspaceId: "7" })
+    expect(mocks.openrouter).toHaveBeenCalledWith({
+      apiKey: `sk-or-v1-${bareKey}`,
+    })
+  })
+
+  test("never tries a key OpenRouter cannot take, nor logs it", async () => {
+    mocks.findOpenRouterKey.mockResolvedValue({
+      apiKey: "another-service",
+      model: GEMMA,
+    })
+
+    await expect(withOwnKeyModel("7", [gemini])).resolves.toEqual([gemini])
+    expect(mocks.loggerWarn).toHaveBeenCalledWith(
+      { workspaceId: "7", keyLength: 15 },
+      expect.any(String),
+    )
   })
 
   test("keeps a key saved for replies ahead of it", async () => {

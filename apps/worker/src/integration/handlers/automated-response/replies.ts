@@ -86,6 +86,7 @@ import { createMcpTokenResolver } from "../shared/resolve-mcp-token"
 import { resolveAdContextPrompt } from "./ad-context"
 import { correctCopiedPhoneNumbers } from "./copied-phone-numbers"
 import { triggerDefaultReplyFlow } from "./default-reply"
+import { showsThinking, withoutLeakedThinking } from "./leaked-thinking"
 import { handlePointsExhausted } from "./points-exhausted"
 import { handleRichAIReply } from "./rich-reply"
 import { createDocumentReaderExecutor } from "./system-tools/document-reader"
@@ -250,6 +251,9 @@ export async function replyByAI(
             firstOutputTimeoutMs: isLastCandidate
               ? 0
               : env.AI_REPLY_FIRST_OUTPUT_TIMEOUT_MS,
+            // The last model's text goes out as it is: a wrong alarm there
+            // would leave the customer without any answer.
+            withholdsThinking: !isLastCandidate,
           },
         )
       } catch (error) {
@@ -548,7 +552,8 @@ export async function generateAIReplyText(
         )
       }
       activeReservation = undefined
-      if (text) {
+      // A public comment never shows a model's thinking: the next model writes it.
+      if (text && !showsThinking(text)) {
         return {
           text,
           provider,
@@ -1002,7 +1007,7 @@ async function runAIReply(
   providerInfo: ReplyModelProviderInfo,
   abortSignal: AbortSignal,
   executedRuleIds: Set<string>,
-  options: { firstOutputTimeoutMs?: number } = {},
+  options: { firstOutputTimeoutMs?: number; withholdsThinking?: boolean } = {},
 ): Promise<null | ReplyByAIExecutionResult> {
   const { conversation, messages, aiAgent } = props
   const provider = getProviderName(providerInfo)
@@ -1235,7 +1240,7 @@ async function runAIReply(
       systemFunctionNames.imageReader in runtimeTools &&
       !honorsForcedToolChoice(provider)
     const { messages: modelMessages, removed: removedAssistantTurns } =
-      removeTrailingAssistantTurns(messages)
+      removeTrailingAssistantTurns(withoutLeakedThinking(messages))
     if (removedAssistantTurns > 0) {
       logger.warn(
         {
@@ -1505,11 +1510,16 @@ async function runAIReply(
     // Mixed voice mode: the reply is held until the stream ends, when the
     // agent's choice (voice or text) is known.
     const heldParts: string[] = []
-    const { messageCount, fullText } = await processStreamingText(
+    const sentParts: string[] = []
+    let showedThinking = false
+    let { messageCount, fullText } = await processStreamingText(
       toStepSeparatedTextStream(replyStream),
-      async (_segment, parts) => {
+      async (segment, parts) => {
+        if (options.withholdsThinking && showsThinking(segment)) {
+          showedThinking = true
+        }
         // A voice reply is sent whole once the stream ends (below).
-        if (directSendTracker.sent || props.voiceReply) {
+        if (directSendTracker.sent || showedThinking || props.voiceReply) {
           return
         }
         if (props.voiceChoice) {
@@ -1528,6 +1538,7 @@ async function runAIReply(
             text,
             consumeTrackingContext(trackingContextRef),
           )
+          sentParts.push(text)
         }
       },
       { sendParts: true },
@@ -1549,6 +1560,23 @@ async function runAIReply(
     if (deadline.timedOut() && messageCount === 0 && !directSendTracker.sent) {
       await handOffAfterFirstOutputTimeout()
       return null
+    }
+
+    // The model wrote its thinking into the answer. Only what went out before
+    // it counts as the reply; with nothing sent, the next model answers.
+    if (showedThinking && !directSendTracker.sent) {
+      messageCount = sentParts.length
+      fullText = sentParts.join("\n\n")
+      streamFailed = messageCount === 0
+      logger.warn(
+        {
+          provider,
+          modelId: selectedModelId,
+          conversationId: conversation.id,
+          workspaceId: conversation.workspaceId,
+        },
+        "[automated-response] withheld a reply that showed the model's thinking",
+      )
     }
 
     if (
