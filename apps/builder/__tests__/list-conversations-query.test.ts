@@ -157,7 +157,10 @@ describe("listConversations / findConversation last-message sinceTime", () => {
     }
     mocks.findWithFullRelations.mockResolvedValue(conversation)
 
-    await findConversation({ id: "conv-comment", workspaceId: "ws-1" })
+    await findConversation(
+      { id: "conv-comment", workspaceId: "ws-1" },
+      { includeEmailAndPhone: true },
+    )
 
     expect(mocks.repo.findLastByConversation).toHaveBeenCalledWith(
       "conv-comment",
@@ -327,10 +330,10 @@ describe("listConversations / findConversation attachment count", () => {
         contact: null,
       })
 
-      const result = await findConversation({
-        id: "conv-1",
-        workspaceId: "ws-1",
-      })
+      const result = await findConversation(
+        { id: "conv-1", workspaceId: "ws-1" },
+        { includeEmailAndPhone: true },
+      )
 
       expect(result.data.recentParticipants.map((p) => p.userId)).toEqual([
         "u-1",
@@ -350,7 +353,10 @@ describe("listConversations / findConversation attachment count", () => {
     }
     mocks.findWithFullRelations.mockResolvedValue(conversation)
 
-    await findConversation({ id: "conv-1", workspaceId: "ws-1" })
+    await findConversation(
+      { id: "conv-1", workspaceId: "ws-1" },
+      { includeEmailAndPhone: true },
+    )
 
     expect(mocks.repo.findLastByConversation).toHaveBeenCalledWith(
       "conv-1",
@@ -625,7 +631,7 @@ describe("listConversations / findConversation attachment count", () => {
 
     const result = await findConversation(
       { id: "conv-1", workspaceId: "ws-1" },
-      { publicUrls: true },
+      { includeEmailAndPhone: true, publicUrls: true },
     )
 
     expect(result.data.contact?.avatar).toBe(

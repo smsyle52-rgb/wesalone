@@ -61,6 +61,7 @@ import type { ContactInboxResource } from "../contact-inboxes/schema/resource"
 import { ContactCustomFieldManage } from "../custom-fields/contact-custom-field-manage"
 import { formatCustomFieldDisplayValue } from "../custom-fields/lib/format-custom-field-display-value"
 import { customFieldIconsMap } from "../custom-fields/provider/custom-field-hook"
+import { useCanViewEmailAndPhone } from "../workspace-members/provider/member-permissions-context"
 import { useTimeDisplayFormat } from "../workspaces/provider/workspace-display-settings-provider"
 import { MessagingWindowRow } from "./components/messaging-window-row"
 import { EditContactField } from "./edit-contact-field"
@@ -353,6 +354,9 @@ export const ContactDetail = ({
   )
 
   const workspaceId = useWorkspaceId()
+  // Without it the email and phone rows are left out: their values arrive
+  // blank, and a blank row would invite the member to overwrite the real one.
+  const canViewEmailAndPhone = useCanViewEmailAndPhone()
   const { conversations, updateContact } = useChatStore((state) => state)
   const avatarUrl = useAvatarUrl(contact)
   const [timezone, setTimezone] = useState("UTC")
@@ -624,13 +628,17 @@ export const ContactDetail = ({
             options: timezoneOptions,
             type: "shortText",
           },
-          {
-            key: "email",
-            icon: AtSignIcon,
-            label: t("fields.email.label"),
-            value: conversation.contact.email,
-            type: "shortText",
-          },
+          ...(canViewEmailAndPhone
+            ? [
+                {
+                  key: "email",
+                  icon: AtSignIcon,
+                  label: t("fields.email.label"),
+                  value: conversation.contact.email,
+                  type: "shortText" as const,
+                },
+              ]
+            : []),
           {
             key: "firstName",
             icon: TextIcon,
@@ -645,13 +653,17 @@ export const ContactDetail = ({
             value: conversation.contact.lastName,
             type: "shortText",
           },
-          {
-            key: "phoneNumber",
-            icon: PhoneIcon,
-            label: t("fields.phoneNumber.label"),
-            value: conversation.contact.phoneNumber,
-            type: "shortText",
-          },
+          ...(canViewEmailAndPhone
+            ? [
+                {
+                  key: "phoneNumber",
+                  icon: PhoneIcon,
+                  label: t("fields.phoneNumber.label"),
+                  value: conversation.contact.phoneNumber,
+                  type: "shortText" as const,
+                },
+              ]
+            : []),
         ]
 
         for (const contactCustomField of contact?.customFields ?? []) {
@@ -702,6 +714,7 @@ export const ContactDetail = ({
     formatDatetime,
     t,
     formatNumber,
+    canViewEmailAndPhone,
   ])
 
   return contact ? (

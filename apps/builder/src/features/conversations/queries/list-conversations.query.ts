@@ -5,6 +5,7 @@ import {
   tagService,
 } from "@chatbotx.io/business"
 import { resolveAdReferral } from "@chatbotx.io/business/ads-conversion/channel-fields"
+import { maskContactEmailAndPhone } from "@chatbotx.io/business/contact-utils"
 import { notFoundException } from "@chatbotx.io/business/errors"
 import { resolveGoogleAdsClick } from "@chatbotx.io/business/google-ads/click-fields"
 import {
@@ -20,6 +21,7 @@ import type {
 } from "@chatbotx.io/database/types"
 import { resolveConversationMessagingWindow } from "@chatbotx.io/sdk"
 import { zodBigintAsString } from "@chatbotx.io/utils"
+import { sourceIdRevealsEmailOrPhone } from "@chatbotx.io/utils/contact-identifier"
 import { inboxStatuses } from "@chatbotx.io/utils/conversation"
 import { endOfHour } from "date-fns"
 import z from "zod"
@@ -67,6 +69,7 @@ const resolveContactInboxMessagingWindow = (
 const mapConversationContactInbox = (
   contactInbox: ContactInboxOperationalModel & { inbox: InboxModel },
   conversationSourceId: string | null,
+  includeEmailAndPhone: boolean,
 ) => ({
   messagingWindow: resolveContactInboxMessagingWindow(
     contactInbox,
@@ -77,7 +80,12 @@ const mapConversationContactInbox = (
   inboxId: contactInbox.inboxId,
   channel: contactInbox.channel,
   source: contactInbox.source,
-  sourceId: contactInbox.sourceId,
+  // A WhatsApp contact's id is their phone number: blank for a member who may
+  // not see it, which also drops the id row from the contact panel.
+  sourceId:
+    includeEmailAndPhone || !sourceIdRevealsEmailOrPhone(contactInbox.channel)
+      ? contactInbox.sourceId
+      : "",
   sourceUserId: contactInbox.sourceUserId,
   sourceUsername: contactInbox.sourceUsername,
   followsBusiness: contactInbox.followsBusiness,
@@ -93,9 +101,14 @@ const mapConversationContactInboxes = (
     inbox: InboxModel
   })[],
   conversationSourceId: string | null,
+  includeEmailAndPhone: boolean,
 ): ConversationContactInboxResource[] =>
   contactInboxes.map((contactInbox) => ({
-    ...mapConversationContactInbox(contactInbox, conversationSourceId),
+    ...mapConversationContactInbox(
+      contactInbox,
+      conversationSourceId,
+      includeEmailAndPhone,
+    ),
     inbox: {
       name: contactInbox.inbox.name,
       status: inboxStatuses.safeParse(contactInbox.inbox.status).data ?? null,
@@ -118,9 +131,14 @@ const mapCompactConversationContactInboxes = (
     inbox: InboxModel
   })[],
   conversationSourceId: string | null,
+  includeEmailAndPhone: boolean,
 ): ConversationCompactContactInboxResource[] =>
   contactInboxes.map((contactInbox) => ({
-    ...mapConversationContactInbox(contactInbox, conversationSourceId),
+    ...mapConversationContactInbox(
+      contactInbox,
+      conversationSourceId,
+      includeEmailAndPhone,
+    ),
     inbox: {
       id: contactInbox.inbox.id,
       name: contactInbox.inbox.name,
@@ -167,7 +185,8 @@ const loadTagPreviews = async (
 }
 
 /**
- * Resolves a conversation's contact avatar. One contact often shows up in
+ * Resolves a conversation's contact avatar, and hides the contact's email and
+ * phone from a member who may not see them. One contact often shows up in
  * several conversations of a page (a DM plus its comment threads); the avatar
  * for the same contact and contact inboxes is resolved once and shared, not
  * once per conversation.
@@ -176,9 +195,17 @@ const createConversationContactResolver = (
   workspaceId: string,
   finalize: AvatarFinalizer,
   tagPreviews: ReadonlyMap<string, ContactTagPreview>,
+  includeEmailAndPhone: boolean,
 ) => {
   const avatars = new Map<string, Promise<string | null>>()
-  return async <T extends { id: string; avatar: string | null }>(
+  return async <
+    T extends {
+      id: string
+      avatar: string | null
+      email: string | null
+      phoneNumber: string | null
+    },
+  >(
     contact: T | null,
     contactInboxes: readonly ConversationContactInbox[],
   ): Promise<(T & ContactTagPreview) | null> => {
@@ -195,7 +222,7 @@ const createConversationContactResolver = (
       avatars.set(key, avatar)
     }
     return {
-      ...contact,
+      ...(includeEmailAndPhone ? contact : maskContactEmailAndPhone(contact)),
       avatar: await avatar,
       ...(tagPreviews.get(contact.id) ?? NO_TAGS),
     }
@@ -304,6 +331,7 @@ export async function listConversations(
     workspaceId,
     createAvatarFinalizer(workspaceId, { publicUrls: access.publicUrls }),
     tagPreviews,
+    access.includeEmailAndPhone,
   )
 
   const lastMessagesByConversationId = new Map(
@@ -342,6 +370,7 @@ export async function listConversations(
             contactInboxes: mapCompactConversationContactInboxes(
               c.contactInboxes,
               c.sourceId,
+              access.includeEmailAndPhone,
             ),
             assignedUser: c.assignedUser ?? null,
             assignedInboxTeam: c.assignedInboxTeam ?? null,
@@ -363,6 +392,7 @@ export async function listConversations(
           contactInboxes: mapConversationContactInboxes(
             c.contactInboxes,
             c.sourceId,
+            access.includeEmailAndPhone,
           ),
           assignedUser: c.assignedUser ?? null,
           assignedInboxTeam: c.assignedInboxTeam ?? null,
@@ -379,10 +409,12 @@ export async function listConversations(
 export const findConversation = async (
   input: FindConversationRequest,
   access: {
+    /** Required, so a caller cannot forget to hide them from a member. */
+    includeEmailAndPhone: boolean
     /** Set for "assigned contacts only" members (Wesal One). */
     assignee?: ConversationAssigneeScope
     publicUrls?: boolean
-  } = {},
+  },
 ): Promise<FindConversationResponse> => {
   const conversation = await conversationService.findWithFullRelations({
     where: access.assignee
@@ -420,10 +452,12 @@ export const findConversation = async (
         input.workspaceId,
         createAvatarFinalizer(input.workspaceId, access),
         tagPreviews,
+        access.includeEmailAndPhone,
       )(conversation.contact, conversation.contactInboxes),
       contactInboxes: mapConversationContactInboxes(
         conversation.contactInboxes,
         conversation.sourceId,
+        access.includeEmailAndPhone,
       ),
       messages: lastMessages.length > 0 ? [lastMessages[0]] : [],
     },

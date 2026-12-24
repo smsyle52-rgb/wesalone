@@ -293,7 +293,10 @@ describe("public list queries never depend on a session", () => {
       "../src/features/conversations/queries/list-conversations.query"
     )
     await expect(
-      findConversation({ workspaceId: "ws-1", id: "conv-1" }),
+      findConversation(
+        { workspaceId: "ws-1", id: "conv-1" },
+        { includeEmailAndPhone: true },
+      ),
     ).resolves.toBeDefined()
     expect(mocks.assertCurrentUserCanAccessChatbot).not.toHaveBeenCalled()
   })

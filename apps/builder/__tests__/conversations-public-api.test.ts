@@ -127,7 +127,7 @@ describe("GET /v1/conversations/{id}", () => {
 
     expect(findConversation).toHaveBeenCalledWith(
       { id: "1", workspaceId: "ws-1" },
-      { publicUrls: true },
+      { includeEmailAndPhone: true, publicUrls: true },
     )
     expect(result).toEqual({ data: { id: "1" } })
   })

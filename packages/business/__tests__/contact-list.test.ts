@@ -164,9 +164,10 @@ describe("contactService.list", () => {
       projection: "table",
     })
 
-    // The name fallback must never reveal what the member may not see.
+    // The name fallback must never reveal what the member may not see: a
+    // nameless contact shows as the last digits of its number, not the number.
     expect(result.data).toEqual([
-      { ...rows[0], email: null, phoneNumber: null },
+      { ...rows[0], email: null, phoneNumber: null, fullName: "•••6550" },
     ])
     expect(contactRepository.buildListWhere).toHaveBeenCalledWith(
       expect.objectContaining({

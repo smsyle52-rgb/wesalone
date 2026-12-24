@@ -116,7 +116,12 @@ export const conversationsAuthenticatedAPI = {
         userId: context.user.id,
         permissions: context.workspaceMember.permissions,
       })
-      return await findConversation(input, { assignee })
+      return await findConversation(input, {
+        includeEmailAndPhone: canViewContactEmailAndPhone(
+          context.workspaceMember.permissions,
+        ),
+        assignee,
+      })
     }),
 
   listParticipantsAuthenticatedAPI: authorizedAPI

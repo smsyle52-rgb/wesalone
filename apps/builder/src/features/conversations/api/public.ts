@@ -29,6 +29,7 @@ import { cursorPaginationRequest } from "@/lib/pagination"
 import {
   assertConversationAccessForCaller,
   conversationScopeForCaller,
+  type MemberScopeContext,
   maskContactForCaller,
 } from "@/lib/public-api/member-scope"
 import { workspaceTokenAuthAPIForScope } from "@/orpc"
@@ -55,6 +56,12 @@ import {
 } from "../schema/resource"
 
 const workspaceTokenAuthAPI = workspaceTokenAuthAPIForScope("inbox")
+
+/** Workspace tokens see everything; a mobile (member) caller needs the permission. */
+const callerSeesEmailAndPhone = ({ member }: MemberScopeContext): boolean =>
+  !member ||
+  member.permissions.emailAndPhone === true ||
+  member.permissions.superAdmin === true
 
 // English copy for the shared UI error mapper (the builder passes its i18n).
 const THREAD_CONTROL_ERROR_COPY = {
@@ -169,10 +176,7 @@ export const conversationsPublicRouter = {
       const access = await conversationScopeForCaller(context)
       const { view, ...request } = input
       const listAccess = {
-        includeEmailAndPhone:
-          !context.member ||
-          context.member.permissions.emailAndPhone === true ||
-          context.member.permissions.superAdmin === true,
+        includeEmailAndPhone: callerSeesEmailAndPhone(context),
         scopeWhere: conversationMemberScope.where(access),
         // No client-side storage resolver on API callers: return full URLs.
         publicUrls: true,
@@ -240,7 +244,10 @@ export const conversationsPublicRouter = {
           id: input.id,
           workspaceId: context.workspace.id,
         },
-        { publicUrls: true },
+        {
+          includeEmailAndPhone: callerSeesEmailAndPhone(context),
+          publicUrls: true,
+        },
       )
       return {
         ...result,

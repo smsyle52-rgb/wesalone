@@ -218,7 +218,10 @@ describe("listConversations / findConversation adReferral mapping", () => {
     }
     mocks.findWithFullRelations.mockResolvedValue(conversation)
 
-    const result = await findConversation({ id: "conv-1", workspaceId: "ws-1" })
+    const result = await findConversation(
+      { id: "conv-1", workspaceId: "ws-1" },
+      { includeEmailAndPhone: true },
+    )
 
     const mappedContactInboxes = result.data.contactInboxes
     expect(mappedContactInboxes[0]?.adReferral).toEqual({
@@ -239,7 +242,10 @@ describe("listConversations / findConversation adReferral mapping", () => {
     }
     mocks.findWithFullRelations.mockResolvedValue(conversation)
 
-    const result = await findConversation({ id: "conv-1", workspaceId: "ws-1" })
+    const result = await findConversation(
+      { id: "conv-1", workspaceId: "ws-1" },
+      { includeEmailAndPhone: true },
+    )
 
     const mappedContactInbox = result.data.contactInboxes[0]
     expect(mappedContactInbox).not.toHaveProperty("referral")
@@ -272,10 +278,10 @@ describe("listConversations / findConversation adReferral mapping", () => {
       contactInboxes: [adAttributedContactInbox],
     }
     mocks.findWithFullRelations.mockResolvedValue(findConversationRow)
-    const findResult = await findConversation({
-      id: "conv-1",
-      workspaceId: "ws-1",
-    })
+    const findResult = await findConversation(
+      { id: "conv-1", workspaceId: "ws-1" },
+      { includeEmailAndPhone: true },
+    )
 
     expect(
       Object.keys(listResult.data[0]?.contactInboxes[0] ?? {}).sort(),
@@ -320,7 +326,10 @@ describe("listConversations / findConversation googleAdsClick mapping", () => {
       { workspaceId: "ws-1" },
       { includeEmailAndPhone: true },
     )
-    const found = await findConversation({ id: "conv-1", workspaceId: "ws-1" })
+    const found = await findConversation(
+      { id: "conv-1", workspaceId: "ws-1" },
+      { includeEmailAndPhone: true },
+    )
 
     for (const inboxes of [
       listed.data[0]?.contactInboxes ?? [],

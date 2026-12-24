@@ -190,7 +190,13 @@ const loadInitialState = async ({
     },
   )
   const findConversationPromise = conversationId
-    ? findConversation({ workspaceId, id: conversationId }, { assignee })
+    ? findConversation(
+        { workspaceId, id: conversationId },
+        {
+          includeEmailAndPhone: contactPermissionScope.canViewEmailAndPhone,
+          assignee,
+        },
+      )
     : null
 
   const activeConversationPromise: Promise<ListConversationItemResource | null> =

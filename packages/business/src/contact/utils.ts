@@ -1,4 +1,8 @@
 import { encryptedDataSchema, encryptUtils } from "@chatbotx.io/encryption"
+import {
+  REDACTED_PHONE_NUMBER,
+  redactPhoneNumbers,
+} from "@chatbotx.io/utils/has-phone-number"
 import { z } from "zod"
 import { notFoundException } from "../errors"
 
@@ -76,12 +80,32 @@ export async function verifyUnsubscribeToken(
   return payload
 }
 
+const CONTACT_NAME_FIELDS = ["fullName", "firstName", "lastName"] as const
+/** Enough of a hidden number to tell two nameless customers apart, too little to call one. */
+const VISIBLE_PHONE_DIGITS = 4
+
+/**
+ * Hides a contact's email and phone from a member who may not see them. Imported
+ * WhatsApp customers often have no name, or their number as the name: a phone
+ * number inside a name is masked too, and a contact left without any name shows
+ * as the last digits of its number, so a list of them stays usable.
+ */
 export function maskContactEmailAndPhone<
   TContact extends { email: string | null; phoneNumber: string | null },
 >(contact: TContact): TContact {
-  return {
-    ...contact,
-    email: null,
-    phoneNumber: null,
+  const masked: TContact = { ...contact, email: null, phoneNumber: null }
+  const names = masked as Partial<
+    Record<(typeof CONTACT_NAME_FIELDS)[number], string | null>
+  >
+  for (const field of CONTACT_NAME_FIELDS) {
+    const name = names[field]
+    if (name) {
+      names[field] = redactPhoneNumbers(name)
+    }
   }
+  const visibleName = names.fullName?.replace(REDACTED_PHONE_NUMBER, "").trim()
+  if ("fullName" in masked && !visibleName && contact.phoneNumber) {
+    names.fullName = `${REDACTED_PHONE_NUMBER}${contact.phoneNumber.slice(-VISIBLE_PHONE_DIGITS)}`
+  }
+  return masked
 }

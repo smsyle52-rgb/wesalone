@@ -78,6 +78,8 @@ type ContactIdentityKind = {
   excludesSourceUserIdKeyedRows?: true
   /** The identifier is the contact's phone number, so it needs phone access. */
   revealsPhoneNumber?: true
+  /** The identifier is the contact's email address, so it needs email access. */
+  revealsEmail?: true
   /**
    * The sender chooses the id, so it may contain commas or semicolons: a pasted
    * list of them is split on line breaks only.
@@ -213,13 +215,31 @@ export const CHANNEL_CONTACT_IDENTITIES: Record<
     ),
   },
   smtp: {
-    sourceId: asSentIdentity("fields.email.label", null, "ada@example.com"),
+    sourceId: {
+      ...asSentIdentity("fields.email.label", null, "ada@example.com"),
+      revealsEmail: true,
+    },
   },
   // Keyed by the caller's E.164 number, as sent.
   voice: {
-    sourceId: asSentIdentity("fields.phone.label", null, "+14155550123"),
+    sourceId: {
+      ...asSentIdentity("fields.phone.label", null, "+14155550123"),
+      revealsPhoneNumber: true,
+    },
   },
   omnichannel: { sourceId: null },
+}
+
+/**
+ * Whether a channel's `ContactInbox.sourceId` is itself the contact's phone
+ * number or email address, so showing it needs the same permission as those.
+ */
+export const sourceIdRevealsEmailOrPhone = (channel: string): boolean => {
+  const parsed = channelTypes.safeParse(channel)
+  const identity = parsed.success
+    ? CHANNEL_CONTACT_IDENTITIES[parsed.data].sourceId
+    : null
+  return Boolean(identity?.revealsPhoneNumber || identity?.revealsEmail)
 }
 
 export const isContactIdentifierFilterField = (

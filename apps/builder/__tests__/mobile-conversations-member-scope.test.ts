@@ -393,6 +393,10 @@ describe("conversations.get for a mobile member", () => {
       email: null,
       phoneNumber: null,
     })
+    expect(findConversation).toHaveBeenLastCalledWith(expect.anything(), {
+      includeEmailAndPhone: false,
+      publicUrls: true,
+    })
   })
 
   test("an agent with full chat access sees any conversation; a token is unaffected", async () => {

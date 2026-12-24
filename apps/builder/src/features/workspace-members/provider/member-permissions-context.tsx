@@ -2,7 +2,10 @@
 
 import type { WorkspaceMemberPermissions } from "@chatbotx.io/database/partials"
 import { createContext, type ReactNode, useContext } from "react"
-import { canAssignConversations } from "@/lib/auth/permission-routes"
+import {
+  canAssignConversations,
+  hasWorkspacePermission,
+} from "@/lib/auth/permission-routes"
 
 /**
  * The signed-in member's permissions for the current workspace, set once by
@@ -30,4 +33,12 @@ export function MemberPermissionsProvider({
 export function useCanAssignConversations(): boolean {
   const permissions = useContext(MemberPermissionsContext)
   return permissions ? canAssignConversations(permissions) : true
+}
+
+/** Whether the current member may see contacts' email and phone. */
+export function useCanViewEmailAndPhone(): boolean {
+  const permissions = useContext(MemberPermissionsContext)
+  return permissions
+    ? hasWorkspacePermission(permissions, "emailAndPhone")
+    : true
 }

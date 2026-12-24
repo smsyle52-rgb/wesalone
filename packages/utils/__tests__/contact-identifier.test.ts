@@ -8,6 +8,7 @@ import {
   MAX_CONTACT_IDENTIFIER_LENGTH,
   normalizeContactIdentifierInput,
   normalizeContactIdentity,
+  sourceIdRevealsEmailOrPhone,
 } from "../src/contact-identifier"
 
 describe("contact identifier registry", () => {
@@ -172,5 +173,25 @@ describe("getExactMatchField", () => {
     }
     expect(getExactMatchField("email")).toBeUndefined()
     expect(getExactMatchField("toString")).toBeUndefined()
+  })
+})
+
+describe("sourceIdRevealsEmailOrPhone", () => {
+  test.each([
+    "whatsapp",
+    "voice",
+    "smtp",
+  ])("%s ids are the phone or email itself", (channel) => {
+    expect(sourceIdRevealsEmailOrPhone(channel)).toBe(true)
+  })
+
+  test.each([
+    "messenger",
+    "instagram",
+    "webchat",
+    "omnichannel",
+    "unknown",
+  ])("%s ids are not", (channel) => {
+    expect(sourceIdRevealsEmailOrPhone(channel)).toBe(false)
   })
 })

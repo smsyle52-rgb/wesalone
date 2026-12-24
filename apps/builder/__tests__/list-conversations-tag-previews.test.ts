@@ -149,10 +149,10 @@ describe("conversation contact tag previews", () => {
       ]),
     )
 
-    const { data } = await findConversation({
-      id: "conv-1",
-      workspaceId: "ws-1",
-    })
+    const { data } = await findConversation(
+      { id: "conv-1", workspaceId: "ws-1" },
+      { includeEmailAndPhone: true },
+    )
 
     expect(mocks.listTagPreviewsByContactIds).toHaveBeenCalledWith({
       workspaceId: "ws-1",

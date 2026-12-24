@@ -106,7 +106,10 @@ describe("conversation contact inbox profile facts", () => {
       { workspaceId: "ws-1" },
       { includeEmailAndPhone: true },
     )
-    const found = await findConversation({ id: "conv-1", workspaceId: "ws-1" })
+    const found = await findConversation(
+      { id: "conv-1", workspaceId: "ws-1" },
+      { includeEmailAndPhone: true },
+    )
 
     for (const contactInbox of [
       list.data[0]?.contactInboxes[0],
