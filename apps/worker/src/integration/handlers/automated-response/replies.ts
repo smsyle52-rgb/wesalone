@@ -83,6 +83,7 @@ import { logProviderAttempt } from "../shared/provider-attempt-logger"
 import { reserveUsageOrUnmetered } from "../shared/reserve-usage"
 import { createMcpTokenResolver } from "../shared/resolve-mcp-token"
 import { resolveAdContextPrompt } from "./ad-context"
+import { correctCopiedPhoneNumbers } from "./copied-phone-numbers"
 import { triggerDefaultReplyFlow } from "./default-reply"
 import { handlePointsExhausted } from "./points-exhausted"
 import { handleRichAIReply } from "./rich-reply"
@@ -491,7 +492,12 @@ export async function generateAIReplyText(
       const { fullText } = await processStreamingText(
         // Not `textStream`: it drops error parts, and the SDK swallows the
         // `onError` rethrow, so a failed call would read as an empty reply.
-        toStepSeparatedTextStream(result.stream),
+        toStepSeparatedTextStream(
+          correctCopiedPhoneNumbers(result.stream, {
+            instructions: systemPrompt,
+            messages: modelMessages,
+          }),
+        ),
         async () => {
           // generate-only: never send
         },
@@ -1339,6 +1345,22 @@ async function runAIReply(
       },
     })
 
+    const replyStream = correctCopiedPhoneNumbers(result.stream, {
+      instructions: promptBase,
+      messages: modelMessages,
+      onCorrected: () => {
+        logger.info(
+          {
+            workspaceId: conversation.workspaceId,
+            conversationId: conversation.id,
+            provider,
+            modelId: selectedModelId,
+          },
+          "[automated-response] corrected a phone number the model copied wrong",
+        )
+      },
+    })
+
     let streamFailed = false
     const buildToolStats = () => ({
       actionToolAvailable: Boolean(actionRules?.length),
@@ -1437,7 +1459,7 @@ async function runAIReply(
         props,
         // Rich mode parses one JSON document: drop prose written before a tool
         // call (`textStream` would glue it to the JSON and fail the parse).
-        textStream: toFinalStepTextStream(result.stream),
+        textStream: toFinalStepTextStream(replyStream),
         directSendTracker,
         provider,
         modelId: selectedModelId,
@@ -1462,7 +1484,7 @@ async function runAIReply(
     // agent's choice (voice or text) is known.
     const heldParts: string[] = []
     const { messageCount, fullText } = await processStreamingText(
-      toStepSeparatedTextStream(result.stream),
+      toStepSeparatedTextStream(replyStream),
       async (_segment, parts) => {
         // A voice reply is sent whole once the stream ends (below).
         if (directSendTracker.sent || props.voiceReply) {
