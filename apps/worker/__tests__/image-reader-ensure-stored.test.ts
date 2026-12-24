@@ -40,11 +40,14 @@ vi.mock("@chatbotx.io/business", () => ({
 }))
 vi.mock("../src/lib/ai/reply-model", () => ({
   getProviderName: () => "provider",
+  isMerchantKeyProvider: ({ provider }: { provider?: string }) =>
+    provider === "openrouter",
 }))
 vi.mock("../src/lib/logger", () => ({
   logger: { error: mocks.loggerError, warn: vi.fn(), info: vi.fn() },
 }))
 
+const { usageMeteringService } = await import("@chatbotx.io/business")
 const { createImageReaderExecutor } = await import(
   "../src/integration/handlers/automated-response/system-tools/image-reader"
 )
@@ -60,11 +63,11 @@ const attachment = {
 
 const context = { workspaceId: "ws-1", conversationId: "conv-1" }
 
-const run = () =>
+const run = (providerInfo: object = {}) =>
   createImageReaderExecutor({
     fileOnlyTrigger: false,
     modelId: "model",
-    providerInfo: {} as never,
+    providerInfo: providerInfo as never,
   })({ query: "what is it?" } as never, context as never)
 
 describe("image reader — ensure stored", () => {
@@ -101,6 +104,22 @@ describe("image reader — ensure stored", () => {
       },
       expect.anything(),
     )
+  })
+
+  it("takes no points for an image read on the workspace's own key", async () => {
+    mocks.ensureAttachmentStored.mockResolvedValue({
+      originPath: "workspace/messenger/ws-1/int-1/2026/10/14/abc.jpg",
+    })
+
+    await expect(run({ provider: "openrouter" })).resolves.toContain(
+      "a red car",
+    )
+    expect(usageMeteringService.reserve).not.toHaveBeenCalled()
+    expect(usageMeteringService.settleLanguage).not.toHaveBeenCalled()
+
+    await run()
+    expect(usageMeteringService.reserve).toHaveBeenCalledTimes(1)
+    expect(usageMeteringService.settleLanguage).toHaveBeenCalledTimes(1)
   })
 
   it("keeps the row's own metadata when the key was already stored", async () => {

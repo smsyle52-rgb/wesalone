@@ -25,6 +25,7 @@ import { normalizeError } from "universal-error-normalizer"
 import { env } from "../../../../env"
 import {
   getProviderName,
+  isMerchantKeyProvider,
   type ReplyModelProviderInfo,
 } from "../../../../lib/ai/reply-model"
 import { logger } from "../../../../lib/logger"
@@ -319,17 +320,20 @@ export function createImageReaderExecutor(options: {
           .update(`${args.query}:${args.imageContext ?? ""}`)
           .digest("hex")
           .slice(0, 16)
-        reservation = await usageMeteringService.reserve({
-          workspaceId: context.workspaceId,
-          operationId: `image-reader:${context.conversationId}:${options.triggerMessageId ?? attachment.id}:${attachment.id}:${queryHash}`,
-          category: "image_analysis",
-          provider: getProviderName(options.providerInfo),
-          model: options.modelId,
-          metadata: {
-            conversationId: context.conversationId,
-            attachmentId: attachment.id,
-          },
-        })
+        // The merchant pays OpenRouter directly for this model: no points.
+        reservation = isMerchantKeyProvider(options.providerInfo)
+          ? undefined
+          : await usageMeteringService.reserve({
+              workspaceId: context.workspaceId,
+              operationId: `image-reader:${context.conversationId}:${options.triggerMessageId ?? attachment.id}:${attachment.id}:${queryHash}`,
+              category: "image_analysis",
+              provider: getProviderName(options.providerInfo),
+              model: options.modelId,
+              metadata: {
+                conversationId: context.conversationId,
+                attachmentId: attachment.id,
+              },
+            })
 
         const job = await heavyQueue.add(
           HeavyJobAction.analyzeImage,
@@ -372,13 +376,15 @@ export function createImageReaderExecutor(options: {
         const analysis = result.analysis.trim()
         // The model ran in the heavy worker; it reports the tokens back so the
         // merchant is billed here, where the reservation lives.
-        await usageMeteringService.settleLanguage(reservation, {
-          inputTokens: result.usage?.inputTokens,
-          outputTokens: result.usage?.outputTokens,
-          cachedInputTokens: result.usage?.cachedInputTokens,
-          reasoningTokens: result.usage?.reasoningTokens,
-        })
-        reservation = undefined
+        if (reservation) {
+          await usageMeteringService.settleLanguage(reservation, {
+            inputTokens: result.usage?.inputTokens,
+            outputTokens: result.usage?.outputTokens,
+            cachedInputTokens: result.usage?.cachedInputTokens,
+            reasoningTokens: result.usage?.reasoningTokens,
+          })
+          reservation = undefined
+        }
         if (!analysis) {
           return { ok: false, message: copy.emptyAnalysis }
         }

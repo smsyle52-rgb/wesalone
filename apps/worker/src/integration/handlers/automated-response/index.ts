@@ -33,6 +33,7 @@ import type { AIJobProcessAutomatedResponse } from "@chatbotx.io/worker-config"
 import type { ModelMessage } from "ai"
 import { normalizeError } from "universal-error-normalizer"
 import { sendTypingToChannel } from "../../../chat/handlers/send-message"
+import { createOwnKeyModel } from "../../../lib/ai/reply-model"
 import { detectConversationAndContactInbox } from "../../../lib/db"
 import { isBotMessageQuotaReached } from "../../../lib/is-bot-message-quota-reached"
 import { logger } from "../../../lib/logger"
@@ -449,6 +450,7 @@ export async function processAutomatedResponse(
       workspaceId: conversation.workspaceId,
       conversationId: conversation.id,
       preferredModels: aiAgentModels,
+      firstSummaryModel: await createOwnKeyModel(conversation.workspaceId),
     })
     const markerMessageId =
       aiContext?.markerMessageId ??

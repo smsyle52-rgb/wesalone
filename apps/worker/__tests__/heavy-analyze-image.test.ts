@@ -36,6 +36,8 @@ vi.mock("../src/env", () => ({
 }))
 vi.mock("../src/lib/ai/reply-model", () => ({
   createReplyModel: mocks.createReplyModel,
+  isMerchantKeyProvider: ({ provider }: { provider?: string }) =>
+    provider === "openrouter",
 }))
 vi.mock("../src/lib/logger", () => ({
   logger: { warn: vi.fn() },
@@ -104,6 +106,26 @@ describe("analyzeImage", () => {
       mocks.generateText.mock.calls.map(([options]) => options.model),
     ).toEqual(["vertex-primary", "vertex-fallback", "proxy"])
     expect(mocks.createReplyModel).not.toHaveBeenCalled()
+  })
+
+  test("reads on the workspace's own key first, the vision chain behind it", async () => {
+    mocks.visionChain.mockResolvedValue([{ id: "a", model: "platform" }])
+    mocks.generateText
+      .mockRejectedValueOnce(new Error("402 out of credit"))
+      .mockResolvedValueOnce({ text: "From the platform" })
+
+    await expect(
+      analyzeImage({
+        ...jobData,
+        providerInfo: {
+          model: "google/gemma-4-31b-it",
+          provider: "openrouter",
+        },
+      }),
+    ).resolves.toMatchObject({ analysis: "From the platform" })
+    expect(
+      mocks.generateText.mock.calls.map(([options]) => options.model),
+    ).toEqual(["vision-model", "platform"])
   })
 
   test("throws the last error when every model fails", async () => {

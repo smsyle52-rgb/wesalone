@@ -15,6 +15,7 @@ import {
   aiAgentQueue,
   aiJobSummarizeConversationDataSchema,
 } from "@chatbotx.io/worker-config"
+import { createOwnKeyModel } from "../../lib/ai/reply-model"
 import { logger } from "../../lib/logger"
 
 const HISTORY_LIMIT = 20
@@ -141,12 +142,16 @@ export async function handleSummarizeConversation(
         return
       }
 
-      const reservation = await usageMeteringService.reserve({
-        workspaceId: conversation.workspaceId,
-        operationId: `summarize:${conversationId}:${snapshot.messagesToSummarize.at(-1)?.createdAt ?? "batch"}`,
-        category: "summarization",
-        metadata: { conversationId },
-      })
+      // The merchant pays OpenRouter directly for this model: no points.
+      const ownKeyModel = await createOwnKeyModel(conversation.workspaceId)
+      const reservation = ownKeyModel
+        ? undefined
+        : await usageMeteringService.reserve({
+            workspaceId: conversation.workspaceId,
+            operationId: `summarize:${conversationId}:${snapshot.messagesToSummarize.at(-1)?.createdAt ?? "batch"}`,
+            category: "summarization",
+            metadata: { conversationId },
+          })
       const usages: Array<{
         inputTokens?: number
         outputTokens?: number
@@ -159,31 +164,36 @@ export async function handleSummarizeConversation(
           workspaceId: conversation.workspaceId,
           messages: snapshot.messagesToSummarize,
           existingSummary: snapshot.existingSummary,
+          firstModel: ownKeyModel,
           onUsage: (usage) => {
             usages.push(usage)
             return Promise.resolve()
           },
         })
-        await usageMeteringService.settleLanguage(reservation, {
-          inputTokens: usages.reduce(
-            (sum, usage) => sum + (usage.inputTokens ?? 0),
-            0,
-          ),
-          outputTokens: usages.reduce(
-            (sum, usage) => sum + (usage.outputTokens ?? 0),
-            0,
-          ),
-          cachedInputTokens: usages.reduce(
-            (sum, usage) => sum + (usage.cachedInputTokens ?? 0),
-            0,
-          ),
-          reasoningTokens: usages.reduce(
-            (sum, usage) => sum + (usage.reasoningTokens ?? 0),
-            0,
-          ),
-        })
+        if (reservation) {
+          await usageMeteringService.settleLanguage(reservation, {
+            inputTokens: usages.reduce(
+              (sum, usage) => sum + (usage.inputTokens ?? 0),
+              0,
+            ),
+            outputTokens: usages.reduce(
+              (sum, usage) => sum + (usage.outputTokens ?? 0),
+              0,
+            ),
+            cachedInputTokens: usages.reduce(
+              (sum, usage) => sum + (usage.cachedInputTokens ?? 0),
+              0,
+            ),
+            reasoningTokens: usages.reduce(
+              (sum, usage) => sum + (usage.reasoningTokens ?? 0),
+              0,
+            ),
+          })
+        }
       } catch (error) {
-        await usageMeteringService.release(reservation, error)
+        if (reservation) {
+          await usageMeteringService.release(reservation, error)
+        }
         throw error
       }
 

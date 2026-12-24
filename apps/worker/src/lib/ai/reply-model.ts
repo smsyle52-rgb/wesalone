@@ -1,3 +1,4 @@
+import { providerSdkFactories } from "@chatbotx.io/ai"
 import {
   type AIProviderInstance,
   createAIProviderInstance,
@@ -21,6 +22,7 @@ import type {
 } from "@chatbotx.io/database/partials"
 import type { LanguageModel } from "ai"
 import { logger } from "../logger"
+import { findOwnOpenRouterKey } from "./own-openrouter-key"
 
 export type ReplyAIProvider =
   | AIAgentProvider
@@ -45,9 +47,10 @@ export function isOpenaiCompatibleProviderModel(
  * Wesal One: the platform `azureOpenAI` deployment is the Antigravity proxy, which ignores a forced
  * `tool_choice` and answers in text. The AI SDK now throws `ToolChoiceViolationError` when a forced
  * tool is not called, which turned every such reply into silence. Force only where it is honored.
+ * OpenRouter spreads one model over many hosts, and not all of them honor it either.
  */
 export function honorsForcedToolChoice(provider: string): boolean {
-  return provider !== "azureOpenAI"
+  return provider !== "azureOpenAI" && provider !== "openrouter"
 }
 
 export function getProviderName(
@@ -72,11 +75,30 @@ export function isMerchantKeyProvider(
   providerInfo: ReplyModelProviderInfo,
 ): boolean {
   return (
-    !isPlatformVertexModelCandidate(providerInfo) &&
-    !isPlatformAzureOpenAIModelCandidate(providerInfo) &&
-    !isOpenaiCompatibleProviderModel(providerInfo) &&
-    providerInfo.provider === "openrouter"
+    !(
+      isPlatformVertexModelCandidate(providerInfo) ||
+      isPlatformAzureOpenAIModelCandidate(providerInfo) ||
+      isOpenaiCompatibleProviderModel(providerInfo)
+    ) && providerInfo.provider === "openrouter"
   )
+}
+
+/**
+ * The agent's models, headed by the one its workspace runs on its own
+ * OpenRouter key when it has one. An OpenRouter entry the agent already stores
+ * is only the agent form's default, so it must not spend that key.
+ */
+export async function withOwnKeyModel(
+  workspaceId: string,
+  agentModels: AIAgentModelConfig[],
+): Promise<AIAgentModelConfig[]> {
+  const ownKey = await findOwnOpenRouterKey(workspaceId)
+  return ownKey
+    ? [
+        { provider: "openrouter", model: ownKey.model },
+        ...agentModels.filter((model) => !isMerchantKeyProvider(model)),
+      ]
+    : agentModels
 }
 
 /**
@@ -103,15 +125,36 @@ export function resolveReplyProviders(
  * The Foundry model's quota is small and a fallback candidate follows it, so a
  * rate-limited call must fail over at once instead of sitting in the SDK's
  * retry backoff (which honours `retry-after`, up to a minute) while the
- * customer waits. `undefined` keeps the SDK default for every other model.
+ * customer waits. The same goes for the merchant's own key: OpenRouter has
+ * already tried its other hosts, and the platform chain follows. `undefined`
+ * keeps the SDK default for every other model.
  */
 export function replyModelMaxRetries(
   providerInfo: ReplyModelProviderInfo,
 ): number | undefined {
-  return isPlatformAzureOpenAIModelCandidate(providerInfo) &&
-    isPlatformAzureFoundryChatModel(providerInfo.model)
+  return isMerchantKeyProvider(providerInfo) ||
+    (isPlatformAzureOpenAIModelCandidate(providerInfo) &&
+      isPlatformAzureFoundryChatModel(providerInfo.model))
     ? 0
     : undefined
+}
+
+/**
+ * The model a workspace runs on its own OpenRouter key, for the work around a
+ * reply (its conversation summaries). `undefined` for every other workspace.
+ */
+export async function createOwnKeyModel(
+  workspaceId: string,
+): Promise<{ id: string; model: LanguageModel } | undefined> {
+  const ownKey = await findOwnOpenRouterKey(workspaceId)
+  if (!ownKey) {
+    return
+  }
+  const { apiKey, model } = ownKey
+  return {
+    id: model,
+    model: providerSdkFactories.openrouter({ apiKey })(model),
+  }
 }
 
 export async function createReplyModel(props: {
@@ -191,21 +234,30 @@ export async function createReplyModel(props: {
     autoReply: true,
   })
 
-  if (!integration) {
-    logger.debug(
-      { workspaceId, provider: providerInfo.provider },
-      "[automated-response] provider skipped: no auto-reply-enabled integration found",
-    )
-    return null
+  if (integration) {
+    const providerInstance = createAIProviderInstance({
+      model: integration,
+      provider: providerInfo.provider,
+    })
+    return {
+      model: providerInstance(providerInfo.model),
+      providerInstance,
+    }
   }
 
-  const providerInstance = createAIProviderInstance({
-    model: integration,
-    provider: providerInfo.provider,
-  })
-
-  return {
-    model: providerInstance(providerInfo.model),
-    providerInstance,
+  const ownKey = isMerchantKeyProvider(providerInfo)
+    ? await findOwnOpenRouterKey(workspaceId)
+    : null
+  if (ownKey) {
+    const providerInstance = providerSdkFactories.openrouter({
+      apiKey: ownKey.apiKey,
+    })
+    return { model: providerInstance(providerInfo.model), providerInstance }
   }
+
+  logger.debug(
+    { workspaceId, provider: providerInfo.provider },
+    "[automated-response] provider skipped: no auto-reply-enabled integration found",
+  )
+  return null
 }

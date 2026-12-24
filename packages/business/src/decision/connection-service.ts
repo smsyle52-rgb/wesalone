@@ -268,6 +268,29 @@ class DecisionConnectionService extends BaseService {
     }
   }
 
+  /**
+   * The newest enabled OpenRouter connection with a default model, key
+   * included. For server-side model calls only: never put it in a DTO or log.
+   */
+  async findOpenRouterKey(
+    workspaceId: string,
+  ): Promise<{ apiKey: string; model: string } | null> {
+    const connections =
+      await decisionRepository.listConnectionsByWorkspaceId(workspaceId)
+    for (const connection of connections) {
+      const { defaultModel, providerKind, status } = connection
+      if (
+        providerKind === "openrouterDecision" &&
+        status === "enabled" &&
+        defaultModel
+      ) {
+        const { apiKey } = await this.decryptCredential({ connection })
+        return { apiKey, model: defaultModel }
+      }
+    }
+    return null
+  }
+
   async decryptCredential(input: {
     connection: DecisionConnectionModel
   }): Promise<DecisionCredential> {

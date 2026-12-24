@@ -94,6 +94,46 @@ describe("DecisionConnectionService", () => {
     ).rejects.toMatchObject({ code: "invalidDecisionModel" })
   })
 
+  test("opens the newest enabled OpenRouter connection that names a model", async () => {
+    const openRouter = {
+      ...connection,
+      defaultModel: "google/gemma-4-31b-it",
+      id: "11",
+      providerKind: "openrouterDecision",
+    } satisfies DecisionConnectionModel
+    vi.spyOn(
+      decisionRepository,
+      "listConnectionsByWorkspaceId",
+    ).mockResolvedValue([
+      { ...openRouter, id: "14", status: "disabled" },
+      { ...openRouter, id: "13", defaultModel: null },
+      connection,
+      openRouter,
+    ])
+    const decrypt = vi
+      .spyOn(encryptUtils, "decryptObject")
+      .mockResolvedValue({ apiKey: "key" })
+
+    await expect(
+      decisionConnectionService.findOpenRouterKey("1"),
+    ).resolves.toEqual({ apiKey: "key", model: "google/gemma-4-31b-it" })
+    expect(decrypt).toHaveBeenCalledTimes(1)
+    expect(decrypt.mock.calls[0]?.[2]).toBe("decision-connection:1:11")
+  })
+
+  test("finds no OpenRouter key once the connection is disabled", async () => {
+    vi.spyOn(
+      decisionRepository,
+      "listConnectionsByWorkspaceId",
+    ).mockResolvedValue([
+      { ...connection, providerKind: "openrouterDecision", status: "disabled" },
+    ])
+
+    await expect(
+      decisionConnectionService.findOpenRouterKey("1"),
+    ).resolves.toBeNull()
+  })
+
   test("requires an endpoint only for compatible providers", async () => {
     await expect(
       decisionConnectionService.create({

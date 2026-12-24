@@ -36,6 +36,10 @@ export const env = createEnv({
       .min(0)
       .max(60_000)
       .default(20_000),
+    // Wesal One: workspaces (comma-separated ids) that answer on their own
+    // OpenRouter key (see lib/ai/own-openrouter-key.ts). The platform models
+    // stay behind it.
+    OWN_OPENROUTER_KEY_WORKSPACE_IDS: z.string().optional(),
     // Contact sync from AhaChat (docs/contact-sync.md): optional https base URL,
     // path included. Empty counts as unset: the integration is then off.
     AHACHAT_API_BASE_URL: z.preprocess(

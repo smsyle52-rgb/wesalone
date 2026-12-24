@@ -91,6 +91,21 @@ describe("summarizeConversation platform models", () => {
     expect(mocks.loggerError).not.toHaveBeenCalled()
   })
 
+  test("starts on the caller's own model, the platform models behind it", async () => {
+    mocks.generateText
+      .mockRejectedValueOnce(usageLimit)
+      .mockResolvedValueOnce({ text: "Lives in Taiz", usage })
+
+    await expect(
+      summarize({ firstModel: { id: "own", model: "own" as never } }),
+    ).resolves.toBe("Lives in Taiz")
+
+    expect(mocks.generateText.mock.calls.map(([call]) => call.model)).toEqual([
+      "own",
+      "gpt",
+    ])
+  })
+
   test("never replaces a summary with an empty answer", async () => {
     mocks.generateText
       .mockResolvedValueOnce({ text: "  ", usage })

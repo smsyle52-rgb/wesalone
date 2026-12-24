@@ -26,7 +26,7 @@ import {
   type AIMessage,
   aiContextSchema,
 } from "../cache/schema"
-import { summarizeConversation } from "./summarizer"
+import { type SummaryModel, summarizeConversation } from "./summarizer"
 
 type DBConversationMessage = {
   id: string
@@ -318,8 +318,10 @@ export const aiContextService = {
     workspaceId: string
     conversationId: string
     preferredModels?: AIAgentProviderModels
+    firstSummaryModel?: SummaryModel
   }): Promise<AIContext | null> {
-    const { workspaceId, conversationId, preferredModels } = props
+    const { workspaceId, conversationId, firstSummaryModel, preferredModels } =
+      props
 
     return await aiContextStore
       .runExclusive(conversationId, async () => {
@@ -371,6 +373,7 @@ export const aiContextService = {
                   workspaceId,
                   messages: modelMessages,
                   preferredModels,
+                  firstModel: firstSummaryModel,
                 })
               : ""
 

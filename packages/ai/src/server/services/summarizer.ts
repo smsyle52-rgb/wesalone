@@ -37,7 +37,7 @@ type ProviderResult =
 
 type LegacyProviderResult = Extract<ProviderResult, { kind: "legacy" }>
 
-type SummaryModel = { id: string; model: LanguageModel }
+export type SummaryModel = { id: string; model: LanguageModel }
 
 type SummaryUsage = {
   inputTokens?: number
@@ -56,9 +56,17 @@ export async function summarizeConversation(props: {
   messages: Array<{ role: string; content: unknown }>
   existingSummary?: string
   preferredModels?: AIAgentProviderModels
+  /** Tried before every other model, e.g. the workspace's own key. */
+  firstModel?: SummaryModel
   onUsage?: (usage: SummaryUsage) => Promise<void>
 }): Promise<string> {
-  const { workspaceId, messages, existingSummary, preferredModels } = props
+  const {
+    workspaceId,
+    messages,
+    existingSummary,
+    firstModel,
+    preferredModels,
+  } = props
 
   const platformModels =
     await getPlatformCapabilityLanguageModelChain("summarization")
@@ -103,7 +111,10 @@ export async function summarizeConversation(props: {
           : null,
     ))
 
-  const candidates = resolveSummaryModels(platformModels, providerResult)
+  const candidates = [
+    ...(firstModel ? [firstModel] : []),
+    ...resolveSummaryModels(platformModels, providerResult),
+  ]
 
   if (candidates.length === 0) {
     logger.warn(

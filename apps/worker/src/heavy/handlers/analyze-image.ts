@@ -6,7 +6,10 @@ import { generateText, type LanguageModel } from "ai"
 import { UnrecoverableError } from "bullmq"
 import { normalizeError } from "universal-error-normalizer"
 import { env } from "../../env"
-import { createReplyModel } from "../../lib/ai/reply-model"
+import {
+  createReplyModel,
+  isMerchantKeyProvider,
+} from "../../lib/ai/reply-model"
 import { logger } from "../../lib/logger"
 
 const IMAGE_READER_MAX_OUTPUT_TOKENS = 800
@@ -39,19 +42,24 @@ async function assertImageWithinLimit(data: HeavyJobAnalyzeImage["data"]) {
   }
 }
 
-/** The vision chain when the platform has one, else the reply's own model. */
+/**
+ * The vision chain when the platform has one, else the reply's own model. A
+ * reply on the merchant's own key reads its images there first.
+ */
 async function readImageReaderModels(
   data: HeavyJobAnalyzeImage["data"],
 ): Promise<{ id: string; model: LanguageModel }[]> {
   const visionModels = await getPlatformCapabilityLanguageModelChain("vision")
-  if (visionModels.length > 0) {
+  if (visionModels.length > 0 && !isMerchantKeyProvider(data.providerInfo)) {
     return visionModels
   }
   const replyModel = await createReplyModel({
     providerInfo: data.providerInfo,
     workspaceId: data.workspaceId,
   })
-  return replyModel ? [{ id: "reply-model", model: replyModel.model }] : []
+  return replyModel
+    ? [{ id: "reply-model", model: replyModel.model }, ...visionModels]
+    : visionModels
 }
 
 export async function analyzeImage(data: HeavyJobAnalyzeImage["data"]) {

@@ -66,6 +66,7 @@ import {
   type ReplyModelProviderInfo,
   replyModelMaxRetries,
   resolveReplyProviders,
+  withOwnKeyModel,
 } from "../../../lib/ai/reply-model"
 import { logger } from "../../../lib/logger"
 import { handoffExecutorService } from "../../../trigger/services/handoff-executor.service"
@@ -221,7 +222,10 @@ export async function replyByAI(
   // `null` means disabled, so this behaves exactly as before this setting existed.
   const platformOverride = await getActivePlatformAiOverride()
   const providers = resolveReplyProviders(
-    aiAgent.models as AIAgentProviderModels,
+    await withOwnKeyModel(
+      aiAgent.workspaceId,
+      aiAgent.models as AIAgentProviderModels,
+    ),
     platformOverride
       ? buildPlatformOverrideCandidates(platformOverride, aiAgent.workspaceId)
       : null,
@@ -407,7 +411,10 @@ export async function generateAIReplyText(
 
   const platformOverride = await getActivePlatformAiOverride()
   const providers = resolveReplyProviders(
-    aiAgent.models as AIAgentProviderModels,
+    await withOwnKeyModel(
+      aiAgent.workspaceId,
+      aiAgent.models as AIAgentProviderModels,
+    ),
     platformOverride
       ? buildPlatformOverrideCandidates(platformOverride, aiAgent.workspaceId)
       : null,
@@ -1421,6 +1428,21 @@ async function runAIReply(
             reasoningTokens: usage.outputTokenDetails.reasoningTokens,
             webSearches: webSearchesCount,
           })
+        } else if (isMerchantKeyProvider(providerInfo)) {
+          logger.info(
+            {
+              provider,
+              modelId: selectedModelId,
+              conversationId: conversation.id,
+              workspaceId: conversation.workspaceId,
+              durationMs: Date.now() - startTime,
+              inputTokens: usage.inputTokens,
+              cachedInputTokens: usage.inputTokenDetails.cacheReadTokens,
+              outputTokens: usage.outputTokens,
+              reasoningTokens: usage.outputTokenDetails.reasoningTokens,
+            },
+            "[automated-response] answered on the workspace's own key",
+          )
         }
       } catch (settleError) {
         logger.warn(
