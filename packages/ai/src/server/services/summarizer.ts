@@ -4,7 +4,7 @@ import type {
   AIAgentProviderModels,
 } from "@chatbotx.io/database/partials"
 import { defaultAIModels } from "@chatbotx.io/flow-config"
-import { generateText } from "ai"
+import { generateText, type LanguageModel } from "ai"
 import { aiTimeouts, helpTexts, MAX_SUMMARY_LENGTH } from "../../constants"
 import { logger } from "../../logger"
 import { aiProviders } from "../../schemas/ai-model"
@@ -15,7 +15,7 @@ import {
   getOpenaiCompatibleIntegrationInDB,
 } from "../factory"
 import { createOpenaiCompatibleModelInstance } from "../openai-compatible"
-import { getPlatformCapabilityLanguageModel } from "../platform-provider"
+import { getPlatformCapabilityLanguageModelChain } from "../platform-provider"
 
 type ProviderResult =
   | {
@@ -37,22 +37,31 @@ type ProviderResult =
 
 type LegacyProviderResult = Extract<ProviderResult, { kind: "legacy" }>
 
+type SummaryModel = { id: string; model: LanguageModel }
+
+type SummaryUsage = {
+  inputTokens?: number
+  outputTokens?: number
+  cachedInputTokens?: number
+  reasoningTokens?: number
+}
+
+// Reasoning tokens count against these limits, so they leave room above the
+// ~1000 characters the prompt asks for.
+const SUMMARY_MAX_OUTPUT_TOKENS = 1000
+const SHORTENED_SUMMARY_MAX_OUTPUT_TOKENS = 800
+
 export async function summarizeConversation(props: {
   workspaceId: string
   messages: Array<{ role: string; content: unknown }>
   existingSummary?: string
   preferredModels?: AIAgentProviderModels
-  onUsage?: (usage: {
-    inputTokens?: number
-    outputTokens?: number
-    cachedInputTokens?: number
-    reasoningTokens?: number
-  }) => Promise<void>
+  onUsage?: (usage: SummaryUsage) => Promise<void>
 }): Promise<string> {
   const { workspaceId, messages, existingSummary, preferredModels } = props
 
-  const platformModel =
-    await getPlatformCapabilityLanguageModel("summarization")
+  const platformModels =
+    await getPlatformCapabilityLanguageModelChain("summarization")
 
   // 1. Find the best available AI integration, preferring the caller's AI Agent model.
   const preferredProviderResult = await resolvePreferredProviderResult({
@@ -94,33 +103,13 @@ export async function summarizeConversation(props: {
           : null,
     ))
 
-  if (!(platformModel || providerResult)) {
+  const candidates = resolveSummaryModels(platformModels, providerResult)
+
+  if (candidates.length === 0) {
     logger.warn(
       { workspaceId },
       "[summarizer] No active AI integration found for summarization",
     )
-    return existingSummary || ""
-  }
-
-  const selectedProvider = platformModel
-    ? "vertex"
-    : (providerResult?.provider ?? "unknown")
-  let aiModel = platformModel
-  if (!aiModel && providerResult) {
-    aiModel =
-      providerResult.kind === "openaiCompatible"
-        ? createOpenaiCompatibleModelInstance({
-            integration: providerResult.integration,
-            modelId: providerResult.modelId,
-          })
-        : createAIModelInstance({
-            model: providerResult.integration,
-            provider: providerResult.provider,
-            modelId: providerResult.modelId,
-          })
-  }
-
-  if (!aiModel) {
     return existingSummary || ""
   }
 
@@ -146,55 +135,112 @@ export async function summarizeConversation(props: {
         helpTexts.summarizer.newSummaryPrompt,
       ].join("\n\n")
 
-  const controller = new AbortController()
-  const timeoutId = setTimeout(() => controller.abort(), aiTimeouts.aiStep)
+  // 3. Take the first model that answers. The caller drops the messages it
+  // asked to summarize, so giving up here would make the agent forget them.
+  for (const [index, candidate] of candidates.entries()) {
+    try {
+      return await writeSummary({
+        model: candidate.model,
+        prompt,
+        onUsage: props.onUsage,
+      })
+    } catch (error) {
+      const next = candidates[index + 1]
+      if (next) {
+        logger.warn(
+          {
+            workspaceId,
+            model: candidate.id,
+            fallbackModel: next.id,
+            error: error instanceof Error ? error.message : String(error),
+          },
+          "[summarizer] model failed, retrying with the next model",
+        )
+      } else {
+        logger.error(
+          { err: error, workspaceId, provider: candidate.id },
+          "[summarizer] Failed to generate summary",
+        )
+      }
+    }
+  }
 
-  try {
+  return existingSummary || ""
+}
+
+/**
+ * The platform's models when it has any (a proxy model is followed by the
+ * Vertex ones), else the workspace's own provider.
+ */
+function resolveSummaryModels(
+  platformModels: SummaryModel[],
+  providerResult: ProviderResult | null,
+): SummaryModel[] {
+  if (platformModels.length > 0) {
+    return platformModels
+  }
+  if (!providerResult) {
+    return []
+  }
+  const model =
+    providerResult.kind === "openaiCompatible"
+      ? createOpenaiCompatibleModelInstance({
+          integration: providerResult.integration,
+          modelId: providerResult.modelId,
+        })
+      : createAIModelInstance({
+          model: providerResult.integration,
+          provider: providerResult.provider,
+          modelId: providerResult.modelId,
+        })
+  return model ? [{ id: providerResult.provider, model }] : []
+}
+
+/** Writes the summary with one model, and shortens it when it is too long. */
+async function writeSummary(props: {
+  model: LanguageModel
+  prompt: string
+  onUsage?: (usage: SummaryUsage) => Promise<void>
+}): Promise<string> {
+  const { model, onUsage } = props
+  const abortSignal = AbortSignal.timeout(aiTimeouts.aiStep)
+
+  const write = async (options: {
+    prompt: string
+    maxOutputTokens: number
+    temperature: number
+  }): Promise<string> => {
     const { text, usage } = await generateText({
-      model: aiModel,
-      prompt,
-      maxOutputTokens: 500,
-      temperature: 0.3,
-      abortSignal: controller.signal,
+      ...options,
+      model,
+      abortSignal,
     })
-    await props.onUsage?.({
+    await onUsage?.({
       inputTokens: usage.inputTokens,
       outputTokens: usage.outputTokens,
       cachedInputTokens: usage.inputTokenDetails.cacheReadTokens,
       reasoningTokens: usage.outputTokenDetails.reasoningTokens,
     })
-
-    let finalSummary = text.trim()
-
-    // 3. Compression if too long
-    if (finalSummary.length > MAX_SUMMARY_LENGTH) {
-      const { text: compressedText, usage: compressionUsage } =
-        await generateText({
-          model: aiModel,
-          prompt: helpTexts.summarizer.shortenPrompt(finalSummary),
-          maxOutputTokens: 400,
-          temperature: 0.2,
-          abortSignal: controller.signal,
-        })
-      await props.onUsage?.({
-        inputTokens: compressionUsage.inputTokens,
-        outputTokens: compressionUsage.outputTokens,
-        cachedInputTokens: compressionUsage.inputTokenDetails.cacheReadTokens,
-        reasoningTokens: compressionUsage.outputTokenDetails.reasoningTokens,
-      })
-      finalSummary = compressedText.trim()
+    const written = text.trim()
+    if (!written) {
+      throw new Error("The model returned an empty summary")
     }
-
-    return finalSummary
-  } catch (error) {
-    logger.error(
-      { err: error, workspaceId, provider: selectedProvider },
-      "[summarizer] Failed to generate summary",
-    )
-    return existingSummary || ""
-  } finally {
-    clearTimeout(timeoutId)
+    return written
   }
+
+  const summary = await write({
+    prompt: props.prompt,
+    maxOutputTokens: SUMMARY_MAX_OUTPUT_TOKENS,
+    temperature: 0.3,
+  })
+  if (summary.length <= MAX_SUMMARY_LENGTH) {
+    return summary
+  }
+  return write({
+    prompt: helpTexts.summarizer.shortenPrompt(summary),
+    maxOutputTokens: SHORTENED_SUMMARY_MAX_OUTPUT_TOKENS,
+    temperature: 0.2,
+  })
 }
 
 async function resolvePreferredProviderResult(props: {
