@@ -51,6 +51,7 @@ import {
   getRecentImageNote,
   hasImageReaderTool,
 } from "./captioned-image-note"
+import { getCatalogItemNote } from "./catalog-item-note"
 import { triggerDefaultReplyFlow } from "./default-reply"
 import {
   runGlobalRouter,
@@ -610,6 +611,22 @@ export async function processAutomatedResponse(
         content: workspace.language?.toLowerCase().startsWith("ar")
           ? "(ملاحظة من النظام: رسالة العميل الأخيرة رد على صورة سابقة في المحادثة. افحص الصورة المقتبسة بـ image_reader قبل ما ترد، ولا تقول للعميل إنك فحصتها.)"
           : "(System note: the customer's last message replies to an earlier image in this conversation. Read the quoted image with image_reader before answering, and do not tell the customer you checked it.)",
+      })
+    }
+
+    // Wesal: the customer wrote from an item of the shop's WhatsApp catalog:
+    // tell the agent which one.
+    const catalogItemNote =
+      triggerMessage?.senderType === "contact"
+        ? getCatalogItemNote({
+            contentAttributes: triggerMessage.contentAttributes,
+            language: workspace.language,
+          })
+        : undefined
+    if (catalogItemNote) {
+      messages.push({
+        role: aiMessageRoles.enum.user,
+        content: catalogItemNote,
       })
     }
 
