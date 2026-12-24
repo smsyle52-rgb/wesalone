@@ -72,6 +72,15 @@ describe("OggCompatibleAudio", () => {
     expect(container.querySelector("audio")).not.toBeNull()
   })
 
+  test("never lets the player grow wider than its bubble", async () => {
+    // Browsers give a player a fixed 300px, more than a bubble has on a phone:
+    // the play button of the business's own voice notes ended up off screen.
+    await render(ANDROID_CHROME, "audio/ogg")
+    expect(
+      container.querySelector("audio")?.classList.contains("max-w-full"),
+    ).toBe(true)
+  })
+
   test("switches to the decoder when native ogg playback fails", async () => {
     await render(ANDROID_CHROME, "audio/ogg")
     act(() => {

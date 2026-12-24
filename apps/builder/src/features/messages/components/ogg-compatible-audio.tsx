@@ -154,7 +154,16 @@ export function OggCompatibleAudio({
     return (
       // `preload="metadata"` (not "none") so the player shows the clip's
       // total duration at rest instead of 0:00 / 0:00.
-      <audio controls key={src} onError={handleNativeError} preload="metadata">
+      // `max-w-full`: the browser's own 300px player is wider than a bubble on
+      // a phone, which pushed its play button off the screen. `w-107` is 300px
+      // divided by the bubble's 70% cap, so a wide screen still gets 300px.
+      <audio
+        className="w-107 max-w-full"
+        controls
+        key={src}
+        onError={handleNativeError}
+        preload="metadata"
+      >
         <track default kind="captions" />
         <source
           onError={handleNativeError}
@@ -167,7 +176,13 @@ export function OggCompatibleAudio({
 
   if (wavUrl) {
     return (
-      <audio autoPlay controls key={wavUrl} src={wavUrl}>
+      <audio
+        autoPlay
+        className="w-107 max-w-full"
+        controls
+        key={wavUrl}
+        src={wavUrl}
+      >
         <track default kind="captions" />
       </audio>
     )
