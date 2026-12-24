@@ -21,6 +21,7 @@ import type {
   AIAgentProvider,
 } from "@chatbotx.io/database/partials"
 import type { LanguageModel } from "ai"
+import { env } from "../../env"
 import { logger } from "../logger"
 import { findOwnOpenRouterKey } from "./own-openrouter-key"
 
@@ -139,6 +140,19 @@ export function replyModelMaxRetries(
     : undefined
 }
 
+/** OpenRouter counts thinking as output, so it gets room beside the answer. */
+const THINKING_TOKENS = 3000
+
+/** The answer length an agent allows, with room for the thinking before it. */
+export function replyMaxOutputTokens(
+  providerInfo: ReplyModelProviderInfo,
+  agentMaxOutputTokens: number,
+): number {
+  return env.OWN_OPENROUTER_KEY_THINKING && isMerchantKeyProvider(providerInfo)
+    ? agentMaxOutputTokens + THINKING_TOKENS
+    : agentMaxOutputTokens
+}
+
 /**
  * The model a workspace runs on its own OpenRouter key, for the work around a
  * reply (its conversation summaries). `undefined` for every other workspace.
@@ -252,7 +266,13 @@ export async function createReplyModel(props: {
     const providerInstance = providerSdkFactories.openrouter({
       apiKey: ownKey.apiKey,
     })
-    return { model: providerInstance(providerInfo.model), providerInstance }
+    const effort = env.OWN_OPENROUTER_KEY_THINKING
+    return {
+      model: effort
+        ? providerInstance(providerInfo.model, { reasoning: { effort } })
+        : providerInstance(providerInfo.model),
+      providerInstance,
+    }
   }
 
   logger.debug(

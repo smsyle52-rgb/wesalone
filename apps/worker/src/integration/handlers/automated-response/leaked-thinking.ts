@@ -27,11 +27,20 @@ const ABOUT_THE_REPLY = [
   /\b(?:i|we|response|reply|answer) (?:should|must|need to) (?:be|answer|reply|respond|ask|check|use)\b/i,
 ]
 
+/** An order meant for the agent, copied out of its instructions. */
+const ORDER_TO_THE_AGENT = [
+  /ابحث عن «[^»]+»،? و?ارسل/,
+  /ارسل(?:ه|ها) كامل(?:ا|ة)?،? كما (?:هو|هي)/,
+  /(?:فروع|سعر) محافظته(?![\u0621-\u064a])/,
+  /(?:المحافظة معروفة|الموقع معروف|الموقع غير معروف) ?[:(]/,
+  /\b(?:image_reader|search_knowledge_base|apply_ai_agent_actions)\b|السياق الحالي/,
+]
+
 const THINKING_TAG = /<\/?think(?:ing)?>|^\s*(?:thought|thinking)\s*[:\n]/i
 
 /** No answer opens by naming its input, its sources or what was asked. */
 const OPENS_WITH_NOTES =
-  /^[\s"'«*•-]*(?:(?:السياق|الادخال|المدخل|التحليل|النية|التعليمات)\s*:|context(?: says)?\s*:|the (?:search|retrieved|knowledge base) (?:results?|text)\b)/i
+  /^[\s"'«*•-]*(?:(?:السياق|الادخال|المدخل|التحليل|النية|التعليمات|الكلمات المفتاحية)\s*:|context(?: says)?\s*:|the (?:search|retrieved|knowledge base) (?:results?|text)\b)/i
 const OPENING_LENGTH = 24
 
 const matchesAny = (text: string, patterns: readonly RegExp[]): boolean =>
@@ -43,15 +52,17 @@ const matchesAny = (text: string, patterns: readonly RegExp[]): boolean =>
  * A thinking model sometimes skips its own thinking channel and writes the
  * draft into the answer: what the customer asked, which rules apply, then the
  * reply. On 24 Dec 2026 gemini-3-flash did so in 124 of 5,003 answers of one
- * shop, and its customers read the agent's instructions. One sign alone can be
- * a normal sentence, so it takes two kinds of them, or an opening that speaks
- * about the customer.
+ * shop, and its customers read the agent's instructions; a model without
+ * thinking sent one of them as the answer. One sign alone can be a normal
+ * sentence, so it takes two kinds of them, an opening that speaks about the
+ * customer, or an order that only the agent can have been given.
  */
 export const showsThinking = (text: string): boolean => {
   const plain = text.replace(HARAKAT, "").replace(ALEF_FORMS, "ا")
   if (
     THINKING_TAG.test(plain) ||
     OPENS_WITH_NOTES.test(plain) ||
+    matchesAny(plain, ORDER_TO_THE_AGENT) ||
     matchesAny(plain.slice(0, OPENING_LENGTH), ABOUT_THE_CUSTOMER)
   ) {
     return true

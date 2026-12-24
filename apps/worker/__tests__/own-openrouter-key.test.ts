@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, test, vi } from "vitest"
 
 const mocks = vi.hoisted(() => ({
-  env: { OWN_OPENROUTER_KEY_WORKSPACE_IDS: " 7, 8" as string | undefined },
+  env: {
+    OWN_OPENROUTER_KEY_WORKSPACE_IDS: " 7, 8" as string | undefined,
+    OWN_OPENROUTER_KEY_THINKING: undefined as string | undefined,
+  },
   findOpenRouterKey: vi.fn(),
   getAIIntegrationInDB: vi.fn(),
   loggerError: vi.fn(),
@@ -37,6 +40,7 @@ const {
   createOwnKeyModel,
   createReplyModel,
   honorsForcedToolChoice,
+  replyMaxOutputTokens,
   replyModelMaxRetries,
   resolveReplyProviders,
   withOwnKeyModel,
@@ -52,6 +56,7 @@ describe("a workspace on its own OpenRouter key", () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mocks.env.OWN_OPENROUTER_KEY_WORKSPACE_IDS = " 7, 8"
+    mocks.env.OWN_OPENROUTER_KEY_THINKING = undefined
     mocks.findOpenRouterKey.mockResolvedValue({ apiKey: KEY, model: GEMMA })
     mocks.getAIIntegrationInDB.mockResolvedValue(undefined)
     mocks.openrouter.mockReturnValue((model: string) => `own:${model}`)
@@ -79,6 +84,23 @@ describe("a workspace on its own OpenRouter key", () => {
       id: GEMMA,
       model: `own:${GEMMA}`,
     })
+  })
+
+  test("thinks before it answers when told to, with room for both", async () => {
+    const ownModel = vi.fn((model: string) => `own:${model}`)
+    mocks.openrouter.mockReturnValue(ownModel)
+
+    await createReplyModel({ providerInfo: gemma, workspaceId: "7" })
+    expect(ownModel).toHaveBeenLastCalledWith(GEMMA)
+    expect(replyMaxOutputTokens(gemma, 3000)).toBe(3000)
+
+    mocks.env.OWN_OPENROUTER_KEY_THINKING = "medium"
+    await createReplyModel({ providerInfo: gemma, workspaceId: "7" })
+    expect(ownModel).toHaveBeenLastCalledWith(GEMMA, {
+      reasoning: { effort: "medium" },
+    })
+    expect(replyMaxOutputTokens(gemma, 3000)).toBe(6000)
+    expect(replyMaxOutputTokens(platform, 3000)).toBe(3000)
   })
 
   test("accepts a key that was saved without its prefix", async () => {

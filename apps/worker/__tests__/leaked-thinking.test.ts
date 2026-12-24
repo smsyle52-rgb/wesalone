@@ -16,6 +16,9 @@ describe("showsThinking", () => {
     "The search result gives the exact answer: ... And rule: one line only.",
     "صورة غامضة: اسأله.\nLet's keep it short.\nWait, rule says: one question.\nوش تقصد بالصورة؟",
     "<think>They want the price</think> 50",
+    "أبشر، ابحث عن «نص الضمان» وأرسله كامل كما هو مع رابط الوثائق.",
+    "المحافظة معروفة: المدينة. أرسل سعر محافظته ثم فروعها",
+    "ما عندي أداة image_reader، فما أقدر أقرأ الصورة",
   ])("spots a model thinking out loud: %s", (text) => {
     expect(showsThinking(text)).toBe(true)
   })
@@ -25,6 +28,9 @@ describe("showsThinking", () => {
     "الأفضل تستخدمه لحاله حسب التعليمات المكتوبة على العبوة",
     "تقدر تشوف تجارب العملاء هنا، والعميل يستلم طلبه خلال يومين",
     "لازم تلتزم بقواعد الاستخدام، وإذا عندك حساسية اسأل طبيبك",
+    "صوّر سند التحويل وأرسله لنا كامل عشان نأكد طلبك",
+    "ابحث عن «زيت الشعر» في صفحتنا، واكتب «تم» إذا لقيته",
+    "المحل معروف في محافظتك، والموقع قريب منك",
     "هذي فروعنا:\n📍 العنوان: شارع المطار\n📞 التواصل: https://wa.me/967700000000",
     "Let me check: your order leaves today and the customer service team will call you.",
     "Follow the instructions on the box and you should use it twice a week.",

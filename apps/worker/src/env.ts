@@ -40,6 +40,12 @@ export const env = createEnv({
     // OpenRouter key (see lib/ai/own-openrouter-key.ts). The platform models
     // stay behind it.
     OWN_OPENROUTER_KEY_WORKSPACE_IDS: z.string().optional(),
+    // How much that model thinks before it answers. Empty counts as unset: it
+    // then answers without thinking.
+    OWN_OPENROUTER_KEY_THINKING: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.enum(["low", "medium", "high"]).optional(),
+    ),
     // Contact sync from AhaChat (docs/contact-sync.md): optional https base URL,
     // path included. Empty counts as unset: the integration is then off.
     AHACHAT_API_BASE_URL: z.preprocess(
