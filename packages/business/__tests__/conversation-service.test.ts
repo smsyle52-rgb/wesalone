@@ -460,6 +460,22 @@ describe("conversationService.markReadByContact", () => {
     ])
   })
 
+  test("locks the contact inbox before the conversation, like every message write", async () => {
+    await conversationService.markReadByContact({
+      workspaceId: "ws-1",
+      conversationId: "conv-1",
+      contactInboxId: "ci-1",
+      contactId: "contact-1",
+      seenAt: new Date("2026-07-14T00:00:00.000Z"),
+    })
+
+    // The opposite order deadlocks with a message being sent to the same
+    // contact, and Postgres then cancels the send.
+    const [contactInboxLock] = updateTracking.mock.invocationCallOrder
+    const [conversationLock] = update.mock.invocationCallOrder
+    expect(contactInboxLock).toBeLessThan(conversationLock)
+  })
+
   test("skips contact-inbox invalidation when tracking update returns null but still invalidates conversation cache", async () => {
     const seenAt = new Date("2026-07-14T00:00:00.000Z")
     updateTracking.mockResolvedValueOnce(null)
