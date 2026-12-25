@@ -184,6 +184,25 @@ const MAX_REPLY_STEPS = 5
 const MAX_KNOWLEDGE_SEARCHES = 2
 
 /**
+ * Wesal: what an agent may do with a picture or a document once it has read
+ * it: look the item up, or hand the conversation to staff. Without them a
+ * payment receipt sent without words never reached a person, and "how much is
+ * this?" under a product's picture found no price.
+ */
+const FILE_FOLLOW_UP_TOOLS: string[] = [
+  systemFunctionNames.connectUserToHuman,
+  systemFunctionNames.searchProducts,
+  systemFunctionNames.getProduct,
+  systemFunctionNames.checkStock,
+]
+
+/** The tools of one step. A model that is offered none has to write. */
+const offerTools = (activeTools: string[]) => ({
+  activeTools,
+  toolChoice: activeTools.length > 0 ? ("auto" as const) : ("none" as const),
+})
+
+/**
  * Vertex rejects a generation request whose final conversation turn is from
  * the model. This can happen when a queued webhook is retried after the
  * preceding assistant reply was persisted, but before a new user message was
@@ -960,27 +979,21 @@ function filterToolsByAllowedSystemFunctions(
     return tools
   }
 
-  // The one caller (index.ts, isFileOnlyTrigger) passes this to force a
-  // single reader tool for a turn that is only "the user sent a file, nothing
-  // else" — e.g. only image_reader when an image arrived with no text.
-  // Non-"sys:" tools (file:<id> knowledge-base search, fn:, mcp:) used to pass
-  // through unfiltered, so the model still had file_search sitting right next
-  // to image_reader and could reach for the wrong one — observed live: an
-  // image-only WhatsApp message made the agent query the knowledge base for
-  // "wesal onboarding image" instead of analyzing the photo, and reply with
-  // unrelated platform text. A restricted turn now means restricted to
-  // exactly the requested system function, full stop.
-  const allowedSystemFunctionIdSet = new Set(allowedSystemFunctionIds)
-  const systemToolPrefix = `${toolPrefixes.enum.sys}:`
-
-  return tools.filter((tool) => {
-    if (!tool.startsWith(systemToolPrefix)) {
-      return false
-    }
-
-    const systemFunctionId = tool.slice(systemToolPrefix.length)
-    return allowedSystemFunctionIdSet.has(systemFunctionId)
-  })
+  // The one caller (index.ts, isUnreadFileTrigger) passes the reader of a turn
+  // that is only "the user sent a file, nothing else" — e.g. image_reader when
+  // an image arrived with no text. The reader comes first (see `prepareStep`),
+  // and only what follows up on the file joins it: with the knowledge base on
+  // offer (file:<id>), an image-only WhatsApp message made the agent query it
+  // for "wesal onboarding image" instead of analyzing the photo, and reply with
+  // unrelated platform text.
+  const toSystemTool = (functionId: string) =>
+    `${toolPrefixes.enum.sys}:${functionId}`
+  const readers = allowedSystemFunctionIds.map(toSystemTool)
+  if (!tools.some((tool) => readers.includes(tool))) {
+    return []
+  }
+  const kept = [...readers, ...FILE_FOLLOW_UP_TOOLS.map(toSystemTool)]
+  return tools.filter((tool) => kept.includes(tool))
 }
 
 /**
@@ -1240,6 +1253,9 @@ async function runAIReply(
     const hasTools = Object.keys(runtimeTools).length > 0
     const hasKnowledgeBase = KNOWLEDGE_SEARCH_TOOL in runtimeTools
     const hasActionTool = AI_AGENT_ACTIONS_TOOL in runtimeTools
+    const fileFollowUpTools = FILE_FOLLOW_UP_TOOLS.filter(
+      (name) => name in runtimeTools,
+    )
     // Where a tool cannot be forced, a text answer on step 0 ends the turn. With
     // only the search on offer there, the agent asked the customer what the
     // label in the photo says: on 23 Dec 2026 it read 17 of 48 images that came
@@ -1287,6 +1303,17 @@ async function runAIReply(
             toolChoice: "auto",
           }
         }
+        if (
+          stepNumber === 0 &&
+          props.fileOnlyTrigger &&
+          fileFollowUpTools.length > 0
+        ) {
+          return offerTools(
+            Object.keys(runtimeTools).filter(
+              (name) => !fileFollowUpTools.includes(name),
+            ),
+          )
+        }
         if (stepNumber === 0 && hasKnowledgeBase) {
           if (honorsForcedToolChoice(provider)) {
             return {
@@ -1310,14 +1337,19 @@ async function runAIReply(
         // answer instead of letting the model spend the remaining step budget
         // repeating tools and falling through to the generic reply.
         // An image read before any search leaves the search open once, so "how
-        // much is this?" under a product photo can still find the price.
-        if (toolStatsCollector.hasToolName(systemFunctionNames.imageReader)) {
-          return readsImageFirst &&
-            hasKnowledgeBase &&
-            knowledgeSearchCount === 0 &&
-            stepNumber < MAX_REPLY_STEPS - 1
-            ? { activeTools: [KNOWLEDGE_SEARCH_TOOL], toolChoice: "auto" }
-            : { activeTools: [], toolChoice: "none" }
+        // much is this?" under a product photo can still find the price. What
+        // follows up on the image stays open for the same reason.
+        if (
+          toolStatsCollector.hasToolName(systemFunctionNames.imageReader) &&
+          stepNumber < MAX_REPLY_STEPS - 1
+        ) {
+          const maySearchKnowledge =
+            readsImageFirst && hasKnowledgeBase && knowledgeSearchCount === 0
+          return offerTools(
+            maySearchKnowledge
+              ? [...fileFollowUpTools, KNOWLEDGE_SEARCH_TOOL]
+              : fileFollowUpTools,
+          )
         }
         // The last step has to produce the answer. Leaving tools available here
         // lets the model spend it on one more call and finish with no text at

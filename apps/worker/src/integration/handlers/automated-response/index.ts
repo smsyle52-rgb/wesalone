@@ -53,6 +53,7 @@ import {
 } from "./captioned-image-note"
 import { getCatalogItemNote } from "./catalog-item-note"
 import { triggerDefaultReplyFlow } from "./default-reply"
+import { hearEarlierVoiceNotes } from "./earlier-voice-notes"
 import {
   runGlobalRouter,
   shouldStopAfterAutomatedResponse,
@@ -465,6 +466,7 @@ export async function processAutomatedResponse(
 
     let messages: ModelMessage[] = []
     let summary = ""
+    let rememberedMessageIds = new Set<string | undefined>()
 
     if (aiContext) {
       const contextSinceTime =
@@ -515,6 +517,9 @@ export async function processAutomatedResponse(
           refreshedContext.history,
         )
         summary = refreshedContext.summary
+        rememberedMessageIds = new Set(
+          refreshedContext.history.map((entry) => entry.messageId),
+        )
       }
     }
 
@@ -534,13 +539,37 @@ export async function processAutomatedResponse(
       messages = aiContextService.mapContextToModelMessages(aiHistory)
     }
 
-    const audioTranscripts = hasTriggerAudio
-      ? await transcribeAudioAttachments({
-          attachments: triggerAttachments,
-          conversationId: conversation.id,
-          workspaceId: conversation.workspaceId,
-        })
-      : []
+    const [earlierVoiceNotes, audioTranscripts] = await Promise.all([
+      triggerMessage?.senderType === "contact"
+        ? hearEarlierVoiceNotes({
+            conversationId: conversation.id,
+            rememberedMessageIds,
+            trigger: triggerMessage,
+            workspaceId: conversation.workspaceId,
+          })
+        : [],
+      hasTriggerAudio
+        ? transcribeAudioAttachments({
+            attachments: triggerAttachments,
+            conversationId: conversation.id,
+            workspaceId: conversation.workspaceId,
+          })
+        : [],
+    ])
+
+    // Wesal: a voice note that was understood is a message like a written one.
+    // Taken for a bare file it left the agent without a single tool: in seven
+    // days of December 2026 it answered 1,700 voice notes with no knowledge
+    // base, no product search and no way to hand over to staff.
+    const isUnreadFileTrigger =
+      isFileOnlyTrigger && audioTranscripts.length === 0
+
+    for (const { transcript } of earlierVoiceNotes) {
+      messages.push({
+        role: aiMessageRoles.enum.user,
+        content: `Transcription of a voice message I sent just before my last message. Answer both together:\n${transcript}`,
+      })
+    }
 
     for (const transcript of audioTranscripts) {
       messages.push({
@@ -553,20 +582,26 @@ export async function processAutomatedResponse(
     // never holds what the customer said by voice and it asks again (crop,
     // governorate…) on the next turn. Keep the transcript as the customer's
     // message, keyed by the voice note so it is stored once.
+    const heardVoiceNotes = [...earlierVoiceNotes]
     if (audioTranscripts.length > 0 && messageId) {
+      heardVoiceNotes.push({
+        createdAt: triggerMessage?.createdAt ?? new Date(),
+        messageId,
+        transcript: audioTranscripts.join("\n"),
+      })
+    }
+    if (heardVoiceNotes.length > 0) {
       try {
         await aiContextService.appendHistory({
           conversationId: conversation.id,
-          newMessages: [
-            {
-              message: {
-                role: aiMessageRoles.enum.user,
-                content: `(رسالة صوتية من العميل) ${audioTranscripts.join("\n")}`,
-              } as ModelMessage,
-              messageId,
-              createdAt: (triggerMessage?.createdAt ?? new Date()).getTime(),
-            },
-          ],
+          newMessages: heardVoiceNotes.map((voiceNote) => ({
+            message: {
+              role: aiMessageRoles.enum.user,
+              content: `(رسالة صوتية من العميل) ${voiceNote.transcript}`,
+            } as ModelMessage,
+            messageId: voiceNote.messageId,
+            createdAt: voiceNote.createdAt.getTime(),
+          })),
         })
       } catch (err) {
         logger.warn(
@@ -605,7 +640,7 @@ export async function processAutomatedResponse(
 
     // Wesal: the customer's message quotes an image (e.g. a product photo
     // they reply to): tell the agent to read that image before answering.
-    if (quotedImageMessageId && !isFileOnlyTrigger) {
+    if (quotedImageMessageId && !isUnreadFileTrigger) {
       messages.push({
         role: aiMessageRoles.enum.user,
         content: workspace.language?.toLowerCase().startsWith("ar")
@@ -633,7 +668,7 @@ export async function processAutomatedResponse(
     const captionedImageNote = getCaptionedImageNote({
       agentTools: aiAgent.tools,
       hasImage: hasTriggerImage,
-      isFileOnly: isFileOnlyTrigger,
+      isFileOnly: isUnreadFileTrigger,
       hasQuotedImage: Boolean(quotedImageMessageId),
       language: workspace.language,
     })
@@ -644,10 +679,13 @@ export async function processAutomatedResponse(
       })
     }
 
+    // The customer's words and nothing else, written or spoken.
+    const isWordsAlone = triggerMessage?.text
+      ? triggerAttachments.length === 0
+      : audioTranscripts.length > 0 && !(hasTriggerImage || hasTriggerDocument)
     const recentImageMessageId =
       triggerMessage?.senderType === "contact" &&
-      triggerMessage.text &&
-      triggerAttachments.length === 0 &&
+      isWordsAlone &&
       !quotedImageMessageId &&
       hasImageReaderTool(aiAgent.tools)
         ? await findUnansweredImageMessageId({
@@ -712,8 +750,8 @@ export async function processAutomatedResponse(
         hasImageToRead: Boolean(
           captionedImageNote || quotedImageMessageId || recentImageMessageId,
         ),
-        fileOnlyTrigger: isFileOnlyTrigger,
-        allowedSystemFunctionIds: isFileOnlyTrigger
+        fileOnlyTrigger: isUnreadFileTrigger,
+        allowedSystemFunctionIds: isUnreadFileTrigger
           ? getFileOnlySystemFunctionIds({
               hasDocument: hasTriggerDocument,
               hasImage: hasTriggerImage,

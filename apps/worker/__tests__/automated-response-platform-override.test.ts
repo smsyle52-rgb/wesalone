@@ -406,6 +406,8 @@ describe("replyByAI — an image that comes with words", () => {
 
   /** The step options one reply hands to the model. */
   async function stepsFor(input: {
+    /** A picture sent without a word. */
+    fileOnlyTrigger?: boolean
     hasImageToRead: boolean
     /** The platform proxy, which ignores a forced tool. */
     onProxy: boolean
@@ -424,6 +426,7 @@ describe("replyByAI — an image that comes with words", () => {
     } as never)
     await replyByAI({
       ...baseProps,
+      fileOnlyTrigger: input.fileOnlyTrigger ?? false,
       hasImageToRead: input.hasImageToRead,
       aiAgent: makeAIAgent(),
     })
@@ -484,6 +487,53 @@ describe("replyByAI — an image that comes with words", () => {
       activeTools: [],
       toolChoice: "none",
     })
+  })
+
+  test("reads a picture sent without words first, then may pass it to staff", async () => {
+    const steps = await stepsFor({
+      fileOnlyTrigger: true,
+      hasImageToRead: false,
+      onProxy: true,
+      tools: ["imageReader", "connectUserToHuman"],
+    })
+
+    expect(steps.prepareStep({ stepNumber: 0 })).toEqual({
+      activeTools: ["imageReader"],
+      toolChoice: "auto",
+    })
+    steps.onStepEnd(called("imageReader"))
+    expect(steps.prepareStep({ stepNumber: 1 })).toEqual({
+      activeTools: ["connectUserToHuman"],
+      toolChoice: "auto",
+    })
+    expect(steps.prepareStep({ stepNumber: 4 })).toEqual({
+      activeTools: [],
+      toolChoice: "none",
+    })
+  })
+
+  test.each([
+    [
+      "the reader and what follows up on the picture",
+      ["file:1", "sys:imageReader", "sys:connectUserToHuman", "sys:urlReader"],
+      ["sys:imageReader", "sys:connectUserToHuman"],
+    ],
+    [
+      "nothing when the agent cannot read pictures",
+      ["file:1", "sys:connectUserToHuman"],
+      [],
+    ],
+  ])("a picture sent without words leaves %s", async (_name, tools, left) => {
+    await replyByAI({
+      ...baseProps,
+      allowedSystemFunctionIds: ["imageReader"],
+      fileOnlyTrigger: true,
+      aiAgent: makeAIAgent({ tools }),
+    })
+
+    expect(getAIToolset).toHaveBeenCalledWith(
+      expect.objectContaining({ tools: left }),
+    )
   })
 
   test("starts with the search when the words have no image", async () => {
