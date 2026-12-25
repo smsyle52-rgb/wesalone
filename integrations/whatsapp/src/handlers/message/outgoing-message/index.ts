@@ -53,7 +53,7 @@ import type {
   RawWhatsappMessage,
   WhatsappAuthValue,
 } from "../../../schema"
-import { clampText, messageLimits } from "../message-limits"
+import { clampText, messageLimits, splitPlainText } from "../message-limits"
 import { prepareOutboundMedia } from "./outbound-media"
 import { convertFlowStepAudio } from "./send-audio"
 import { generateOutgoingMessages as convertFlowStepCarousel } from "./send-carousel"
@@ -128,9 +128,11 @@ function* convertMessageToWhatsappMessage(
 
   if (message.contentType === contentTypes.enum.text) {
     if (message.text) {
-      // Wesal: ask WhatsApp for a link preview when the text carries a link,
-      // so a channel/group/store link shows its card (image + "View channel").
-      yield new Text(message.text, HTTP_LINK_PATTERN.test(message.text))
+      for (const chunk of splitPlainText(message.text)) {
+        // Wesal: ask WhatsApp for a link preview when the text carries a link,
+        // so a channel/group/store link shows its card (image + "View channel").
+        yield new Text(chunk, HTTP_LINK_PATTERN.test(chunk))
+      }
     }
 
     for (const attachment of message.attachments || []) {
@@ -157,7 +159,9 @@ function* convertMessageToWhatsappMessage(
       }
     }
   } else {
-    yield new Text(message.text ?? "not handled yet")
+    for (const chunk of splitPlainText(message.text ?? "not handled yet")) {
+      yield new Text(chunk)
+    }
   }
 }
 

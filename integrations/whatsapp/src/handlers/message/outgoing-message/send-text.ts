@@ -2,6 +2,7 @@ import type { SendTextStepSchema } from "@chatbotx.io/flow-config"
 import type { MessageHandlers } from "@chatbotx.io/sdk"
 import { Text } from "whatsapp-api-js/messages"
 import type { WhatsappAuthValue } from "../../../schema"
+import { splitPlainText } from "../message-limits"
 import { buildWhatsappButtonMessages } from "./shared"
 
 export function* convertFlowStepText(
@@ -15,7 +16,9 @@ export function* convertFlowStepText(
   const buttonCount =
     step.buttons.length + (props.data.quickReplies?.length ?? 0)
   if (buttonCount === 0) {
-    yield new Text(step.text)
+    for (const chunk of splitPlainText(step.text)) {
+      yield new Text(chunk)
+    }
     return
   }
 

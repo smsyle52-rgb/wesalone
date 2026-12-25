@@ -72,3 +72,54 @@ export function splitText(value: string, maxLength: number): string[] {
 
   return chunks
 }
+
+/** A blank line, or a line that only draws a divider ("➖➖➖", "---"). */
+const BLOCK_BREAK = /\n[^\p{L}\p{N}\n]*\n/gu
+const LINE_BREAK = /\n/g
+/** An earlier break would send a message that is mostly empty. */
+const MIN_CHUNK_SHARE = 0.5
+
+function findLastBreak(
+  value: string,
+  pattern: RegExp,
+): RegExpExecArray | undefined {
+  const lastBreak = Array.from(value.matchAll(pattern)).at(-1)
+  return lastBreak && lastBreak.index >= value.length * MIN_CHUNK_SHARE
+    ? lastBreak
+    : undefined
+}
+
+/**
+ * Splits a plain text message that WhatsApp would refuse for its length into
+ * consecutive messages, cutting between the blocks of a list (a blank line or a
+ * divider line) or else between lines, so an entry such as a branch keeps its
+ * address and phone. A text that fits is returned untouched.
+ */
+export function splitPlainText(value: string): string[] {
+  const maxLength = messageLimits.text
+  if (value.length <= maxLength) {
+    return [value]
+  }
+
+  let rest = value.trim()
+  const chunks: string[] = []
+
+  while (rest.length > maxLength) {
+    const head = rest.slice(0, maxLength)
+    const lineBreak =
+      findLastBreak(head, BLOCK_BREAK) ?? findLastBreak(head, LINE_BREAK)
+    const chunk = lineBreak
+      ? head.slice(0, lineBreak.index)
+      : (splitText(rest, maxLength)[0] ?? head)
+    const cut = lineBreak ? lineBreak.index + lineBreak[0].length : chunk.length
+
+    chunks.push(chunk.trim())
+    rest = rest.slice(cut).trim()
+  }
+
+  if (rest) {
+    chunks.push(rest)
+  }
+
+  return chunks
+}
