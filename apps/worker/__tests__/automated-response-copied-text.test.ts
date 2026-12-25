@@ -4,16 +4,16 @@ import type {
   ConversationModel,
 } from "@chatbotx.io/database/types"
 import { type ModelMessage, streamText } from "ai"
-import { beforeEach, describe, expect, test, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 import {
   generateAIReplyText,
   replyByAI,
 } from "../src/integration/handlers/automated-response/replies"
 
 // ---------------------------------------------------------------------------
-// The number check itself is covered in copied-phone-numbers.test.ts. This file
-// holds that every reply a customer reads goes through it, with the stream
-// helpers of @chatbotx.io/ai left real.
+// The checks themselves are covered in copied-phone-numbers.test.ts and
+// copied-links.test.ts. This file holds that every reply a customer reads goes
+// through both, with the stream helpers of @chatbotx.io/ai left real.
 // ---------------------------------------------------------------------------
 
 const sendMessageAndWaitMock = vi.hoisted(() => vi.fn(async () => undefined))
@@ -72,7 +72,10 @@ vi.mock("@chatbotx.io/variables", () => ({
   contactVariableService: {
     getAll: vi.fn(async () => []),
     replaceAll: vi.fn(async ({ text }: { text: string }) =>
-      text.replace("{{branches}}", "صيدلية أ: wa.me/967733515393"),
+      text.replace(
+        "{{branches}}",
+        "صيدلية أ: wa.me/967733515393 والموقع https://prxyoil.com/branches",
+      ),
     ),
   },
 }))
@@ -100,6 +103,8 @@ vi.mock(
   "../src/integration/handlers/automated-response/system-tools/url-reader",
   () => ({ createUrlReaderExecutor: vi.fn(() => vi.fn()) }),
 )
+
+const REPLY = "الفرع: wa.me/967733515393 https://prxyoil.com/branches"
 
 const props = {
   aiAgent: {
@@ -138,14 +143,21 @@ const props = {
   messages: [{ role: "user", content: "وين الفرع" }] as ModelMessage[],
 }
 
-describe("phone numbers of an AI reply", () => {
+describe("phone numbers and links of an AI reply", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
+    // As on production: a web link stays inside its text.
+    vi.stubEnv("WESAL_INLINE_TEXT_LINKS", "on")
     vi.mocked(streamText).mockImplementation((() => ({
       stream: (async function* () {
         yield await Promise.resolve({ type: "start-step" })
         yield { type: "text-delta", text: "الفرع: wa.me/96777335" }
-        yield { type: "text-delta", text: "15393" }
+        yield { type: "text-delta", text: "15393 https://proxy" }
+        yield { type: "text-delta", text: "oil.com/branches" }
         yield { type: "finish-step" }
       })(),
       totalUsage: Promise.resolve({
@@ -163,17 +175,15 @@ describe("phone numbers of an AI reply", () => {
     expect(sendMessageAndWaitMock).toHaveBeenCalledTimes(1)
     expect(sendMessageAndWaitMock).toHaveBeenCalledWith(
       "conv-1",
-      "الفرع: wa.me/967733515393",
+      REPLY,
       undefined,
     )
-    expect(JSON.stringify(appendHistoryMock.mock.calls)).toContain(
-      "الفرع: wa.me/967733515393",
-    )
+    expect(JSON.stringify(appendHistoryMock.mock.calls)).toContain(REPLY)
   })
 
   test("are put right in a generated comment reply", async () => {
     const reply = await generateAIReplyText({ ...props, operationId: "op-1" })
 
-    expect(reply?.text).toBe("الفرع: wa.me/967733515393")
+    expect(reply?.text).toBe(REPLY)
   })
 })

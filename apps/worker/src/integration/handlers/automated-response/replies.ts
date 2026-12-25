@@ -85,6 +85,7 @@ import { logProviderAttempt } from "../shared/provider-attempt-logger"
 import { reserveUsageOrUnmetered } from "../shared/reserve-usage"
 import { createMcpTokenResolver } from "../shared/resolve-mcp-token"
 import { resolveAdContextPrompt } from "./ad-context"
+import { correctCopiedLinks } from "./copied-links"
 import { correctCopiedPhoneNumbers } from "./copied-phone-numbers"
 import { triggerDefaultReplyFlow } from "./default-reply"
 import { showsThinking, withoutLeakedThinking } from "./leaked-thinking"
@@ -504,14 +505,18 @@ export async function generateAIReplyText(
         },
       })
 
+      const copiedFrom = {
+        instructions: systemPrompt,
+        messages: modelMessages,
+      }
       const { fullText } = await processStreamingText(
         // Not `textStream`: it drops error parts, and the SDK swallows the
         // `onError` rethrow, so a failed call would read as an empty reply.
         toStepSeparatedTextStream(
-          correctCopiedPhoneNumbers(result.stream, {
-            instructions: systemPrompt,
-            messages: modelMessages,
-          }),
+          correctCopiedLinks(
+            correctCopiedPhoneNumbers(result.stream, copiedFrom),
+            copiedFrom,
+          ),
         ),
         async () => {
           // generate-only: never send
@@ -1364,21 +1369,25 @@ async function runAIReply(
       },
     })
 
-    const replyStream = correctCopiedPhoneNumbers(result.stream, {
-      instructions: promptBase,
-      messages: modelMessages,
-      onCorrected: () => {
-        logger.info(
-          {
-            workspaceId: conversation.workspaceId,
-            conversationId: conversation.id,
-            provider,
-            modelId: selectedModelId,
-          },
-          "[automated-response] corrected a phone number the model copied wrong",
-        )
-      },
-    })
+    const copiedFrom = { instructions: promptBase, messages: modelMessages }
+    const logCorrected = (copied: "link" | "phone number") => () => {
+      logger.info(
+        {
+          workspaceId: conversation.workspaceId,
+          conversationId: conversation.id,
+          provider,
+          modelId: selectedModelId,
+        },
+        `[automated-response] corrected a ${copied} the model copied wrong`,
+      )
+    }
+    const replyStream = correctCopiedLinks(
+      correctCopiedPhoneNumbers(result.stream, {
+        ...copiedFrom,
+        onCorrected: logCorrected("phone number"),
+      }),
+      { ...copiedFrom, onCorrected: logCorrected("link") },
+    )
 
     let streamFailed = false
     const buildToolStats = () => ({
