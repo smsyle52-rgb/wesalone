@@ -26,6 +26,7 @@ import { emit } from "@chatbotx.io/event-bus"
 import {
   DOCX_MIME_TYPES,
   getAiVoiceReplyConfig,
+  getMessageTextForAI,
   IMAGE_MIME_TYPES,
   PDF_MIME_TYPES,
 } from "@chatbotx.io/sdk"
@@ -483,7 +484,8 @@ export async function processAutomatedResponse(
       })
 
       const newMessages = newDbMessages.flatMap((msg) => {
-        if (!msg.text) {
+        const text = getMessageTextForAI(msg)
+        if (!text) {
           return []
         }
         let role: "user" | "assistant" | null = null
@@ -497,7 +499,7 @@ export async function processAutomatedResponse(
         }
         return [
           {
-            message: { role, content: msg.text } as ModelMessage,
+            message: { role, content: text } as ModelMessage,
             messageId: msg.id,
             createdAt: msg.createdAt.getTime(),
           },

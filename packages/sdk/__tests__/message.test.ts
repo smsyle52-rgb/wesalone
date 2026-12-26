@@ -4,6 +4,7 @@ import {
   getCanonicalReplyPayload,
   getFlowResponseFiles,
   getInboundOrder,
+  getMessageTextForAI,
   getReferredProduct,
   getViewCatalogEntity,
   getWhatsappFlowResponse,
@@ -16,6 +17,33 @@ import {
   URL_QUICK_REPLY_CAPABLE_CHANNELS,
   WHATSAPP_NATIVE_LOCATION_REQUEST,
 } from "../src"
+
+describe("getMessageTextForAI", () => {
+  const template = { name: "winter", bodyText: "50% off until Tuesday" }
+
+  test("gives the text of a sent WhatsApp template instead of its name", () => {
+    expect(
+      getMessageTextForAI({
+        text: "Template: winter",
+        contentAttributes: { type: "whatsapp_template", template },
+      }),
+    ).toBe("50% off until Tuesday")
+  })
+
+  test.each([
+    ["a plain message", undefined],
+    ["a message without attributes", null],
+    ["another message type", { type: "messenger_template", template }],
+    [
+      "a template stored without its text",
+      { type: "whatsapp_template", template: { name: "winter" } },
+    ],
+  ])("keeps the stored text of %s", (_label, contentAttributes) => {
+    expect(getMessageTextForAI({ text: "stored", contentAttributes })).toBe(
+      "stored",
+    )
+  })
+})
 
 describe("isDistinctPrimaryIdentity", () => {
   test.each([

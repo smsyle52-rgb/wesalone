@@ -882,6 +882,25 @@ export const getStoryReply = (
 }
 
 /**
+ * What a stored message said, for an AI agent's memory. A sent WhatsApp
+ * template is stored as "Template: <name>", so an agent did not know what its
+ * own campaign had promised and denied it to the customers who asked; it gets
+ * the text they received instead.
+ */
+export const getMessageTextForAI = (message: {
+  text: string | null
+  contentAttributes?: unknown
+}): string | null => {
+  const attrs = message.contentAttributes as {
+    type?: string
+    template?: { bodyText?: string }
+  } | null
+  return attrs?.type === "whatsapp_template" && attrs.template?.bodyText
+    ? attrs.template.bodyText
+    : message.text
+}
+
+/**
  * Carried on an inbound Instagram message that is a `story_mention`
  * attachment — the contact tagged the account in their story. Lets the
  * leaderboard (and later the inbox) tell it apart from an ordinary image.

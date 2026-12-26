@@ -1096,6 +1096,36 @@ describe("processWhatsappTemplate — template quick-reply flow routing", () => 
     )
   })
 
+  test("stores the text the customer reads, for the agent that answers the reply", async () => {
+    mockValidateTemplate.mockResolvedValueOnce({
+      inbox: { integrationWhatsapp: { id: "iw-1" } },
+      template: {
+        id: "tmpl-wa-1",
+        name: "wa-template",
+        language: "en",
+        components: [{ type: "BODY", text: "Hi {{1}}, 50% off" }],
+      },
+    })
+    mockReplaceVariables.mockResolvedValueOnce({
+      body: [{ type: "text", text: "Ann" }],
+    })
+
+    await processWhatsappTemplate({
+      conversation: fakeConversation,
+      contactInbox: fakeContactInbox,
+      template: fakeTemplate,
+    })
+
+    expect(mockRepositoryCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        text: "Template: wa-template",
+        contentAttributes: expect.objectContaining({
+          template: expect.objectContaining({ bodyText: "Hi Ann, 50% off" }),
+        }),
+      }),
+    )
+  })
+
   test("stores the flow buttons on the message payload for status routing and inbox rendering", async () => {
     await processWhatsappTemplate({
       conversation: fakeConversation,

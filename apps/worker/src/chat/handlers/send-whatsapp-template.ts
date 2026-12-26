@@ -25,6 +25,7 @@ import {
   isBulkOutboundMetadata,
   type MetadataPayload,
   messageEventTypeSchema,
+  renderTemplateBody,
   type SendWaTemplateMessageStepSchema,
   stepTypes,
   type TemplateComponent,
@@ -316,6 +317,8 @@ export async function processWhatsappTemplate(
         language: template.language,
         id: template.id,
         params: resolvedParams,
+        // What the customer reads, for the agent that answers their reply.
+        bodyText: renderTemplateBody(templateComponents, resolvedParams),
       },
       stepId: step?.id,
       nodeId: step?.nodeId,

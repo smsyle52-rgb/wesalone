@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest"
 import {
   extractTemplateParams,
   isNamedTemplateToken,
+  renderTemplateBody,
   sendWaTemplateMessageStepSchema,
   type TemplateComponent,
 } from "../src/steps/send-wa-message-template"
@@ -22,6 +23,45 @@ describe("isNamedTemplateToken", () => {
     ["first_name", true],
   ])("token %s → named=%s", (token, expected) => {
     expect(isNamedTemplateToken(token)).toBe(expected)
+  })
+})
+
+// ─── renderTemplateBody ──────────────────────────────────────────────────────
+
+describe("renderTemplateBody", () => {
+  test.each([
+    [
+      "positional values in order",
+      "Hi {{1}}, {{2}}% off",
+      [{ text: "Ann" }, { text: "50" }],
+      "Hi Ann, 50% off",
+    ],
+    [
+      "named values in order",
+      "Hi {{user_name}}!",
+      [{ text: "Ann", parameter_name: "user_name" }],
+      "Hi Ann!",
+    ],
+    [
+      "a value with replacement patterns",
+      "Pay {{1}}",
+      [{ text: "$&5" }],
+      "Pay $&5",
+    ],
+    ["a placeholder without a value", "Hi {{1}}", undefined, "Hi {{1}}"],
+    ["a body without placeholders", "Winter offer", [], "Winter offer"],
+  ])("fills %s", (_label, text, body, expected) => {
+    const components: TemplateComponent[] = [
+      { type: "HEADER", format: "TEXT", text: "Title {{1}}" },
+      { type: "BODY", text },
+    ]
+    expect(renderTemplateBody(components, { body })).toBe(expected)
+  })
+
+  test("returns undefined for a template without a body", () => {
+    expect(
+      renderTemplateBody([{ type: "HEADER", format: "IMAGE" }], {}),
+    ).toBeUndefined()
   })
 })
 

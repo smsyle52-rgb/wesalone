@@ -13,6 +13,7 @@ import type {
   ConversationModel,
 } from "@chatbotx.io/database/types"
 import type { AIGenerateTextSchema } from "@chatbotx.io/flow-config"
+import { getMessageTextForAI } from "@chatbotx.io/sdk"
 import type { ModelMessage } from "ai"
 
 export async function buildAIMessages(
@@ -43,8 +44,9 @@ export async function buildAIMessages(
     })
 
     for (const message of lastMessages) {
+      const text = getMessageTextForAI(message)
       if (
-        !message.text ||
+        !text ||
         (message.messageType !== "incoming" &&
           message.messageType !== "outgoing")
       ) {
@@ -54,12 +56,12 @@ export async function buildAIMessages(
       if (message.senderType === "contact") {
         messages.push({
           role: aiMessageRoles.enum.user,
-          content: message.text,
+          content: text,
         })
       } else {
         messages.push({
           role: aiMessageRoles.enum.assistant,
-          content: message.text,
+          content: text,
         })
       }
     }

@@ -426,6 +426,31 @@ describe("aiContextService.appendHistory", () => {
     ])
   })
 
+  test("remembers what a sent template said, not its name", () => {
+    const createdAt = new Date("2026-12-26T00:00:00.000Z")
+    expect(
+      aiContextService.mapDbMessagesToContext([
+        {
+          id: "1",
+          text: "Template: winter",
+          contentAttributes: {
+            type: "whatsapp_template",
+            template: { name: "winter", bodyText: "50% off until Tuesday" },
+          },
+          senderType: "bot",
+          createdAt,
+        },
+        { id: "2", text: "What offer?", senderType: "contact", createdAt },
+      ]),
+    ).toEqual([
+      expect.objectContaining({
+        role: "assistant",
+        content: "50% off until Tuesday",
+      }),
+      expect.objectContaining({ role: "user", content: "What offer?" }),
+    ])
+  })
+
   test("drops system and tool turns instead of emitting empty model messages", () => {
     expect(
       aiContextService.mapContextToModelMessages([

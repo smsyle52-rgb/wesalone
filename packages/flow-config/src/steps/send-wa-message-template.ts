@@ -485,6 +485,23 @@ function extractCarouselParams(
   })
 }
 
+/**
+ * The template's body as the recipient reads it. The values are taken in the
+ * order `extractTemplateParams` lists the placeholders; one without a value
+ * keeps its braces. Undefined when the template has no body text.
+ */
+export function renderTemplateBody(
+  components: TemplateComponent[],
+  params: Pick<WaTemplateParams, "body">,
+): string | undefined {
+  const body = components.find((component) => component.type === "BODY")?.text
+  const values = (params.body ?? []).values()
+  return body?.replace(
+    TEMPLATE_PLACEHOLDER_REGEX,
+    (placeholder) => values.next().value?.text ?? placeholder,
+  )
+}
+
 export function extractTemplateParams(
   components: TemplateComponent[],
 ): WaTemplateParams {

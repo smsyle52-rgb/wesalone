@@ -10,6 +10,7 @@ import {
   findConversationAIContextState,
   getSafeSinceTime,
 } from "@chatbotx.io/database/repositories"
+import { getMessageTextForAI } from "@chatbotx.io/sdk"
 import { AIJobAction, aiAgentQueue } from "@chatbotx.io/worker-config"
 import type { ModelMessage } from "ai"
 import { normalizeError } from "universal-error-normalizer"
@@ -31,6 +32,7 @@ import { type SummaryModel, summarizeConversation } from "./summarizer"
 type DBConversationMessage = {
   id: string
   text: string | null
+  contentAttributes?: unknown
   senderType: string
   createdAt: Date
 }
@@ -245,7 +247,8 @@ export const aiContextService = {
   mapDbMessagesToContext(dbMessages: DBConversationMessage[]): AIMessage[] {
     return dbMessages
       .flatMap((msg) => {
-        if (!msg.text) {
+        const text = getMessageTextForAI(msg)
+        if (!text) {
           return []
         }
 
@@ -262,7 +265,7 @@ export const aiContextService = {
         const normalized = this.normalizeMessageForContext(
           {
             role,
-            content: msg.text,
+            content: text,
           },
           {
             messageId: msg.id,
