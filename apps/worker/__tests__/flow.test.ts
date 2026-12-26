@@ -75,8 +75,11 @@ vi.mock("../src/integration/handlers/poll", async (importOriginal) => {
 vi.mock("@chatbotx.io/database/repositories", () => ({
   createMessageRepository: async () => ({ findRichResponseByButton }),
 }))
+const enqueueAutomatedResponse = vi.fn(async (..._args: unknown[]) => true)
 vi.mock("@chatbotx.io/automated-response", () => ({
-  automatedResponseService: { enqueue: vi.fn(async () => undefined) },
+  automatedResponseService: {
+    enqueue: (...args: unknown[]) => enqueueAutomatedResponse(...args),
+  },
 }))
 
 // Passthrough the real schema: a transitive dependency imports `createSelectSchema`
@@ -452,6 +455,7 @@ describe("flow action target resolution", () => {
     chatQueueAdd.mockClear()
     vi.mocked(logger.warn).mockClear()
     findRichResponseByButton.mockClear()
+    enqueueAutomatedResponse.mockClear()
     detectConversationAndContactInbox.mockReset()
     detectFlowVersion.mockReset()
     clearQuickReplyChallengeOnTap.mockClear()
@@ -676,6 +680,74 @@ describe("flow action target resolution", () => {
       }),
       "runFlowPostback: flow version could not be resolved, skipping",
     )
+    // No stored message, so there are no words to answer.
+    expect(enqueueAutomatedResponse).not.toHaveBeenCalled()
+  })
+
+  test.each([
+    ["runFlowPostback", runFlowPostback],
+    ["runFlowQuickReply", runFlowQuickReply],
+  ])("%s answers the words of a tap whose flow is gone", async (_name, run) => {
+    detectFlowVersion.mockRejectedValue(
+      new SdkException("FlowVersion not found"),
+    )
+
+    await run({
+      conversationId: "conv-1",
+      contactInboxId: "ci-1",
+      action: replyAction(),
+      ref: null,
+      messageId: "msg-1",
+    } as never)
+
+    expect(enqueueAutomatedResponse).toHaveBeenCalledTimes(1)
+    expect(enqueueAutomatedResponse).toHaveBeenCalledWith({
+      conversationId: "conv-1",
+      contactInboxId: "ci-1",
+      messageId: "msg-1",
+      workspaceId: "ws-1",
+    })
+    expect(integrationQueueAdd).not.toHaveBeenCalled()
+  })
+
+  test("a submitted form whose flow is gone is not answered as a message", async () => {
+    detectFlowVersion.mockRejectedValue(
+      new SdkException("FlowVersion not found"),
+    )
+
+    await runFlowPostback({
+      conversationId: "conv-1",
+      contactInboxId: "ci-1",
+      action: replyAction(),
+      ref: null,
+      messageId: "msg-1",
+      payload: { waFlowResponse: { city: "Aden" } },
+    } as never)
+
+    expect(enqueueAutomatedResponse).not.toHaveBeenCalled()
+  })
+
+  test("a tap on a live flow is not also answered as a message", async () => {
+    mockFlowWithReply({
+      steps: [
+        {
+          id: "step-1",
+          stepType: "sendText",
+          buttons: [makeQuickReply(REPLY_ID, "Buy now")],
+        },
+      ],
+    })
+
+    await runFlowPostback({
+      conversationId: "conv-1",
+      contactInboxId: "ci-1",
+      action: replyAction(),
+      ref: null,
+      messageId: "msg-1",
+    } as never)
+
+    expectAdvancedToNextNode()
+    expect(enqueueAutomatedResponse).not.toHaveBeenCalled()
   })
 
   test("propagates a non-SdkException failure so the job retries", async () => {

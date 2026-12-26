@@ -1127,6 +1127,32 @@ const flowActionClickTypes = {
   [flowActionTargetTypes.quickReply]: "quick_reply",
 } as const satisfies Record<FlowActionTargetType, string>
 
+/**
+ * A tap can outlive its flow: the button sits in a chat for months while the
+ * flow is deleted, unpublished or left behind in a data move. The words on the
+ * button still say what the contact wants, so keywords and the AI agent answer
+ * them as if they were typed. Without this the contact gets no reply.
+ *
+ * A submitted WhatsApp form is left alone: it has answers, not words, and only
+ * its own flow knows what they mean.
+ */
+async function answerTapAsMessage(props: {
+  conversation: ConversationModel
+  contactInbox: ContactInboxModel
+  data: IntegrationJobSendFlowPostback["data"]
+}) {
+  const { conversation, contactInbox, data } = props
+  if (!data.messageId || data.payload?.waFlowResponse) {
+    return
+  }
+  await automatedResponseService.enqueue({
+    conversationId: conversation.id,
+    contactInboxId: contactInbox.id,
+    messageId: data.messageId,
+    workspaceId: conversation.workspaceId,
+  })
+}
+
 async function runFlowAction(
   data: IntegrationJobSendFlowPostback["data"],
   handler: FlowActionHandler,
@@ -1267,6 +1293,7 @@ async function runFlowAction(
         },
         `${handler.name}: flow version could not be resolved, skipping`,
       )
+      await answerTapAsMessage({ conversation, contactInbox, data })
       return
     }
     throw error
