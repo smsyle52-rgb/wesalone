@@ -100,6 +100,27 @@ describe("AnalysisStoreProvider initial filters", () => {
     }
   })
 
+  test("a supplied range is the one the first load asks for", async () => {
+    await render(
+      {
+        channels: [],
+        from: new Date("2026-12-25T08:00:00.000Z"),
+        inboxIds: [],
+        to: new Date("2027-01-01T07:59:59.999Z"),
+      },
+      true,
+    )
+
+    const params = [...calls.values()].flatMap((fn) =>
+      fn.mock.calls.map((call) => call[0] as Record<string, unknown>),
+    )
+    expect(params.length).toBeGreaterThan(0)
+    for (const param of params) {
+      expect(param.from).toBe("2026-12-25T08:00:00.000Z")
+      expect(param.to).toBe("2027-01-01T07:59:59.999Z")
+    }
+  })
+
   test("omitting them keeps the legacy unfiltered store and requests", async () => {
     await render(undefined, true)
 

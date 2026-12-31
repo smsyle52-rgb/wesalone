@@ -333,6 +333,90 @@ describe("DateRangePresetFilter", () => {
     expect(trigger?.textContent).toContain(expectedText)
   })
 
+  // Laid beside a report that counts in another zone (an ad account's), the
+  // viewer's own midnight would cut the days at the wrong hour.
+  describe("timezone", () => {
+    const LA = "America/Los_Angeles"
+
+    beforeEach(() => {
+      // 1:30 in the night of 1 January in Aden, 14:30 on 31 December there.
+      vi.useFakeTimers({
+        now: new Date("2026-12-31T22:30:00.000Z"),
+        toFake: ["Date"],
+      })
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    async function renderFilter(timezone?: string) {
+      const onChange = vi.fn()
+      await act(async () => {
+        root.render(
+          <DateRangePresetFilter onChange={onChange} timezone={timezone} />,
+        )
+        await flush()
+      })
+      return onChange
+    }
+
+    test("a preset covers the days of that zone", async () => {
+      const onChange = await renderFilter(LA)
+
+      await act(async () => {
+        findMenuItemByText(container, "fields.today.label").click()
+        await flush()
+      })
+
+      expect(onChange).toHaveBeenCalledWith({
+        from: new Date("2026-12-31T08:00:00.000Z"),
+        to: new Date("2027-01-01T07:59:59.999Z"),
+      })
+    })
+
+    test("picked days are that zone's days, and the trigger names them", async () => {
+      const onChange = await renderFilter(LA)
+
+      await act(async () => {
+        findMenuItemByText(container, "fields.customRange.label").click()
+        await flush()
+      })
+      await act(async () => {
+        findButtonByText(container, "select-fake-range").click()
+        await flush()
+      })
+      await act(async () => {
+        findButtonByText(container, "actions.continue").click()
+        await flush()
+      })
+
+      expect(onChange).toHaveBeenCalledWith({
+        from: new Date("2026-08-01T07:00:00.000Z"),
+        to: new Date("2026-08-06T06:59:59.999Z"),
+      })
+      expect(
+        container.querySelector("#date-range-preset")?.textContent,
+      ).toContain("Aug 1, 2026 - Aug 5, 2026")
+    })
+
+    test("names the hours covered on the viewer's clock, only with a zone", async () => {
+      const hours = new Intl.DateTimeFormat("en", {
+        dateStyle: "medium",
+        timeStyle: "short",
+      }).formatRange(
+        new Date("2026-12-25T08:00:00.000Z"),
+        new Date("2027-01-01T07:59:59.999Z"),
+      )
+
+      await renderFilter(LA)
+      expect(container.textContent).toContain(hours)
+
+      await renderFilter()
+      expect(container.querySelector("p")).toBeNull()
+    })
+  })
+
   // A dashboard whose rows are purged on a retention window must not offer a
   // range it can only answer with zeroes — that reads as "nothing happened".
   describe("maxRangeDays", () => {

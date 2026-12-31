@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import type { SearchParams } from "nuqs/server"
 import { AnalyticsFilterStoreSync } from "@/features/analytics/components/analytics-channel-filter"
 import { AnalyticsExportButton } from "@/features/analytics/components/analytics-export-button"
+import { resolveReportTimezone } from "@/features/analytics/lib/report-timezone"
 import { loadSharedFilters } from "@/features/analytics/lib/shared-filter-params"
 import { hasWorkspacePermission } from "@/lib/auth/permission-routes"
 import { getCurrentUserAndTargetWorkspace } from "@/lib/auth/utils"
@@ -35,8 +36,10 @@ export default async function ContactsAnalyticsPage({
     return notFound()
   }
 
-  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const { targetWorkspace } = userAndWorkspace
+  const reportTimezone = resolveReportTimezone(targetWorkspace)
+  const timezone =
+    reportTimezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
   const initialFilters = await loadSharedFilters(searchParams)
 
   return (
@@ -49,6 +52,7 @@ export default async function ContactsAnalyticsPage({
       }
       defaultSearchParams={{ workspaceId, timezone }}
       initialFilters={initialFilters}
+      reportTimezone={reportTimezone}
       workspaceCreatedAt={targetWorkspace.createdAt}
     />
   )

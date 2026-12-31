@@ -24,10 +24,16 @@ const FAKE_RANGE = {
 vi.mock("../src/components/date-range-preset-filter", () => ({
   DateRangePresetFilter: ({
     onChange,
+    timezone,
   }: {
     onChange: (range: typeof FAKE_RANGE) => void
+    timezone?: string
   }) => (
-    <button onClick={() => onChange(FAKE_RANGE)} type="button">
+    <button
+      data-timezone={timezone}
+      onClick={() => onChange(FAKE_RANGE)}
+      type="button"
+    >
       apply-fake-range
     </button>
   ),
@@ -83,5 +89,16 @@ describe("AnalysisFilterForm — store-wired delegation to DateRangePresetFilter
 
     expect(onChange).toHaveBeenCalledWith(FAKE_RANGE)
     expect(mockSetRange).toHaveBeenCalledWith(FAKE_RANGE)
+  })
+
+  test("the report's time zone reaches the filter", async () => {
+    await act(async () => {
+      root.render(<AnalysisFilterForm timezone="America/Los_Angeles" />)
+      await Promise.resolve()
+    })
+
+    expect(container.querySelector("button")?.dataset.timezone).toBe(
+      "America/Los_Angeles",
+    )
   })
 })

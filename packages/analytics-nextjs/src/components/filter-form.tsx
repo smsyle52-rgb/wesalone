@@ -14,6 +14,8 @@ export type AnalysisFilterFormProps = {
   workspaceCreatedAt?: Date
   /** Retention bound for the dashboard's data — see `DateRangePresetFilter`. */
   maxRangeDays?: number
+  /** Zone whose midnights bound the days — see `DateRangePresetFilter`. */
+  timezone?: string
   onChange?: (range: DateRangeResult) => void
   onSubmit?: (range: DateRangeResult) => void
 }
@@ -32,6 +34,7 @@ export default function AnalysisFilterForm({
   defaultPreset = "today",
   workspaceCreatedAt,
   maxRangeDays,
+  timezone,
   onChange,
 }: AnalysisFilterFormProps) {
   const setAnalysisRange = useAnalysisStore((state) => state.setRange)
@@ -46,6 +49,7 @@ export default function AnalysisFilterForm({
         onChange?.(range)
         setAnalysisRange(range)
       }}
+      timezone={timezone}
       workspaceCreatedAt={workspaceCreatedAt}
     />
   )

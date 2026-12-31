@@ -19,28 +19,25 @@ import {
 } from "@chatbotx.io/ui/components/ui/dropdown-menu"
 import { Form } from "@chatbotx.io/ui/components/ui/form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import {
-  endOfDay,
-  endOfMonth,
-  startOfDay,
-  startOfMonth,
-  subDays,
-  subMonths,
-} from "date-fns"
+import { startOfDay, subDays } from "date-fns"
 import { Calendar1Icon, RotateCwIcon } from "lucide-react"
 import { useLocale, useTranslations } from "next-intl"
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useForm } from "react-hook-form"
 import {
   type AnalysisFilterSchema,
   analysisFilterSchema,
   type PresetOption,
 } from "../schemas"
+import {
+  buildPresetRange,
+  calendarDay,
+  type DateRangeResult,
+  NAMED_PRESETS,
+  wholeDays,
+} from "../utils/preset-range"
 
-export type DateRangeResult = {
-  from: Date
-  to: Date
-}
+export type { DateRangeResult } from "../utils/preset-range"
 
 /**
  * Store-agnostic date-range preset filter — the refresh button, preset
@@ -68,84 +65,14 @@ export type DateRangePresetFilterProps = {
    * Omitted (the default) means unlimited: every existing caller is unchanged.
    */
   maxRangeDays?: number
+  /**
+   * IANA zone whose midnights bound the days. Omitted (the default) means the
+   * viewer's own days. With it the filter also names the hours the range covers
+   * on the viewer's clock, because its days no longer begin at their midnight.
+   */
+  timezone?: string
   onChange: (range: DateRangeResult) => void
 }
-
-function getTodayRange(): DateRangeResult {
-  const today = new Date()
-
-  return { from: startOfDay(today), to: endOfDay(today) }
-}
-
-function getYesterdayRange(): DateRangeResult {
-  const today = new Date()
-  const yesterday = subDays(today, 1)
-
-  return { from: startOfDay(yesterday), to: endOfDay(yesterday) }
-}
-
-function getLast7DaysRange(): DateRangeResult {
-  const today = new Date()
-  const start = subDays(today, 6)
-
-  return { from: startOfDay(start), to: endOfDay(today) }
-}
-
-function getLast30DaysRange(): DateRangeResult {
-  const today = new Date()
-  const start = subDays(today, 29)
-
-  return { from: startOfDay(start), to: endOfDay(today) }
-}
-
-function getThisMonthRange(): DateRangeResult {
-  const today = new Date()
-  const start = startOfMonth(today)
-  const end = endOfMonth(today)
-
-  return { from: start, to: end }
-}
-
-function getLastMonthRange(): DateRangeResult {
-  const today = new Date()
-  const start = startOfMonth(subMonths(today, 1))
-  const end = endOfMonth(start)
-
-  return { from: start, to: end }
-}
-
-// 2020 aligns with the earliest TimescaleDB hypertable partition; data before
-// this date is not expected to exist and a wider floor wastes partition scans.
-const LIFETIME_FLOOR = new Date("2020-01-01T00:00:00.000Z")
-
-function getLifeTimeRange(workspaceCreatedAt?: Date): DateRangeResult {
-  const floor =
-    workspaceCreatedAt && workspaceCreatedAt > LIFETIME_FLOOR
-      ? workspaceCreatedAt
-      : LIFETIME_FLOOR
-  return { from: startOfDay(floor), to: endOfDay(new Date()) }
-}
-
-/** Every named preset → its current range. Single source for computing a
- * preset's range, matching a range back to its preset, and applying a pick —
- * "custom" is excluded (it has no computed range; it opens the dialog). */
-const PRESET_RANGE_BUILDERS: Record<
-  Exclude<PresetOption, "custom">,
-  (workspaceCreatedAt?: Date) => DateRangeResult
-> = {
-  today: () => getTodayRange(),
-  yesterday: () => getYesterdayRange(),
-  last7: () => getLast7DaysRange(),
-  last30: () => getLast30DaysRange(),
-  thisMonth: () => getThisMonthRange(),
-  lastMonth: () => getLastMonthRange(),
-  lifeTime: (workspaceCreatedAt) => getLifeTimeRange(workspaceCreatedAt),
-}
-
-const NAMED_PRESETS = Object.keys(PRESET_RANGE_BUILDERS) as Exclude<
-  PresetOption,
-  "custom"
->[]
 
 /** Translation key per preset, so the trigger label and the dropdown items are
  * driven by one list instead of two hand-maintained ladders that can drift. */
@@ -163,11 +90,16 @@ const PRESET_LABEL_KEYS: Record<PresetOption, string> = {
 /** The oldest day a `maxRangeDays`-bounded filter may reach, or `null` when the
  * caller set no bound. Inclusive: `maxRangeDays: 30` allows today plus the 29
  * days before it, matching how `last30` is built. */
-function getEarliestSelectableDay(maxRangeDays?: number): Date | null {
+function getEarliestSelectableDay(
+  maxRangeDays?: number,
+  timezone?: string,
+): Date | null {
   if (!maxRangeDays || maxRangeDays <= 0) {
     return null
   }
-  return startOfDay(subDays(new Date(), maxRangeDays - 1))
+  return startOfDay(
+    subDays(calendarDay(new Date(), timezone), maxRangeDays - 1),
+  )
 }
 
 const toLocalDateKey = (date: Date): string =>
@@ -189,7 +121,7 @@ export function resolvePresetOption(
   const fromKey = toLocalDateKey(range.from)
   const toKey = toLocalDateKey(range.to)
   const matched = NAMED_PRESETS.find((preset) => {
-    const candidate = PRESET_RANGE_BUILDERS[preset](workspaceCreatedAt)
+    const candidate = buildPresetRange(preset, { workspaceCreatedAt })
     return (
       toLocalDateKey(candidate.from) === fromKey &&
       toLocalDateKey(candidate.to) === toKey
@@ -204,6 +136,7 @@ export function DateRangePresetFilter({
   defaultPreset = "last7",
   workspaceCreatedAt,
   maxRangeDays,
+  timezone,
   onChange,
 }: DateRangePresetFilterProps) {
   const t = useTranslations()
@@ -213,7 +146,7 @@ export function DateRangePresetFilter({
     resolver: zodResolver(analysisFilterSchema),
     defaultValues: {
       preset: defaultPreset,
-      ...getLast7DaysRange(),
+      ...buildPresetRange("last7", { timezone }),
     },
   })
 
@@ -230,8 +163,8 @@ export function DateRangePresetFilter({
     if (defaultPreset === "custom") {
       return null
     }
-    return PRESET_RANGE_BUILDERS[defaultPreset](workspaceCreatedAt)
-  }, [initialFrom, initialTo, defaultPreset, workspaceCreatedAt])
+    return buildPresetRange(defaultPreset, { timezone, workspaceCreatedAt })
+  }, [initialFrom, initialTo, defaultPreset, timezone, workspaceCreatedAt])
 
   const [range, setRange] = useState<DateRangeResult | null>(initialRange)
 
@@ -239,8 +172,8 @@ export function DateRangePresetFilter({
     if (!range) {
       return t("analytics.selectRange")
     }
-    const fromDate = new Date(range.from)
-    const toDate = new Date(range.to)
+    const fromDate = calendarDay(range.from, timezone)
+    const toDate = calendarDay(range.to, timezone)
     const options: Intl.DateTimeFormatOptions = {
       month: "short",
       day: "numeric",
@@ -253,7 +186,20 @@ export function DateRangePresetFilter({
       locale,
       options,
     )} - ${toDate.toLocaleDateString(locale, options)}`
-  }, [locale, range, t])
+  }, [locale, range, t, timezone])
+
+  // The viewer's clock is not the server's, so this waits for the browser.
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
+  const hoursText = useMemo(() => {
+    if (!(mounted && timezone && range)) {
+      return null
+    }
+    return new Intl.DateTimeFormat(locale, {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).formatRange(range.from, range.to)
+  }, [locale, mounted, range, timezone])
 
   const applyRange = (r: DateRangeResult) => {
     setRange(r)
@@ -268,14 +214,14 @@ export function DateRangePresetFilter({
       setDialogOpen(true)
       return
     }
-    applyRange(PRESET_RANGE_BUILDERS[value](workspaceCreatedAt))
+    applyRange(buildPresetRange(value, { timezone, workspaceCreatedAt }))
   }
 
   const canApplyCustom = !!(customRange?.from && customRange?.to)
 
   const earliestSelectableDay = useMemo(
-    () => getEarliestSelectableDay(maxRangeDays),
-    [maxRangeDays],
+    () => getEarliestSelectableDay(maxRangeDays, timezone),
+    [maxRangeDays, timezone],
   )
 
   /** Presets to offer: everything, minus the ones reaching past the retention
@@ -284,12 +230,14 @@ export function DateRangePresetFilter({
     const named = earliestSelectableDay
       ? NAMED_PRESETS.filter(
           (option) =>
-            PRESET_RANGE_BUILDERS[option](workspaceCreatedAt).from >=
-            earliestSelectableDay,
+            calendarDay(
+              buildPresetRange(option, { timezone, workspaceCreatedAt }).from,
+              timezone,
+            ) >= earliestSelectableDay,
         )
       : NAMED_PRESETS
     return [...named, "custom"]
-  }, [earliestSelectableDay, workspaceCreatedAt])
+  }, [earliestSelectableDay, timezone, workspaceCreatedAt])
 
   const clearRange = () => {
     setRange(null)
@@ -340,6 +288,12 @@ export function DateRangePresetFilter({
           </DropdownMenuContent>
         </DropdownMenu>
 
+        {hoursText && (
+          <p className="w-full text-end text-muted-foreground text-xs">
+            {hoursText}
+          </p>
+        )}
+
         {/* Hidden fields bound to form for consumers; numbers as requested */}
         <InputField formItemClassName="hidden" name="from" type="hidden" />
         <InputField formItemClassName="hidden" name="to" type="hidden" />
@@ -353,11 +307,12 @@ export function DateRangePresetFilter({
             <div className="p-1">
               <Calendar
                 className="w-full"
-                disabled={
-                  earliestSelectableDay
-                    ? { after: new Date(), before: earliestSelectableDay }
-                    : { after: new Date() }
-                }
+                disabled={{
+                  after: calendarDay(new Date(), timezone),
+                  ...(earliestSelectableDay && {
+                    before: earliestSelectableDay,
+                  }),
+                }}
                 mode="range"
                 onSelect={(r) => {
                   if (!(r?.from && r?.to)) {
@@ -385,11 +340,9 @@ export function DateRangePresetFilter({
                   if (!toDate) {
                     return
                   }
-                  const r: DateRangeResult = {
-                    from: startOfDay(fromDate),
-                    to: endOfDay(toDate),
-                  }
-                  applyRange(r)
+                  applyRange(
+                    wholeDays({ from: fromDate, to: toDate }, timezone),
+                  )
                   setDialogOpen(false)
                 }}
                 type="button"

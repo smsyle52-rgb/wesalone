@@ -25,8 +25,13 @@ export const AnalysisStoreContext = createContext<AnalysisStoreApi | undefined>(
 export type AnalysisStoreProviderProps = {
   type: AnalysisDashboardType
   defaultSearchParams: AnalysisState["defaultSearchParams"]
-  /** Channel / inbox filter the first load starts with (empty = All). */
-  initialFilters?: Pick<AnalysisState, "channels" | "inboxIds">
+  /**
+   * Channel / inbox filter the first load starts with (empty = All), and its
+   * range when that is not the viewer's own last seven days.
+   */
+  initialFilters?: Partial<
+    Pick<AnalysisState, "channels" | "inboxIds" | "from" | "to">
+  >
   children: ReactNode
   autoInitialize?: boolean
 }

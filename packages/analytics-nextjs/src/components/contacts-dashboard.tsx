@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import type { AnalysisStoreProviderProps } from "../provider/analysis-store-context"
 import { AnalysisStoreProvider } from "../provider/analysis-store-context"
+import { buildPresetRange } from "../utils/preset-range"
 import { AllContactsByChannelChart } from "./charts/all-contacts-by-channel-chart"
 import { BlockedContactsChart } from "./charts/blocked-contacts-chart"
 import { ContactCountsChart } from "./charts/contact-counts-chart"
@@ -18,6 +19,7 @@ export function ContactsDashboard({
   nav,
   channelFilter,
   initialFilters,
+  reportTimezone,
 }: {
   defaultSearchParams: AnalysisStoreProviderProps["defaultSearchParams"]
   workspaceCreatedAt?: Date
@@ -27,15 +29,25 @@ export function ContactsDashboard({
   channelFilter?: ReactNode
   /** Channel / inbox filter the first load starts with (empty = All). */
   initialFilters?: AnalysisStoreProviderProps["initialFilters"]
+  /** Zone whose midnights bound the report's days. Omitted = the viewer's own days. */
+  reportTimezone?: string
 }) {
   return (
     <AnalysisStoreProvider
       defaultSearchParams={defaultSearchParams}
-      initialFilters={initialFilters}
+      initialFilters={
+        reportTimezone
+          ? {
+              ...initialFilters,
+              ...buildPresetRange("last7", { timezone: reportTimezone }),
+            }
+          : initialFilters
+      }
       type="contacts"
     >
       <AnalysisFilterForm
         defaultPreset="last7"
+        timezone={reportTimezone}
         workspaceCreatedAt={workspaceCreatedAt}
       />
       {channelFilter}

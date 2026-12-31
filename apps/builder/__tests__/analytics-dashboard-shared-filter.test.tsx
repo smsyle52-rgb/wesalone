@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
     { id: "posts" },
   ]),
   filterOptions: vi.fn(async () => [{ id: "inbox-1" }]),
+  workspace: vi.fn(() => ({ id: "ws-1", timezone: "America/Los_Angeles" })),
 }))
 
 vi.mock("@chatbotx.io/business", () => ({
@@ -58,7 +59,11 @@ vi.mock("@/lib/auth/permission-routes", () => ({
 vi.mock("@/lib/auth/utils", () => ({
   getCurrentUserAndTargetWorkspace: async () => ({
     user: {},
-    targetWorkspace: { createdAt: new Date("2026-01-01"), ownerId: "o" },
+    targetWorkspace: {
+      createdAt: new Date("2026-01-01"),
+      ownerId: "o",
+      ...mocks.workspace(),
+    },
     targetWorkspaceMember: { permissions: {} },
   }),
 }))
@@ -167,5 +172,63 @@ describe.each([
       initialFilters: { channels: string[]; inboxIds: string[] }
     }
     expect(props.initialFilters).toEqual({ channels: [], inboxIds: [] })
+  })
+
+  test("a workspace's own zone does not move its report days", async () => {
+    renderToStaticMarkup(
+      await Page({ params, searchParams: Promise.resolve({}) }),
+    )
+
+    expect(mocks.dashboard).toHaveBeenCalledWith(
+      expect.objectContaining({
+        defaultSearchParams: {
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          workspaceId: "ws-1",
+        },
+        reportTimezone: undefined,
+      }),
+    )
+  })
+
+  test("a listed workspace's report counts days in its own zone", async () => {
+    mocks.workspace.mockReturnValueOnce({
+      id: "11828646285045480",
+      timezone: "America/Los_Angeles",
+    })
+
+    renderToStaticMarkup(
+      await Page({
+        params: Promise.resolve({ workspaceId: "11828646285045480" }),
+        searchParams: Promise.resolve({}),
+      }),
+    )
+
+    expect(mocks.dashboard).toHaveBeenCalledWith(
+      expect.objectContaining({
+        defaultSearchParams: {
+          timezone: "America/Los_Angeles",
+          workspaceId: "11828646285045480",
+        },
+        reportTimezone: "America/Los_Angeles",
+      }),
+    )
+  })
+
+  test("a listed workspace with an unusable zone keeps the viewer's days", async () => {
+    mocks.workspace.mockReturnValueOnce({
+      id: "11828646285045480",
+      timezone: "Nowhere/Town",
+    })
+
+    renderToStaticMarkup(
+      await Page({
+        params: Promise.resolve({ workspaceId: "11828646285045480" }),
+        searchParams: Promise.resolve({}),
+      }),
+    )
+
+    expect(mocks.dashboard).toHaveBeenCalledWith(
+      expect.objectContaining({ reportTimezone: undefined }),
+    )
   })
 })
