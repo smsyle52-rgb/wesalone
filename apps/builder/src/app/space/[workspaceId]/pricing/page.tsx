@@ -17,7 +17,8 @@ import { PointsUsageCard } from "@/features/plans/points-usage-card"
 import { PricingView } from "@/features/plans/pricing-view"
 import { listSubscriptionPaymentsForWorkspace } from "@/features/plans/queries"
 
-// Workspaces whose billing page opens with the token usage board. The board is
+// Workspaces whose billing page shows the token usage board in place of the
+// points card. The board is
 // a small read-only service of its own behind `/usage/` on the same host: it
 // checks the sign-in and the membership itself, follows this page's theme and
 // sets the frame's height, so the height below only holds the first paint.
@@ -50,14 +51,15 @@ export default async function PricingPage(props: {
 
   return (
     <div className="space-y-6">
-      {TOKEN_USAGE_BOARD_WORKSPACE_IDS.has(workspaceId) && (
+      {TOKEN_USAGE_BOARD_WORKSPACE_IDS.has(workspaceId) ? (
         <iframe
           className="block h-[1500px] w-full border-0"
           src="/usage/"
           title={t("billing.navTitle")}
         />
+      ) : (
+        <PointsUsageCard balance={balance} usageSummary={usageSummary} />
       )}
-      <PointsUsageCard balance={balance} usageSummary={usageSummary} />
       {isPointPurchasesEnabled() && (
         <PointPurchaseView
           orders={pointOrders}
