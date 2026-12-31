@@ -7,6 +7,7 @@ import {
   workspaceService,
 } from "@chatbotx.io/business"
 import { getIdFromParams } from "@chatbotx.io/utils"
+import { getTranslations } from "next-intl/server"
 import {
   isPlatformSubscriptionPaymentsEnabled,
   isPointPurchasesEnabled,
@@ -16,10 +17,17 @@ import { PointsUsageCard } from "@/features/plans/points-usage-card"
 import { PricingView } from "@/features/plans/pricing-view"
 import { listSubscriptionPaymentsForWorkspace } from "@/features/plans/queries"
 
+// Workspaces whose billing page opens with the token usage board. The board is
+// a small read-only service of its own behind `/usage/` on the same host: it
+// checks the sign-in and the membership itself, follows this page's theme and
+// sets the frame's height, so the height below only holds the first paint.
+const TOKEN_USAGE_BOARD_WORKSPACE_IDS = new Set(["11828646285045480"])
+
 export default async function PricingPage(props: {
   params: Promise<{ workspaceId: string }>
 }) {
   const workspaceId = getIdFromParams(await props.params, "workspaceId")
+  const t = await getTranslations()
   const [submissions, subscription, workspace] = await Promise.all([
     isPlatformSubscriptionPaymentsEnabled()
       ? listSubscriptionPaymentsForWorkspace(workspaceId)
@@ -42,6 +50,13 @@ export default async function PricingPage(props: {
 
   return (
     <div className="space-y-6">
+      {TOKEN_USAGE_BOARD_WORKSPACE_IDS.has(workspaceId) && (
+        <iframe
+          className="block h-[1500px] w-full border-0"
+          src="/usage/"
+          title={t("billing.navTitle")}
+        />
+      )}
       <PointsUsageCard balance={balance} usageSummary={usageSummary} />
       {isPointPurchasesEnabled() && (
         <PointPurchaseView
