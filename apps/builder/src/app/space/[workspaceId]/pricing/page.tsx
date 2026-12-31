@@ -18,10 +18,13 @@ import { PricingView } from "@/features/plans/pricing-view"
 import { listSubscriptionPaymentsForWorkspace } from "@/features/plans/queries"
 
 // Workspaces whose billing page shows the token usage board in place of the
-// points card. The board is
-// a small read-only service of its own behind `/usage/` on the same host: it
-// checks the sign-in and the membership itself, follows this page's theme and
-// sets the frame's height, so the height below only holds the first paint.
+// points card. The board is a small read-only service of its own behind
+// `/usage/` on the same host: it checks the sign-in and the membership itself,
+// follows this page's theme and sets the frame's height, so the height below
+// only holds the first paint.
+// Such a workspace sees its points balance nowhere else: the low-balance banner
+// and the owner's email follow the platform-wide mode only, not the workspaces
+// enforced early through AI_POINTS_ENFORCE_WORKSPACE_IDS.
 const TOKEN_USAGE_BOARD_WORKSPACE_IDS = new Set(["11828646285045480"])
 
 export default async function PricingPage(props: {
